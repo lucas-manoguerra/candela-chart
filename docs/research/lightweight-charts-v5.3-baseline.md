@@ -178,3 +178,12 @@ Pinned source:
 - https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts
 - https://tradingview.github.io/lightweight-charts/docs/5.3/time-scale
 - https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions
+### Visible logical range and viewport transitions
+
+The v5.3.0 audit also covered the logical viewport contract. The public API exposes fractional visible logical endpoints; internally, TimeScale.zoom samples the floating logical coordinate under the zoom point, changes bar spacing, and adjusts the right offset to preserve that coordinate unless rightBarStaysOnScroll is enabled. scrollTo converts pointer displacement into a logical offset using the current bar spacing. fitContent derives a range from the first and last shared time-scale points and the configured right margin. The model also applies offset correction for fixed edges and a minimum visible-bar count.
+
+Candela's next increment introduces only the pure continuous range value and its pan/anchored-zoom mathematics. It intentionally does not yet reproduce the upstream model's edge correction, bar-spacing clamps, resize policy, pixel right-offset mode, animation, or gesture lifecycle.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)
