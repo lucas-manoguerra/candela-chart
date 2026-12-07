@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and renderer-neutral visible logical ranges with pan and anchored-zoom operations. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -94,6 +94,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Crosshair data-resolution contract](docs/specifications/crosshair-data-resolution.md)
 - [Horizontal scale transform](docs/specifications/horizontal-scale-transform.md)
 - [Visible logical range](docs/specifications/visible-logical-range.md)
+- [Horizontal viewport state](docs/specifications/horizontal-viewport-state.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
@@ -104,6 +105,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0008: Exact crosshair data resolution](docs/decisions/0008-exact-crosshair-data-resolution.md)
 - [ADR-0009: Continuous horizontal scale transform](docs/decisions/0009-continuous-horizontal-scale-transform.md)
 - [ADR-0010: Continuous visible logical range](docs/decisions/0010-visible-logical-range.md)
+- [ADR-0011: Stateful horizontal viewport](docs/decisions/0011-stateful-horizontal-viewport.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
