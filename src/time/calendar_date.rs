@@ -1,6 +1,7 @@
 use core::{fmt, str::FromStr};
 
 use jiff::civil::Date;
+use thiserror::Error;
 
 /// A validated Gregorian calendar date, independent of any timezone.
 ///
@@ -54,16 +55,9 @@ impl FromStr for CalendarDate {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("invalid Gregorian calendar date or year outside 1..=9999")]
 pub struct CalendarDateError;
-
-impl fmt::Display for CalendarDateError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("invalid Gregorian calendar date or year outside 1..=9999")
-    }
-}
-
-impl std::error::Error for CalendarDateError {}
 
 #[cfg(test)]
 mod tests {

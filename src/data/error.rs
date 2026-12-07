@@ -1,28 +1,33 @@
-use core::fmt;
+use thiserror::Error;
 
 /// Validation and update errors for time-series data.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum DataError {
+    #[error("chart values must be finite")]
     NonFiniteValue,
+    #[error("OHLC high/low values are inconsistent")]
     InvalidOhlc,
+    #[error("a series or shared chart domain cannot mix timestamp and calendar-date coordinates")]
     MixedTimeDomains,
+    #[error("replacement data must have strictly increasing time points")]
     NonIncreasingTime,
+    #[error("incremental update is older than the latest observation")]
     OutOfOrder,
 }
 
-impl fmt::Display for DataError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let message = match self {
-            Self::NonFiniteValue => "chart values must be finite",
-            Self::InvalidOhlc => "OHLC high/low values are inconsistent",
-            Self::MixedTimeDomains => {
-                "a series or shared chart domain cannot mix timestamp and calendar-date coordinates"
-            }
-            Self::NonIncreasingTime => "replacement data must have strictly increasing time points",
-            Self::OutOfOrder => "incremental update is older than the latest observation",
-        };
-        f.write_str(message)
+#[cfg(test)]
+mod tests {
+    use super::DataError;
+
+    #[test]
+    fn exposes_stable_human_readable_validation_messages() {
+        assert_eq!(
+            DataError::NonFiniteValue.to_string(),
+            "chart values must be finite"
+        );
+        assert_eq!(
+            DataError::MixedTimeDomains.to_string(),
+            "a series or shared chart domain cannot mix timestamp and calendar-date coordinates"
+        );
     }
 }
-
-impl std::error::Error for DataError {}

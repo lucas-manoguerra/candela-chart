@@ -17,3 +17,4 @@ unsafe_code = "forbid"
 
 [dependencies]
 jiff = "1.1.0"
+thiserror = "2.0"
