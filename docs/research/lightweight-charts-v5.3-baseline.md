@@ -187,3 +187,19 @@ Candela's next increment introduces only the pure continuous range value and its
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)
+
+### Stateful horizontal viewport (v5.3.0 source audit)
+
+The pinned source confirms the state and transition formulas now represented by Candela's HorizontalViewport:
+- TimeScale._updateVisibleRange calculates the right endpoint as baseIndex + rightOffset and the left endpoint as right endpoint - width / barSpacing + 1.
+- RangeImpl.count is right - left + 1. Consequently setVisibleRange derives barSpacing as width / (to - from + 1) and rightOffset as to - baseIndex.
+- TimeScale.zoom samples the floating logical coordinate beneath the pointer before changing bar spacing, then adjusts rightOffset so that coordinate remains under the same pixel. The half-bar center term in Candela's inverse transform cancels when deriving the offset correction.
+- TimeScale.setWidth preserves the visible logical range by scaling barSpacing in proportion to new width / old width when lockVisibleTimeRangeOnResize is enabled. Otherwise bar spacing and right offset remain unchanged. fixLeftEdge adds a separate edge-preservation correction.
+- fitContent uses the first and last time-scale indices and the configured right margin, while spacing and right offset are corrected by the shared range-setting path.
+
+Candela implements visible-range derivation, range replacement, logical pan, pixel-anchored zoom, and the basic resize lock. Fit-content, bar-spacing limits, fixed-edge correction, pixel-based offsets, minimum-visible-bar correction, animation, kinetic scrolling, and append compensation remain separate follow-up work.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [range-impl.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/range-impl.ts)
+- [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)

@@ -1,0 +1,69 @@
+# Horizontal viewport state
+
+## Scope
+
+HorizontalViewport is the mutable, renderer-neutral state for the horizontal plot scale. It owns an immutable HorizontalScaleTransform snapshot and exposes validated transitions for visible-range replacement, panning, anchored zoom, and plot resizing.
+
+The implementation is independent of GPUI, rendering backends, pointer-event lifecycles, and loaded-data mutation.
+
+## State and visible-range derivation
+
+The state contains:
+- plot width in local pixels
+- bar spacing in pixels between adjacent bar centers
+- right offset in bar-width units
+- latest shared LogicalIndex (base index)
+
+The v5.3.0 visible logical range is derived as:
+
+to = base_index + right_offset
+
+from = to - plot_width / bar_spacing + 1
+
+The plus-one term is intentional: the upstream range count is right - left + 1. Thus a range whose endpoint difference is 99 occupies 100 bar slots.
+
+A viewport must expose more than one bar slot so its visible logical range has a strictly positive span.
+
+## Replacing the visible range
+
+set_visible_range derives the spacing and offset from a requested interval:
+
+bar_slots = range.to - range.from + 1
+
+bar_spacing = plot_width / bar_slots
+
+right_offset = range.to - base_index
+
+The transition is transactional: invalid derived geometry leaves the previous viewport unchanged.
+
+## Pan
+
+pan_by(delta) translates the visible interval by a logical delta and preserves bar spacing. Positive deltas move the window toward newer logical indices. This primitive does not clamp against loaded data or fixed edges.
+
+## Anchored zoom
+
+zoom_about(screen_anchor, bar_spacing_factor) changes bar spacing while preserving the logical coordinate under the supplied plot pixel.
+
+- A factor greater than 1 increases bar spacing and zooms in.
+- A factor between 0 and 1 decreases bar spacing and zooms out.
+- The anchor is not clamped to plot bounds.
+
+The anchor logical coordinate is sampled before changing spacing. The right offset is then recalculated so the same logical coordinate maps to the same screen coordinate after zoom. This follows the TimeScale.zoom strategy in the pinned v5.3.0 source.
+
+This screen-space operation is distinct from VisibleLogicalRange.zoom_about, which scales a mathematical interval around a logical anchor without owning pixel geometry.
+
+## Resize
+
+resize(new_width, lock_visible_range) always preserves bar spacing and right offset when the lock is false, so the visible logical span changes with plot width.
+
+When the lock is true, bar spacing scales by new_width / old_width, preserving the visible logical range. The additional upstream fixLeftEdge correction is intentionally deferred until edge constraints are introduced.
+
+## Explicitly deferred
+
+This state model does not yet implement fit-content, minimum/maximum bar-spacing options, fixed-left/right-edge correction, pixel-based right offsets, minimum-visible-bar correction, animation, kinetic scrolling, or data-append compensation. These policies depend on chart data lifecycle and user options and will be introduced separately.
+
+## References
+
+- Lightweight Charts v5.3.0 pinned source: time-scale.ts at commit 0bad38a070220e6315aa779bb80483fe97cf6d1b, methods _updateVisibleRange, setVisibleRange, zoom, and setWidth.
+- Lightweight Charts v5.3.0 API: time-scale-api.ts at the same pinned commit.
+- Upstream range count: range-impl.ts at the same pinned commit.
