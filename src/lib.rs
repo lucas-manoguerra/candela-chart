@@ -6,5 +6,6 @@
 //! Rendering, UI integration, and provider connectivity remain separate layers.
 
 pub mod data;
+pub mod interaction;
 pub mod time;
 pub mod values;

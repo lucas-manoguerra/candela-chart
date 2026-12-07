@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates, chart values, observations, and an ordered series buffer. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, and renderer-neutral exact crosshair data lookup. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -34,6 +34,7 @@ TradingView Lightweight Charts v5.3.0 is a public functional reference for resea
 │   └── specifications/      # Observable data and API contracts
 ├── src/
 │   ├── data/                # Observations and ordered series storage
+│   ├── interaction/         # Renderer-neutral interaction contracts
 │   ├── time/                # Explicit time coordinate types and adapters
 │   ├── values/              # Validated chart values
 │   └── lib.rs               # Public crate API
@@ -89,6 +90,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Series data contract](docs/specifications/series-data-contract.md)
 - [Shared time domain contract](docs/specifications/shared-time-domain.md)
 - [Per-series index mapping contract](docs/specifications/series-index-map.md)
+- [Crosshair data-resolution contract](docs/specifications/crosshair-data-resolution.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
@@ -96,6 +98,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0005: Shared time domain](docs/decisions/0005-shared-time-domain.md)
 - [ADR-0006: Typed errors and diagnostics](docs/decisions/0006-typed-errors-and-diagnostics.md)
 - [ADR-0007: Per-series logical index mapping](docs/decisions/0007-per-series-index-mapping.md)
+- [ADR-0008: Exact crosshair data resolution](docs/decisions/0008-exact-crosshair-data-resolution.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
