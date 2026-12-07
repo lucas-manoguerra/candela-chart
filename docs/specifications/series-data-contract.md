@@ -1,19 +1,19 @@
 # Series data contract
 
 - Status: Implemented baseline; further edge cases remain to be specified.
-- Related ADR: [ADR-0003](../decisions/0003-time-and-series-data-contracts.md)
+- Related ADRs: [ADR-0003](../decisions/0003-time-and-series-data-contracts.md), [ADR-0004](../decisions/0004-specialized-dependencies.md)
 - Reference baseline: [Lightweight Charts v5.3.0 research](../research/lightweight-charts-v5.3-baseline.md)
 
 ## Time coordinates
 
 A time-based series accepts exactly one coordinate domain:
 
-- **UtcTimestampMillis(i64):** signed Unix epoch milliseconds, interpreted as UTC.
-- **CalendarDate:** validated Gregorian year/month/day for date-only data such as daily exchange bars.
+- **UtcTimestamp(UtcTimestamp):** an absolute UTC instant with nanosecond precision. The public wrapper delegates validation and timestamp representation to Jiff without exposing Jiff types.
+- **CalendarDate:** a validated Gregorian date-only value, independent of timezone. The public wrapper delegates calendar validation and ordering to Jiff without exposing Jiff types.
 
-A date-only value is not converted to a timestamp at midnight. That conversion would require an explicit timezone/session policy. Values from different domains cannot be compared and cannot coexist in one SeriesBuffer.
+A date-only value is not converted to a timestamp at midnight. That conversion would require an explicit timezone and exchange-session policy. Values from different domains cannot be compared and cannot coexist in one SeriesBuffer.
 
-The current model does not yet support sub-millisecond timestamps, tick sequence numbers, options/yield-curve numeric horizontal scales, exchange calendars, or timezone conversion.
+The supported date year range is 1 through 9,999. Calendar dates and timezone-qualified timestamps support ISO/Temporal parsing and formatting through Candela-owned wrappers. UTC timestamps use Jiff's documented representable range and can be formatted in an IANA timezone using historical offsets and daylight-saving rules. Jiff does not model leap seconds; timestamps follow its Unix time scale.
 
 ## Values and observations
 
@@ -23,7 +23,7 @@ The current model does not yet support sub-millisecond timestamps, tick sequence
 - An observation without a value is whitespace: it occupies the horizontal domain but contributes no plotted value.
 - Zero is a valid value and is never used to represent missing data.
 
-Floating-point chart values are intended for visualization and coordinate transforms. They must not be reused as exact monetary/accounting representations or as the basis of order, execution, or P&L calculations.
+Floating-point chart values are intended for visualization and coordinate transforms. They must not be reused as exact monetary/accounting representations or as the basis of order, execution, or P&L calculations. Candela's financial application domain will use a dedicated decimal or integer representation for those operations.
 
 ## SeriesBuffer behavior
 
@@ -54,23 +54,27 @@ All validation failures leave existing series state unchanged.
 ~~~rust
 use candela_chart::{
     data::{Observation, SeriesBuffer},
-    time::TimePoint,
+    time::{TimePoint, UtcTimestamp},
     values::FiniteValue,
 };
 
 let mut series = SeriesBuffer::new();
 
 series.update(Observation::value(
-    TimePoint::UtcTimestampMillis(1_735_689_600_000),
+    TimePoint::UtcTimestamp(
+        UtcTimestamp::from_unix_milliseconds(1_735_689_600_000)?,
+    ),
     FiniteValue::new(100.25)?,
 )?)?;
 
 series.update(Observation::whitespace(
-    TimePoint::UtcTimestampMillis(1_735_693_200_000),
+    TimePoint::UtcTimestamp(
+        UtcTimestamp::from_unix_milliseconds(1_735_693_200_000)?,
+    ),
 ))?;
-# Ok::<(), candela_chart::data::DataError>(())
+# Ok::<(), Box<dyn std::error::Error>>(())
 ~~~
 
 ## Verification strategy
 
-Unit tests cover Gregorian leap years, invalid dates, time-domain separation, finite values, OHLC invariants, append/latest replacement, out-of-order rejection, historical insertion/replacement, whitespace, transactional replacement, and clearing. Property-based tests, serialization tests, shared cross-series time indexing, and performance benchmarks remain future work.
+Unit tests cover Gregorian leap years, invalid dates, nanosecond timestamp precision, timestamp range validation, time-domain separation, finite values, OHLC invariants, append/latest replacement, out-of-order rejection, historical insertion/replacement, whitespace, transactional replacement, and clearing. Property-based tests, serialization tests, shared cross-series time indexing, and performance benchmarks remain future work.

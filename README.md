@@ -11,6 +11,12 @@ A native, reusable financial charting library implemented in Rust.
 - Offer explicit, testable APIs for time-series data, scales, layout, rendering, and interaction as those capabilities are implemented.
 - Prioritize correctness, predictable performance, and long-term API stability.
 
+## Dependencies
+
+- [Jiff](https://docs.rs/jiff/latest/jiff/): validated timestamps and Gregorian civil dates, isolated behind Candela-owned time wrappers.
+- Decimal financial arithmetic is reserved for the Candela application domain; chart rendering uses validated floating-point values.
+- Geometry and matrix libraries will be introduced when their owning modules are designed. See [dependency policy](docs/development/dependencies.md).
+
 ## Reference and licensing
 
 TradingView Lightweight Charts v5.3.0 is a public functional reference for researching expected behavior and documented capabilities. This project does not copy its source code, tests, fixtures, assets, branding, or proprietary materials. Upstream licensing and attribution requirements must be reviewed before using the upstream library or incorporating any upstream material.
@@ -23,12 +29,12 @@ TradingView Lightweight Charts v5.3.0 is a public functional reference for resea
 ├── docs/
 │   ├── architecture/        # Design boundaries
 │   ├── decisions/           # Architecture Decision Records
-│   ├── development/         # Setup and validation
+│   ├── development/         # Setup, dependencies, validation
 │   ├── research/            # Functional reference research
 │   └── specifications/      # Observable data and API contracts
 ├── src/
 │   ├── data/                # Observations and ordered series storage
-│   ├── time/                # Explicit time coordinate types
+│   ├── time/                # Explicit time coordinate types and adapters
 │   ├── values/              # Validated chart values
 │   └── lib.rs               # Public crate API
 ├── Cargo.toml
@@ -57,16 +63,18 @@ cargo doc --no-deps
 ~~~rust
 use candela_chart::{
     data::{Observation, SeriesBuffer},
-    time::TimePoint,
+    time::{TimePoint, UtcTimestamp},
     values::FiniteValue,
 };
 
 let mut series = SeriesBuffer::new();
 series.update(Observation::value(
-    TimePoint::UtcTimestampMillis(1_735_689_600_000),
+    TimePoint::UtcTimestamp(
+        UtcTimestamp::from_unix_milliseconds(1_735_689_600_000)?,
+    ),
     FiniteValue::new(100.25)?,
 )?)?;
-# Ok::<(), candela_chart::data::DataError>(())
+# Ok::<(), Box<dyn std::error::Error>>(())
 ~~~
 
 See the [series data contract](docs/specifications/series-data-contract.md) for update semantics and validation rules.
@@ -75,12 +83,14 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 
 - [Architecture overview](docs/architecture/overview.md)
 - [Development setup](docs/development/setup.md)
+- [Dependency policy](docs/development/dependencies.md)
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Series data contract](docs/specifications/series-data-contract.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
+- [ADR-0004: Specialized dependencies](docs/decisions/0004-specialized-dependencies.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

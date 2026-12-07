@@ -1,12 +1,12 @@
 use candela_chart::{
     data::{DataError, Observation, SeriesBuffer, UpdateOutcome},
-    time::{CalendarDate, TimeDomain, TimePoint},
+    time::{CalendarDate, TimeDomain, TimePoint, UtcTimestamp},
     values::{FiniteValue, Ohlc},
 };
 
 fn point(time: i64, value: f64) -> Observation<FiniteValue> {
     Observation::value(
-        TimePoint::UtcTimestampMillis(time),
+        TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(time).unwrap()),
         FiniteValue::new(value).unwrap(),
     )
     .unwrap()
@@ -59,9 +59,9 @@ fn historical_update_inserts_and_replaces_without_reordering() {
             .map(Observation::time)
             .collect::<Vec<_>>(),
         vec![
-            TimePoint::UtcTimestampMillis(10),
-            TimePoint::UtcTimestampMillis(20),
-            TimePoint::UtcTimestampMillis(30),
+            TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(10).unwrap()),
+            TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(20).unwrap()),
+            TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(30).unwrap()),
         ]
     );
 }
@@ -78,7 +78,7 @@ fn replacement_validates_before_mutating_existing_data() {
     assert_eq!(series.len(), 1);
     assert_eq!(
         series.latest().unwrap().time(),
-        TimePoint::UtcTimestampMillis(10)
+        TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(10).unwrap())
     );
 }
 
@@ -121,7 +121,9 @@ fn whitespace_is_retained_in_the_time_domain() {
     let mut series = SeriesBuffer::new();
     series.update(point(10, 1.0)).unwrap();
     series
-        .update(Observation::whitespace(TimePoint::UtcTimestampMillis(20)))
+        .update(Observation::whitespace(TimePoint::UtcTimestamp(
+            UtcTimestamp::from_unix_milliseconds(20).unwrap(),
+        )))
         .unwrap();
 
     assert!(series.latest().unwrap().value_ref().is_none());
@@ -132,7 +134,11 @@ fn whitespace_is_retained_in_the_time_domain() {
 fn supports_ohlc_series_values() {
     let mut series = SeriesBuffer::new();
     let candle = Ohlc::new(10.0, 14.0, 8.0, 12.0).unwrap();
-    let observation = Observation::value(TimePoint::UtcTimestampMillis(10), candle).unwrap();
+    let observation = Observation::value(
+        TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(10).unwrap()),
+        candle,
+    )
+    .unwrap();
 
     series.update(observation).unwrap();
     assert_eq!(series.latest().unwrap().value_ref().unwrap().close(), 12.0);
@@ -145,7 +151,7 @@ fn historical_update_can_initialize_an_empty_series() {
         series.update_historical(point(10, 1.0)).unwrap(),
         UpdateOutcome::InsertedHistorical
     );
-    assert_eq!(series.domain(), Some(TimeDomain::UtcTimestampMillis));
+    assert_eq!(series.domain(), Some(TimeDomain::UtcTimestamp));
 }
 
 #[test]
