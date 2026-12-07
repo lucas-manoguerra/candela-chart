@@ -54,9 +54,11 @@ This screen-space operation is distinct from VisibleLogicalRange.zoom_about, whi
 
 ## Resize
 
-resize(new_width, lock_visible_range) always preserves bar spacing and right offset when the lock is false, so the visible logical span changes with plot width.
+resize(new_width, lock_visible_range) keeps the requested bar spacing and right offset when the lock is false, subject to the new width-derived maximum spacing. The visible logical span changes with plot width.
 
-When the lock is true, bar spacing scales by new_width / old_width, preserving the visible logical range. The additional upstream fixLeftEdge correction is intentionally deferred until edge constraints are introduced.
+When the lock is true, bar spacing scales by new_width / old_width, preserving the visible logical range when the result remains within configured spacing limits. If a limit clamps the requested spacing, the actual range changes accordingly. The additional upstream fixLeftEdge correction is intentionally deferred until edge constraints are introduced.
+
+See the [spacing constraints and fit-content specification](horizontal-viewport-constraints.md) for default and custom limits.
 
 ## Explicitly deferred
 

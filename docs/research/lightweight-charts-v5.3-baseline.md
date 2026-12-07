@@ -203,3 +203,15 @@ Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [range-impl.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/range-impl.ts)
 - [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)
+
+### Bar-spacing constraints and fit-content (v5.3.0 source audit)
+
+The pinned source defines the effective maximum spacing as the explicit positive maxBarSpacing option, or half the plot width when no positive maximum is configured. The effective minimum is minBarSpacing unless both fixLeftEdge and fixRightEdge are enabled with data, in which case it becomes width / pointCount. The default minBarSpacing is 0.5 px.
+
+The source clamps spacing after scale changes. fitContent uses the first shared index and last shared index plus the configured rightOffset in bars (unless rightOffsetPixels is active), then calls setVisibleRange with default-offset handling. setVisibleRange derives spacing from the inclusive range count and applies right-offset correction.
+
+Offset correction is separate from spacing correction. The source derives minimum and maximum right offsets from data count, width / barSpacing, the minimum visible-bars count (2), and fixLeftEdge/fixRightEdge. Candela currently implements the default and explicit spacing limits plus fit-content; fixed-edge-specific minimum spacing and data-bound right-offset correction remain deferred.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)

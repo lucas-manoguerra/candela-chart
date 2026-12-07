@@ -80,6 +80,71 @@ impl VisibleLogicalRange {
     }
 }
 
+/// Minimum and maximum horizontal bar spacing constraints.
+///
+/// When max is None, the maximum defaults to half the plot width.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct BarSpacingConstraints {
+    min: f64,
+    max: Option<f64>,
+}
+
+impl Default for BarSpacingConstraints {
+    fn default() -> Self {
+        Self {
+            min: 0.5,
+            max: None,
+        }
+    }
+}
+
+impl BarSpacingConstraints {
+    pub fn new(min: f64, max: Option<f64>) -> Result<Self, ViewportError> {
+        if !min.is_finite() {
+            return Err(ViewportError::NonFiniteBarSpacingLimit);
+        }
+        if min <= 0.0 {
+            return Err(ViewportError::NonPositiveBarSpacingLimit);
+        }
+        if let Some(max) = max {
+            if !max.is_finite() {
+                return Err(ViewportError::NonFiniteBarSpacingLimit);
+            }
+            if max <= 0.0 {
+                return Err(ViewportError::NonPositiveBarSpacingLimit);
+            }
+            if max < min {
+                return Err(ViewportError::InvalidBarSpacingLimits);
+            }
+        }
+
+        Ok(Self { min, max })
+    }
+
+    fn clamp(self, requested: f64, plot_width: f64) -> Result<f64, ViewportError> {
+        if requested.is_nan() {
+            return Err(ViewportError::NonFiniteRangeResult);
+        }
+
+        let max = self.max.unwrap_or(plot_width * 0.5);
+        if max < self.min {
+            return Err(ViewportError::IncompatibleBarSpacingLimits);
+        }
+
+        Ok(requested.clamp(self.min, max))
+    }
+
+    /// Returns the minimum spacing in pixels.
+    pub const fn min(self) -> f64 {
+        self.min
+    }
+
+    /// Returns the explicit maximum, or None for the width-derived default.
+    pub const fn max(self) -> Option<f64> {
+        self.max
+    }
+}
+
 /// Mutable horizontal viewport state backed by an immutable scale snapshot.
 ///
 /// The state owns plot width, bar spacing, right offset, and the latest shared
@@ -88,23 +153,48 @@ impl VisibleLogicalRange {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct HorizontalViewport {
     transform: HorizontalScaleTransform,
+    spacing_constraints: BarSpacingConstraints,
 }
 
 impl HorizontalViewport {
-    /// Creates a viewport and validates that more than one bar slot is visible.
+    /// Creates a viewport using the default spacing limits.
+    ///
+    /// The default minimum spacing is 0.5 pixels; the default maximum is half
+    /// the plot width.
     pub fn new(
         plot_width: f64,
         bar_spacing: f64,
         right_offset: f64,
         base_index: LogicalIndex,
     ) -> Result<Self, ViewportError> {
+        Self::with_constraints(
+            plot_width,
+            bar_spacing,
+            right_offset,
+            base_index,
+            BarSpacingConstraints::default(),
+        )
+    }
+
+    /// Creates a viewport with explicit bar-spacing constraints.
+    pub fn with_constraints(
+        plot_width: f64,
+        bar_spacing: f64,
+        right_offset: f64,
+        base_index: LogicalIndex,
+        spacing_constraints: BarSpacingConstraints,
+    ) -> Result<Self, ViewportError> {
+        let initial =
+            HorizontalScaleTransform::new(plot_width, bar_spacing, right_offset, base_index)?;
+        let bar_spacing = spacing_constraints.clamp(initial.bar_spacing(), initial.plot_width())?;
         let viewport = Self {
             transform: HorizontalScaleTransform::new(
-                plot_width,
+                initial.plot_width(),
                 bar_spacing,
-                right_offset,
-                base_index,
+                initial.right_offset(),
+                initial.base_index(),
             )?,
+            spacing_constraints,
         };
         viewport.visible_range()?;
         Ok(viewport)
@@ -135,14 +225,17 @@ impl HorizontalViewport {
     /// Replaces the visible interval while deriving spacing and right offset.
     ///
     /// The number of allocated bar slots is range.span() + 1, matching the
-    /// upstream range-count convention.
+    /// upstream range-count convention. Spacing limits may adjust the result.
     pub fn set_visible_range(&mut self, range: VisibleLogicalRange) -> Result<(), ViewportError> {
         let bar_slots = range.span() + 1.0;
         if !bar_slots.is_finite() {
             return Err(ViewportError::NonFiniteRangeResult);
         }
 
-        let bar_spacing = self.plot_width() / bar_slots;
+        let requested_spacing = self.plot_width() / bar_slots;
+        let bar_spacing = self
+            .spacing_constraints
+            .clamp(requested_spacing, self.plot_width())?;
         let right_offset = range.to().get() - self.base_index().get() as f64;
         let candidate = Self {
             transform: HorizontalScaleTransform::new(
@@ -151,10 +244,42 @@ impl HorizontalViewport {
                 right_offset,
                 self.base_index(),
             )?,
+            spacing_constraints: self.spacing_constraints,
         };
         candidate.visible_range()?;
         *self = candidate;
         Ok(())
+    }
+
+    /// Fits the requested data interval and optional right margin into the plot.
+    ///
+    /// Shared logical indices are zero-based, so the first data index is zero.
+    /// A single-point interval is expanded to two bar slots before spacing
+    /// limits are applied. The viewport base index becomes last_index.
+    pub fn fit_content(
+        &mut self,
+        last_index: LogicalIndex,
+        right_offset_bars: f64,
+    ) -> Result<VisibleLogicalRange, ViewportError> {
+        if !right_offset_bars.is_finite() {
+            return Err(ViewportError::Scale(ScaleError::NonFiniteRightOffset));
+        }
+
+        let base_transform =
+            HorizontalScaleTransform::new(self.plot_width(), self.bar_spacing(), 0.0, last_index)?;
+        let to = LogicalCoordinate::new(last_index.get() as f64 + right_offset_bars)
+            .map_err(|_| ViewportError::NonFiniteRangeResult)?;
+        let from = LogicalCoordinate::new(if to.get() == 0.0 { -1.0 } else { 0.0 })
+            .map_err(|_| ViewportError::NonFiniteRangeResult)?;
+        let requested_range = VisibleLogicalRange::new(from, to)?;
+        let mut candidate = Self {
+            transform: base_transform,
+            spacing_constraints: self.spacing_constraints,
+        };
+        candidate.set_visible_range(requested_range)?;
+        let visible = candidate.visible_range()?;
+        *self = candidate;
+        Ok(visible)
     }
 
     /// Moves the viewport by a logical-coordinate delta without changing zoom.
@@ -168,6 +293,7 @@ impl HorizontalViewport {
                 right_offset,
                 self.base_index(),
             )?,
+            spacing_constraints: self.spacing_constraints,
         };
         candidate.visible_range()?;
         *self = candidate;
@@ -191,7 +317,10 @@ impl HorizontalViewport {
         }
 
         let anchor_logical = self.transform.screen_to_logical(anchor)?;
-        let new_bar_spacing = self.bar_spacing() * bar_spacing_factor;
+        let requested_spacing = self.bar_spacing() * bar_spacing_factor;
+        let new_bar_spacing = self
+            .spacing_constraints
+            .clamp(requested_spacing, self.plot_width())?;
         let anchor_delta = anchor.get() - (self.plot_width() - 1.0);
         let new_right_offset = anchor_logical.get()
             - self.base_index().get() as f64
@@ -204,6 +333,7 @@ impl HorizontalViewport {
                 new_right_offset,
                 self.base_index(),
             )?,
+            spacing_constraints: self.spacing_constraints,
         };
         candidate.visible_range()?;
         *self = candidate;
@@ -219,18 +349,28 @@ impl HorizontalViewport {
         new_plot_width: f64,
         lock_visible_range: bool,
     ) -> Result<(), ViewportError> {
-        let new_bar_spacing = if lock_visible_range {
+        let provisional = HorizontalScaleTransform::new(
+            new_plot_width,
+            self.bar_spacing(),
+            self.right_offset(),
+            self.base_index(),
+        )?;
+        let requested_spacing = if lock_visible_range {
             self.bar_spacing() * new_plot_width / self.plot_width()
         } else {
             self.bar_spacing()
         };
+        let new_bar_spacing = self
+            .spacing_constraints
+            .clamp(requested_spacing, provisional.plot_width())?;
         let candidate = Self {
             transform: HorizontalScaleTransform::new(
-                new_plot_width,
+                provisional.plot_width(),
                 new_bar_spacing,
-                self.right_offset(),
-                self.base_index(),
+                provisional.right_offset(),
+                provisional.base_index(),
             )?,
+            spacing_constraints: self.spacing_constraints,
         };
         candidate.visible_range()?;
         *self = candidate;
@@ -256,6 +396,11 @@ impl HorizontalViewport {
     pub const fn base_index(self) -> LogicalIndex {
         self.transform.base_index()
     }
+
+    /// Returns the spacing limits used by this viewport.
+    pub const fn spacing_constraints(self) -> BarSpacingConstraints {
+        self.spacing_constraints
+    }
 }
 
 /// Errors returned by continuous horizontal viewport operations.
@@ -267,6 +412,14 @@ pub enum ViewportError {
     EmptyOrReversedRange,
     #[error("visible range must cover more than one bar slot")]
     InsufficientVisibleRange,
+    #[error("bar-spacing limits must be finite")]
+    NonFiniteBarSpacingLimit,
+    #[error("bar-spacing limits must be greater than zero")]
+    NonPositiveBarSpacingLimit,
+    #[error("maximum bar spacing must be greater than or equal to minimum bar spacing")]
+    InvalidBarSpacingLimits,
+    #[error("plot width is too small for the configured minimum bar spacing")]
+    IncompatibleBarSpacingLimits,
     #[error("pan delta must be finite")]
     NonFinitePanDelta,
     #[error("zoom range factor must be finite")]
