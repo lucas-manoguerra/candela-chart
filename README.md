@@ -87,10 +87,12 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Series data contract](docs/specifications/series-data-contract.md)
+- [Shared time domain contract](docs/specifications/shared-time-domain.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
 - [ADR-0004: Specialized dependencies](docs/decisions/0004-specialized-dependencies.md)
+- [ADR-0005: Shared time domain](docs/decisions/0005-shared-time-domain.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

@@ -34,4 +34,4 @@ The repository starts as one Rust library crate. Internal modules will be introd
 
 ## Current status
 
-The crate exposes Jiff-backed UTC timestamps with nanosecond precision behind a Candela-owned wrapper, validated Gregorian date-only coordinates, finite chart values, OHLC observations, whitespace observations, and an ordered series buffer. Rendering, scales, shared cross-series indexing, and UI integration remain future work.
+The crate exposes Jiff-backed UTC timestamps with nanosecond precision behind a Candela-owned wrapper, validated Gregorian date-only coordinates, finite chart values, OHLC observations, whitespace observations, an ordered series buffer, and a sorted shared time domain with logical-index lookup. Rendering, scales, per-series index caches, and UI integration remain future work.
