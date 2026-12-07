@@ -143,3 +143,21 @@ The upstream repository declares Apache-2.0 and includes a `NOTICE` naming Tradi
 - <https://tradingview.github.io/lightweight-charts/docs/5.3/panes>
 - <https://tradingview.github.io/lightweight-charts/docs/5.3/plugins/intro>
 - <https://github.com/tradingview/lightweight-charts/blob/v5.3.0/tests/README.md>
+### Crosshair and data-at-cursor behavior (v5.3.0 source audit)
+
+The tagged source confirms several separate behaviors:
+- ChartModel.setAndSaveCurrentPosition converts the pointer's horizontal coordinate to a discrete time-scale index, optionally applies a visible-series index snap, then independently computes and magnet-aligns the price.
+- Crosshair.snapToVisibleSeriesIfNeeded is an optional horizontal-index policy. It searches visible series on both sides and selects the closer candidate in pixel space when the exact index is absent.
+- Magnet.align is a vertical price policy. Normal leaves the pointer-derived price unchanged; Magnet considers close values; MagnetOHLC considers open, high, low, and close values of eligible visible non-overlay series in the pane.
+- ChartWidget.getMouseEventParams queries each series at the selected logical index using its default exact search. A series with no row at that index is omitted from seriesData; no nearest-left/right fallback is applied there.
+- The public MouseEventParams exposes time and logical independently, plus a per-series data map.
+- The data layer stores whitespace rows in the shared time-point mapping, but the public event conversion distinguishes fulfilled series data from whitespace. Candela keeps whitespace explicit in its internal resolution result so callers can make a deliberate presentation choice.
+
+The initial Candela crosshair contract therefore resolves exact data per series and does not conflate missing observations, whitespace, horizontal snapping, or vertical magnet behavior. See docs/specifications/crosshair-data-resolution.md and ADR-0008.
+
+Pinned source files:
+- https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/gui/chart-widget.ts
+- https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/chart-model.ts
+- https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/crosshair.ts
+- https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/magnet.ts
+- https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/api/ichart-api.ts

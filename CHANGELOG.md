@@ -4,6 +4,9 @@ All notable changes to this project will be documented here.
 
 ## Unreleased
 
+### Added
+- Add renderer-neutral crosshair positions and exact per-series data resolution, preserving whitespace versus missing observations.
+
 - Added validated UTC timestamps with nanosecond precision and Jiff-backed Gregorian date handling.
 - Added IANA timezone-aware timestamp formatting and timezone-qualified parsing behind Candela-owned wrappers.
 - Added shared sorted time-domain union with deduplicated coordinates and logical-index lookup.
