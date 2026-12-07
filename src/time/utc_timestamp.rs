@@ -1,6 +1,7 @@
 use core::{fmt, str::FromStr};
 
 use jiff::Timestamp;
+use thiserror::Error;
 
 /// An absolute instant on the UTC timeline with nanosecond precision.
 ///
@@ -61,39 +62,18 @@ impl FromStr for UtcTimestamp {
     }
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("timestamp is outside the supported UTC range")]
 pub struct TimestampError;
 
-impl fmt::Display for TimestampError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("timestamp is outside the supported UTC range")
-    }
-}
-
-impl std::error::Error for TimestampError {}
-
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("timestamp must be a valid timezone-qualified datetime")]
 pub struct TimestampParseError;
 
-impl fmt::Display for TimestampParseError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("timestamp must be a valid timezone-qualified datetime")
-    }
-}
-
-impl std::error::Error for TimestampParseError {}
-
 /// Error returned when an IANA timezone cannot be resolved or applied.
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+#[error("unknown or unavailable IANA timezone")]
 pub struct TimeZoneError;
-
-impl fmt::Display for TimeZoneError {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str("unknown or unavailable IANA timezone")
-    }
-}
-
-impl std::error::Error for TimeZoneError {}
 
 #[cfg(test)]
 mod tests {

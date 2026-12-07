@@ -27,7 +27,8 @@ The repository starts as one Rust library crate. Internal modules will be introd
 - Keep domain and chart-model logic independent of GPUI and other desktop UI frameworks.
 - Keep rendering contracts separate from concrete backend adapters.
 - Keep time, price, coordinate, and viewport transformations explicit and testable.
-- Make invalid states difficult to represent; return typed errors for invalid inputs.
+- Make invalid states difficult to represent; return typed errors for invalid inputs, derived with `thiserror`.
+- Keep application error context (`anyhow`) and diagnostics subscriber configuration (`tracing-subscriber`) at executable boundaries.
 - Avoid unsafe and unnecessary allocations until profiling demonstrates a need.
 - Keep financial chart values separate from exact monetary, account, and order-domain arithmetic.
 - Preserve explicit time-domain semantics; never infer exchange timezone or session boundaries from a date-only value.

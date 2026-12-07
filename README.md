@@ -93,6 +93,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
 - [ADR-0004: Specialized dependencies](docs/decisions/0004-specialized-dependencies.md)
 - [ADR-0005: Shared time domain](docs/decisions/0005-shared-time-domain.md)
+- [ADR-0006: Typed errors and diagnostics](docs/decisions/0006-typed-errors-and-diagnostics.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
