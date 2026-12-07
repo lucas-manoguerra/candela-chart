@@ -1,0 +1,23 @@
+# Architecture overview
+
+## Goals
+
+`candela-chart` is an independent, native Rust financial charting library. It must not depend on the Candela desktop application or on a JavaScript/TypeScript charting runtime.
+
+The long-term functional reference is the public behavior and documented capabilities of TradingView Lightweight Charts. This is a compatibility and product-research target, not permission to copy its implementation, branding, or proprietary assets. Verify upstream licensing and attribution obligations before adapting any material.
+
+## Initial crate strategy
+
+The repository starts as one Rust library crate. Internal modules will be introduced as cohesive responsibilities become concrete, such as time-series data, scales, layout, scene construction, rendering contracts, interaction, and indicators. Separate workspace crates will be considered only when independent compilation, dependency isolation, or ownership boundaries justify them.
+
+## Architectural constraints
+
+- Keep domain and chart-model logic independent of GPUI and other desktop UI frameworks.
+- Keep rendering contracts separate from concrete backend adapters.
+- Keep time, price, coordinate, and viewport transformations explicit and testable.
+- Make invalid states difficult to represent; return typed errors for invalid inputs.
+- Avoid `unsafe` and unnecessary allocations until profiling demonstrates a need.
+
+## Current status
+
+The initial crate is a documentation and build foundation only. No chart behavior or API parity is claimed yet.
