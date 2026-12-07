@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add a validated continuous visible logical range with pan and cursor-anchored zoom transitions.
 - Add a reversible, renderer-neutral horizontal scale transform with fractional logical coordinates.
 - Add renderer-neutral crosshair positions and exact per-series data resolution, preserving whitespace versus missing observations.
 
