@@ -13,7 +13,7 @@ A native, reusable financial charting library implemented in Rust.
 
 ## Reference and licensing
 
-TradingView Lightweight Charts is a public functional reference for researching expected behavior and documented capabilities. This project does not copy its source code, assets, branding, or proprietary materials. Upstream licenses and attribution requirements must be reviewed before any reuse or adaptation.
+TradingView Lightweight Charts v5.3.0 is a public functional reference for researching expected behavior and documented capabilities. This project does not copy its source code, tests, fixtures, assets, branding, or proprietary materials. Upstream licensing and attribution requirements must be reviewed before using the upstream library or incorporating any upstream material.
 
 ## Repository layout
 
@@ -23,7 +23,8 @@ TradingView Lightweight Charts is a public functional reference for researching 
 ├── docs/
 │   ├── architecture/        # Design boundaries
 │   ├── decisions/           # Architecture Decision Records
-│   └── development/         # Setup and validation
+│   ├── development/         # Setup and validation
+│   └── research/            # External behavior and architecture research
 ├── src/lib.rs               # Public crate root
 ├── Cargo.toml
 └── rust-toolchain.toml
@@ -48,11 +49,12 @@ cargo doc --no-deps
 
 ## Documentation
 
-- [Initial roadmap](docs/roadmap.md)
-
 - [Architecture overview](docs/architecture/overview.md)
 - [Development setup](docs/development/setup.md)
+- [Initial roadmap](docs/roadmap.md)
+- [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
+- [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
