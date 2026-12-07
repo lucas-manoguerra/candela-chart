@@ -1,0 +1,114 @@
+use crate::{
+    data::{DataError, SeriesBuffer},
+    values::ChartValue,
+};
+
+use super::{LogicalIndex, SharedTimeDomain};
+
+/// Immutable lookup snapshot between one series and a shared chart time domain.
+///
+/// The forward mapping resolves a series-local observation position to the
+/// shared logical coordinate. The reverse mapping resolves a shared coordinate
+/// to an observation position, or `None` when this series has no observation
+/// at that time. Whitespace observations are present in both mappings.
+///
+/// Rebuild this map after either the series observations or shared domain
+/// changes. Logical indices are positional and can shift after historical
+/// insertions.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct SeriesIndexMap {
+    observation_to_logical: Vec<LogicalIndex>,
+    logical_to_observation: Vec<Option<usize>>,
+}
+
+impl SeriesIndexMap {
+    /// Builds both lookup directions from a validated series and shared domain.
+    pub fn new<T: ChartValue>(
+        series: &SeriesBuffer<T>,
+        shared_domain: &SharedTimeDomain,
+    ) -> Result<Self, DataError> {
+        if let (Some(series_domain), Some(shared_time_domain)) =
+            (series.domain(), shared_domain.domain())
+        {
+            if series_domain != shared_time_domain {
+                return Err(DataError::MixedTimeDomains);
+            }
+        }
+
+        let mut observation_to_logical = Vec::with_capacity(series.len());
+        let mut logical_to_observation = vec![None; shared_domain.len()];
+        let mut shared_points = shared_domain.iter().peekable();
+
+        // Both inputs are strictly ordered, so a merge walk builds the maps
+        // in O(n + m) rather than performing one binary search per observation.
+        for (observation_index, observation) in series.observations().iter().enumerate() {
+            let logical_index = loop {
+                let Some((logical_index, shared_time)) = shared_points.peek().copied() else {
+                    return Err(DataError::ObservationTimeNotInSharedDomain);
+                };
+
+                match shared_time
+                    .cmp_same_domain(observation.time())
+                    .ok_or(DataError::MixedTimeDomains)?
+                {
+                    core::cmp::Ordering::Less => {
+                        shared_points.next();
+                    }
+                    core::cmp::Ordering::Equal => {
+                        shared_points.next();
+                        break logical_index;
+                    }
+                    core::cmp::Ordering::Greater => {
+                        return Err(DataError::ObservationTimeNotInSharedDomain);
+                    }
+                }
+            };
+
+            let shared_index = usize::try_from(logical_index.get())
+                .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?;
+            logical_to_observation[shared_index] = Some(observation_index);
+            observation_to_logical.push(logical_index);
+        }
+
+        Ok(Self {
+            observation_to_logical,
+            logical_to_observation,
+        })
+    }
+
+    /// Resolves a series-local observation position to its shared logical index.
+    pub fn logical_index_for_observation(&self, observation_index: usize) -> Option<LogicalIndex> {
+        self.observation_to_logical.get(observation_index).copied()
+    }
+
+    /// Resolves a shared logical index to this series' observation position.
+    ///
+    /// Returns `None` for out-of-range coordinates and for times where this
+    /// series has no observation.
+    pub fn observation_index_at(&self, logical_index: LogicalIndex) -> Option<usize> {
+        usize::try_from(logical_index.get())
+            .ok()
+            .and_then(|index| self.logical_to_observation.get(index).copied())
+            .flatten()
+    }
+
+    /// Number of observations represented by this mapping.
+    pub fn observation_count(&self) -> usize {
+        self.observation_to_logical.len()
+    }
+
+    /// Number of coordinates in the shared domain used to build this mapping.
+    pub fn shared_domain_len(&self) -> usize {
+        self.logical_to_observation.len()
+    }
+
+    /// Returns whether the series has no observations.
+    pub fn is_empty(&self) -> bool {
+        self.observation_to_logical.is_empty()
+    }
+
+    /// Iterates over series-local positions and their shared logical indices.
+    pub fn iter(&self) -> impl ExactSizeIterator<Item = (usize, LogicalIndex)> + '_ {
+        self.observation_to_logical.iter().copied().enumerate()
+    }
+}

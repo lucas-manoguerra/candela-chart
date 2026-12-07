@@ -1,6 +1,6 @@
 # Shared time domain contract
 
-- Status: Implemented baseline; per-series lookup caches and viewport anchoring remain future work.
+- Status: Implemented baseline; per-series lookup maps are implemented separately in [series-index-map.md](series-index-map.md).
 - Related ADRs: [ADR-0003](../decisions/0003-time-and-series-data-contracts.md), [ADR-0004](../decisions/0004-specialized-dependencies.md), [ADR-0005](../decisions/0005-shared-time-domain.md)
 
 ## Purpose
@@ -69,4 +69,4 @@ assert_eq!(domain.time_at(LogicalIndex::new(1)), Some(second));
 
 ## Current boundaries
 
-The shared domain does not yet maintain per-series index caches, map an absent observation to a whitespace point, define crosshair lookup behavior, preserve viewport anchors, or synchronize updates from multiple concurrent feeds. Those are separate contracts to design and test before introducing them.
+The shared domain does not itself own per-series maps, define crosshair lookup behavior, preserve viewport anchors, or synchronize updates from multiple concurrent feeds. Per-series maps are immutable snapshots built separately; interaction and synchronization remain separate contracts.

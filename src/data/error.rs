@@ -13,6 +13,8 @@ pub enum DataError {
     NonIncreasingTime,
     #[error("incremental update is older than the latest observation")]
     OutOfOrder,
+    #[error("series observation time is not present in the shared time domain")]
+    ObservationTimeNotInSharedDomain,
 }
 
 #[cfg(test)]
