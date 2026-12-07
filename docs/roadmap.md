@@ -3,12 +3,13 @@
 This roadmap is directional. Each milestone will be split into reviewable issues and pull requests after requirements and acceptance criteria are defined.
 
 1. **Scope inventory:** define the full Supercharts capability matrix, identify what Lightweight Charts v5.3.0 covers and does not cover, and write observable acceptance criteria.
-2. **Core data model:** validated time points, ordered observations, series identity, whitespace semantics, and deterministic replacement/update behavior.
-3. **Time and price scales:** coordinate transforms, visible ranges, autoscaling, scale modes, and numerical edge-case coverage.
-4. **Layout and render scene:** renderer-neutral scene representation, pane layout, axes, grid, and layering contracts.
-5. **Series and rendering:** candlestick, bar, line, area, baseline, histogram, and extensible custom-series contracts.
-6. **Interaction and tools:** crosshair, hit testing, pan/zoom, touch input, annotations, and drawing-tool extension points.
-7. **Advanced capabilities:** indicators, multiple panes, synchronization, markers, price lines, and real-time update paths.
-8. **Performance and hardening:** profile representative workloads, add benchmarks and golden-image tests, validate memory behavior, and stabilize public APIs.
+2. **Core data model:** validated time coordinates, chart values, ordered observations, whitespace points, and deterministic update semantics. Initial implementation is in review.
+3. **Shared chart time domain:** cross-series time-point indexing, stable logical indices, and data synchronization contracts.
+4. **Time and price scales:** coordinate transforms, visible ranges, autoscaling, scale modes, and numerical edge-case coverage.
+5. **Layout and render scene:** renderer-neutral scene representation, pane layout, axes, grid, and layering contracts.
+6. **Series and rendering:** candlestick, bar, line, area, baseline, histogram, and extensible custom-series contracts.
+7. **Interaction and tools:** crosshair, hit testing, pan/zoom, touch input, annotations, and drawing-tool extension points.
+8. **Advanced capabilities:** indicators, multiple panes, synchronization, markers, price lines, and real-time update paths.
+9. **Performance and hardening:** profile representative workloads, add benchmarks and golden-image tests, validate memory behavior, and stabilize public APIs.
 
 Feature parity is not claimed by the roadmap alone. Each capability requires explicit behavior specifications, independent implementation, and tests. Do not optimize speculatively; benchmark before adding complexity such as data conflation.

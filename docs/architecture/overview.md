@@ -2,13 +2,13 @@
 
 ## Goals
 
-`candela-chart` is an independent, native Rust financial charting library. It must not depend on the Candela desktop application or on a JavaScript/TypeScript charting runtime.
+candela-chart is an independent, native Rust financial charting library. It must not depend on the Candela desktop application or on a JavaScript/TypeScript charting runtime.
 
 The long-term functional reference is the public behavior and documented capabilities of TradingView Lightweight Charts. This is a compatibility and product-research target, not permission to copy its implementation, branding, or proprietary assets. Verify upstream licensing and attribution obligations before adapting any material.
 
 ## Functional reference
 
-The current research baseline is TradingView Lightweight Charts v5.3.0, pinned to a release commit in `docs/research/lightweight-charts-v5.3-baseline.md`. It informs observable behavior and capability discovery only. It is not a code dependency, and its scope is not equivalent to the complete TradingView Supercharts product.
+The current research baseline is TradingView Lightweight Charts v5.3.0, pinned to a release commit in docs/research/lightweight-charts-v5.3-baseline.md. It informs observable behavior and capability discovery only. It is not a code dependency, and its scope is not equivalent to the complete TradingView Supercharts product.
 
 ## Initial crate strategy
 
@@ -20,8 +20,10 @@ The repository starts as one Rust library crate. Internal modules will be introd
 - Keep rendering contracts separate from concrete backend adapters.
 - Keep time, price, coordinate, and viewport transformations explicit and testable.
 - Make invalid states difficult to represent; return typed errors for invalid inputs.
-- Avoid `unsafe` and unnecessary allocations until profiling demonstrates a need.
+- Avoid unsafe and unnecessary allocations until profiling demonstrates a need.
+- Keep financial chart values separate from exact monetary, account, and order-domain arithmetic.
+- Preserve explicit time-domain semantics; never infer exchange timezone or session boundaries from a date-only value.
 
 ## Current status
 
-The initial crate is a documentation and build foundation only. No chart behavior or API parity is claimed yet.
+The crate exposes validated UTC-millisecond and calendar-date coordinates, finite chart values, OHLC observations, whitespace observations, and an ordered series buffer. Rendering, scales, shared cross-series indexing, and UI integration remain future work.
