@@ -42,6 +42,7 @@ Series have type-specific data and style options, common series options, visibil
 - Conversion between time, logical index, and pixel coordinate is part of the API.
 - Bar spacing, right offset, visible range, whitespace behavior, and range-change subscriptions control navigation and data loading.
 - Time-zone and date formatting behavior is configurable.
+- **Compatibility question:** the public Time type includes UTC timestamps and business-day dates, and each series must use one consistent format. Whether a chart may combine different formats across separate series requires a dedicated v5.3.0 conformance test; Candela currently rejects mixed time domains rather than silently coercing them.
 
 ### Price scales
 

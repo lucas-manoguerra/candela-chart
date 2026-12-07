@@ -3,8 +3,8 @@
 This roadmap is directional. Each milestone will be split into reviewable issues and pull requests after requirements and acceptance criteria are defined.
 
 1. **Scope inventory:** define the full Supercharts capability matrix, identify what Lightweight Charts v5.3.0 covers and does not cover, and write observable acceptance criteria.
-2. **Core data model:** validated time coordinates, chart values, ordered observations, whitespace points, and deterministic update semantics. Initial implementation is in review.
-3. **Shared chart time domain:** cross-series time-point indexing, stable logical indices, and data synchronization contracts.
+2. **Core data model:** validated time coordinates, chart values, ordered observations, whitespace points, and deterministic update semantics. Initial implementation is submitted in stacked PRs #3 and #4.
+3. **Shared chart time domain:** sorted union of cross-series time coordinates and dense positional logical-index lookup. The initial implementation is in PR #5; per-series index caches, crosshair resolution, viewport anchoring, and synchronized update contracts remain follow-up work.
 4. **Time and price scales:** coordinate transforms, visible ranges, autoscaling, scale modes, and numerical edge-case coverage.
 5. **Layout and render scene:** renderer-neutral scene representation, pane layout, axes, grid, and layering contracts.
 6. **Series and rendering:** candlestick, bar, line, area, baseline, histogram, and extensible custom-series contracts.
