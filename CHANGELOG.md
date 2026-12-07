@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add a reversible, renderer-neutral horizontal scale transform with fractional logical coordinates.
 - Add renderer-neutral crosshair positions and exact per-series data resolution, preserving whitespace versus missing observations.
 
 - Added validated UTC timestamps with nanosecond precision and Jiff-backed Gregorian date handling.

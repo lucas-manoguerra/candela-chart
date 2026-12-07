@@ -161,3 +161,20 @@ Pinned source files:
 - https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/crosshair.ts
 - https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/model/magnet.ts
 - https://github.com/tradingview/lightweight-charts/blob/v5.3.0/src/api/ichart-api.ts
+### Horizontal scale coordinate behavior (v5.3.0 tagged source audit)
+
+The tagged source at commit 0bad38a070220e6315aa779bb80483fe97cf6d1b confirms:
+- TimeScale.indexToCoordinate places an integer logical index at its bar-slot center using plot width, base index, right offset, and bar spacing: width - 1 - (baseIndex + rightOffset - index + 0.5) * barSpacing.
+- rightOffset is measured in bar widths; a positive offset reserves space after the latest bar and moves existing bars left.
+- barSpacing is the distance between adjacent bar centers. The v5.3.0 defaults are 6 px with a 0.5 px minimum.
+- TimeScale._coordinateToFloatIndex computes an intermediate floating position; coordinateToIndex then applies ceil to select a discrete index. This discrete selection is not the mathematical inverse of the bar-center mapping.
+- TimeScale.setLogicalRange accepts continuous range endpoints. The v5.3 documentation explicitly describes fractional logical ranges and partial-bar visibility.
+- The public API exposes logicalToCoordinate and coordinateToLogical, while time and logical ranges remain distinct.
+
+Candela's HorizontalScaleTransform implements the exact inverse of the bar-center mapping and preserves fractional positions. It deliberately does not apply the upstream discrete ceil selection, clamp to plot bounds, or resolve timestamps. Those are separate policies and contracts.
+
+Pinned source:
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts
+- https://tradingview.github.io/lightweight-charts/docs/5.3/time-scale
+- https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions
