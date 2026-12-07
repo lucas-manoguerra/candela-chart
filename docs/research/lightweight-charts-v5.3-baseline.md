@@ -1,0 +1,144 @@
+# Lightweight Charts v5.3.0 — functional research baseline
+
+- Audit date: 2026-12-07
+- Upstream: <https://github.com/tradingview/lightweight-charts>
+- Documentation: <https://tradingview.github.io/lightweight-charts/docs/5.3>
+- Reference tag: `v5.3.0`
+- Reference commit: `0bad38a070220e6315aa779bb80483fe97cf6d1b`
+- License: Apache-2.0, with an additional TradingView attribution requirement described in the upstream `NOTICE`
+
+This document records observable product capabilities and high-level architectural boundaries. It is a research specification, not source code to port. No upstream implementation, tests, fixtures, logos, fonts, images, or other assets are copied into this repository.
+
+## Scope and limitation
+
+Lightweight Charts is a compact charting library, not the complete TradingView Supercharts product. Its documented API and examples are a useful starting point for financial chart behavior, but they do not establish full Supercharts feature parity. Candela must maintain a separate product-level requirements inventory for capabilities outside this reference.
+
+## Public functional surface
+
+### Chart and horizontal-scale modes
+
+- Standard time-based charts.
+- Yield-curve charts with a specialized horizontal scale.
+- Options charts with a numeric, price-based horizontal scale.
+- Custom horizontal-scale behavior through a custom scale contract.
+- Multiple independent chart instances, configurable layout, localization, and lifecycle management.
+
+### Built-in series
+
+- Candlestick.
+- OHLC bar.
+- Line.
+- Area.
+- Baseline.
+- Histogram.
+- Custom series for data structures and renderers not covered by built-in types.
+
+Series have type-specific data and style options, common series options, visibility and ordering, price-scale assignment, data replacement and updates, and access to price-coordinate conversions. Whitespace data is a first-class concept for gaps in a series.
+
+### Time and horizontal scale
+
+- Time values and logical indices are distinct concepts.
+- Visible ranges can be expressed in data-time or logical-index space.
+- Conversion between time, logical index, and pixel coordinate is part of the API.
+- Bar spacing, right offset, visible range, whitespace behavior, and range-change subscriptions control navigation and data loading.
+- Time-zone and date formatting behavior is configurable.
+
+### Price scales
+
+- Visible left and right scales plus dynamically created overlay scales.
+- Series can share or select scales independently.
+- Normal, logarithmic, percentage, and indexed-to-100 modes.
+- Inverted scales, custom visible ranges, autoscaling, scale margins, tick marks, price formatters, and price-to-coordinate conversions.
+- Overlay scales allow a series such as volume to avoid distorting the primary price scale.
+
+### Panes and layout
+
+- A chart begins with one pane and can add more.
+- Series can be moved between panes.
+- Pane height/stretch factors and separators can be controlled.
+- Empty-pane preservation and pane visibility are explicit lifecycle concerns.
+- Price and time axes are layout participants, not decorations painted without geometry constraints.
+
+### Interaction and overlays
+
+- Crosshair modes, snapping/magnet behavior, crosshair movement events, and data-at-cursor queries.
+- Mouse and touch input, scrolling, dragging, scaling, kinetic movement, and axis interactions.
+- Series markers and price lines.
+- Series primitives for annotations or tools tied to a series and its scales.
+- Pane primitives for pane-wide content independent of a particular series.
+- Custom series for data that needs its own plotting and autoscale behavior.
+- Screenshot support and chart synchronization through public APIs.
+
+The plugin documentation distinguishes extension points by ownership: a custom series owns a new data/rendering model; a series primitive decorates or reacts to a series and its scales; a pane primitive belongs to a pane independently of any one series.
+
+## High-level internal architecture observed in the tagged source
+
+The source is divided into cohesive areas rather than one monolithic renderer:
+
+- `src/api`: public chart, pane, series, time-scale, price-scale, and price-line interfaces and adapters.
+- `src/model`: chart model, data layer, series, panes, time and price scales, crosshair, validation, hit testing, invalidation, and data conflation.
+- `src/model/series`: per-series data and pane-view implementations.
+- `src/views`: pane and axis view construction.
+- `src/renderers`: specialized renderers for candles, bars, lines, areas, histograms, axes, grids, crosshair, and hit-test geometry.
+- `src/gui`: chart/pane/axis widgets, pane separators, sizing, event routing, and painting lifecycle.
+- `src/plugins`: extension adapters and built-in plugin implementations.
+- `src/formatters` and `src/helpers`: formatting and shared utilities.
+
+This separation is an architectural observation only. Candela will design idiomatic Rust contracts and data structures rather than reproduce the upstream file layout or internal implementation.
+
+## Data and update semantics worth specifying independently
+
+1. Each series has ordered observations associated with a shared horizontal domain.
+2. A data replacement operation and an incremental update operation have different contracts.
+3. Incremental updates must define append, latest-point replacement, historical insertion, duplicate timestamps, and out-of-order behavior.
+4. Whitespace observations represent a time coordinate without a concrete value for that series; they still affect the shared horizontal domain.
+5. Removing a series must remove its contribution to shared time points, pane membership, price scales, and overlays.
+6. Visible-range changes and data changes must invalidate the correct model/view state without forcing unrelated work.
+7. Coordinate transforms must be explicit and reversible within documented precision limits.
+8. Autoscaling must define which visible observations, markers, and custom-series values contribute to the range.
+
+These are candidate behavioral requirements, not claims that every edge case has already been implemented in Candela.
+
+## Performance mechanisms observed
+
+- The data layer maintains shared, sorted time points and per-series mappings.
+- Series expose visible plot data through model/view boundaries.
+- The chart model distinguishes lighter updates from full invalidation.
+- Renderers operate on series-specific render data and visible ranges.
+- Data conflation is an opt-in optimization for dense datasets: multiple observations may be aggregated when bars occupy sub-pixel horizontal space. The reference supports caching, precomputation options, and custom reducers for custom series.
+
+Candela must not implement conflation or other complexity speculatively. First establish correctness and representative workloads, then benchmark and profile before selecting an aggregation strategy.
+
+## Upstream test strategy observed
+
+The v5.3.0 repository separates:
+
+- Unit tests for data, scales, model behavior, validation, formatting, and helpers.
+- Type/API consumer tests for public declarations and plugin integration.
+- End-to-end browser coverage tests that exercise API calls and user interactions.
+- Graphics regression tests comparing rendered output against golden images.
+- Memory-leak tests covering chart creation and destruction.
+- Interaction tests for mouse scrolling, dragging, and touch input.
+
+Candela should translate the intent into Rust-native tests: deterministic model tests, property tests for transforms/ranges, integration tests for public APIs, golden-image tests for renderer output, interaction-state tests, lifecycle/leak checks, and reproducible benchmarks. The upstream test source and fixtures must not be copied.
+
+## Additional scope required for Supercharts parity
+
+Before claiming parity, create a separate capability matrix covering the full target product, not just Lightweight Charts. It must include every user-visible chart mode, series/study, drawing tool, annotation, pane/layout behavior, scale mode, interaction, keyboard shortcut, context menu, data workflow, and persistence behavior that Candela intends to support. Each item needs an observable acceptance criterion and a test strategy.
+
+## Licensing and attribution boundary
+
+The upstream repository declares Apache-2.0 and includes a `NOTICE` naming TradingView. Its documentation states that use of the library requires identifying TradingView as product creator, including the notice, and linking to TradingView on a public product page. Those obligations must be reviewed before using the upstream library or incorporating any upstream code or assets. Candela's current policy is to use public documentation and observable behavior as research references only and to implement independently. This note is not a legal opinion.
+
+## Primary references
+
+- <https://github.com/tradingview/lightweight-charts/tree/v5.3.0>
+- <https://github.com/tradingview/lightweight-charts/blob/v5.3.0/LICENSE>
+- <https://github.com/tradingview/lightweight-charts/blob/v5.3.0/NOTICE>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/chart-types>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/series-types>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/time-scale>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/price-scale>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/panes>
+- <https://tradingview.github.io/lightweight-charts/docs/5.3/plugins/intro>
+- <https://github.com/tradingview/lightweight-charts/blob/v5.3.0/tests/README.md>

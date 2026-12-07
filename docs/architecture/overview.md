@@ -6,6 +6,10 @@
 
 The long-term functional reference is the public behavior and documented capabilities of TradingView Lightweight Charts. This is a compatibility and product-research target, not permission to copy its implementation, branding, or proprietary assets. Verify upstream licensing and attribution obligations before adapting any material.
 
+## Functional reference
+
+The current research baseline is TradingView Lightweight Charts v5.3.0, pinned to a release commit in `docs/research/lightweight-charts-v5.3-baseline.md`. It informs observable behavior and capability discovery only. It is not a code dependency, and its scope is not equivalent to the complete TradingView Supercharts product.
+
 ## Initial crate strategy
 
 The repository starts as one Rust library crate. Internal modules will be introduced as cohesive responsibilities become concrete, such as time-series data, scales, layout, scene construction, rendering contracts, interaction, and indicators. Separate workspace crates will be considered only when independent compilation, dependency isolation, or ownership boundaries justify them.
