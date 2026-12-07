@@ -14,6 +14,14 @@ The current research baseline is TradingView Lightweight Charts v5.3.0, pinned t
 
 The repository starts as one Rust library crate. Internal modules will be introduced as cohesive responsibilities become concrete, such as time-series data, scales, layout, scene construction, rendering contracts, interaction, and indicators. Separate workspace crates will be considered only when independent compilation, dependency isolation, or ownership boundaries justify them.
 
+## Dependency boundaries
+
+- Jiff is used behind Candela-owned wrappers for absolute timestamps and Gregorian dates.
+- Exact decimal financial arithmetic belongs to the desktop application's financial domain, not the chart-rendering value model.
+- Euclid and Kurbo are candidates for typed layout geometry and curve/path construction once those modules are designed.
+- nalgebra and faer remain workload-driven options for numerical algorithms; neither is required for basic chart coordinate transforms.
+- See docs/development/dependencies.md and the corresponding ADRs for selection criteria and status.
+
 ## Architectural constraints
 
 - Keep domain and chart-model logic independent of GPUI and other desktop UI frameworks.
@@ -26,4 +34,4 @@ The repository starts as one Rust library crate. Internal modules will be introd
 
 ## Current status
 
-The crate exposes validated UTC-millisecond and calendar-date coordinates, finite chart values, OHLC observations, whitespace observations, and an ordered series buffer. Rendering, scales, shared cross-series indexing, and UI integration remain future work.
+The crate exposes Jiff-backed UTC timestamps with nanosecond precision behind a Candela-owned wrapper, validated Gregorian date-only coordinates, finite chart values, OHLC observations, whitespace observations, and an ordered series buffer. Rendering, scales, shared cross-series indexing, and UI integration remain future work.

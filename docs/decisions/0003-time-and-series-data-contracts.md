@@ -1,6 +1,6 @@
 # ADR-0003: Time and series data contracts
 
-- Status: Accepted
+- Status: Superseded by [ADR-0004](0004-specialized-dependencies.md)
 - Date: 2026-12-07
 
 ## Context
