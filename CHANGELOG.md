@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add renderer-neutral time-scale mappings between time points, logical indices, fractional coordinates, and plot pixels.
 - Add transactional viewport updates for right-side appends, left-edge shifts, and domain resets with configurable follow/whitespace behavior.
 - Add the right-bar-stays-on-scroll option-aware zoom policy using the v5.3.0 scale convention.
 - Add pixel-based right-offset mode, including pixel-preserving spacing changes and pixel-aware fit-content.

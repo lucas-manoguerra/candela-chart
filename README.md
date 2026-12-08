@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, exact time/logical/coordinate mapping, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -101,6 +101,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Horizontal viewport right-offset modes](docs/specifications/horizontal-viewport-right-offset.md)
 - [Right-bar-stays-on-scroll zoom policy](docs/specifications/right-bar-stays-on-scroll.md)
 - [Horizontal viewport data-domain updates](docs/specifications/horizontal-viewport-data-updates.md)
+- [Time-scale coordinate mapping](docs/specifications/time-scale-coordinate-mapping.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
@@ -118,6 +119,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0015: Pixel-based horizontal right offset](docs/decisions/0015-horizontal-right-offset.md)
 - [ADR-0016: Right-bar-stays-on-scroll zoom policy](docs/decisions/0016-right-bar-stays-on-scroll.md)
 - [ADR-0017: Horizontal viewport data-domain updates](docs/decisions/0017-horizontal-viewport-data-updates.md)
+- [ADR-0018: Renderer-neutral time-scale mapping](docs/decisions/0018-time-scale-coordinate-mapping.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

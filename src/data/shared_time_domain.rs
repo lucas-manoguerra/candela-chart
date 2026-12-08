@@ -134,6 +134,37 @@ impl SharedTimeDomain {
             .map(LogicalIndex)
     }
 
+    /// Returns the last logical index, or None when the domain is empty.
+    pub fn last_index(&self) -> Option<LogicalIndex> {
+        self.points
+            .len()
+            .checked_sub(1)
+            .and_then(|index| i64::try_from(index).ok())
+            .map(LogicalIndex)
+    }
+
+    /// Returns the first index whose time coordinate is greater than or equal to point.
+    ///
+    /// This is a lower-bound lookup. It returns None for a different time
+    /// domain or when point sorts after the latest coordinate.
+    pub fn index_at_or_after(&self, point: TimePoint) -> Option<LogicalIndex> {
+        if self.domain != Some(point.domain()) {
+            return None;
+        }
+
+        let index = self.points.partition_point(|existing| {
+            existing
+                .cmp_same_domain(point)
+                .expect("the shared domain contains only one time domain")
+                .is_lt()
+        });
+
+        if index == self.points.len() {
+            return None;
+        }
+
+        i64::try_from(index).ok().map(LogicalIndex)
+    }
     /// Returns the time coordinate at a logical index.
     ///
     /// Negative indices and indices beyond the current domain return None.
