@@ -31,7 +31,7 @@ The returned range is the actual visible range after spacing limits have been ap
 
 ## Explicitly deferred
 
-This increment adds spacing limits and fit-content only. Data-derived right-offset limits and the default minimum-visible-bars policy are defined in the [scroll-bounds specification](horizontal-viewport-scroll-bounds.md). Fixed-left/right-edge constraints are covered by the [edge-constraints specification](horizontal-viewport-edge-constraints.md). rightOffsetPixels, data-append compensation, animation, and kinetic scrolling remain separate work.
+This increment adds spacing limits and fit-content only. Data-derived right-offset limits and the default minimum-visible-bars policy are defined in the [scroll-bounds specification](horizontal-viewport-scroll-bounds.md). Fixed-left/right-edge constraints are covered by the [edge-constraints specification](horizontal-viewport-edge-constraints.md). data-append compensation, animation, and kinetic scrolling remain separate work. Pixel-based margins are specified in [horizontal viewport right-offset modes](horizontal-viewport-right-offset.md).
 
 ## References
 

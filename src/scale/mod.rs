@@ -8,6 +8,6 @@ mod visible_range;
 pub use bar_spacing::BarSpacingConstraints;
 pub use edge_constraints::HorizontalEdgeConstraints;
 pub use horizontal::{HorizontalScaleTransform, LogicalCoordinate, ScaleError, ScreenCoordinate};
-pub use viewport::{HorizontalScrollBounds, HorizontalViewport};
+pub use viewport::{HorizontalScrollBounds, HorizontalViewport, RightOffsetMode};
 pub use viewport_error::ViewportError;
 pub use visible_range::VisibleLogicalRange;

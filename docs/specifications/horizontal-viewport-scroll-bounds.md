@@ -38,7 +38,7 @@ HorizontalScrollBounds exposes these inclusive limits. right_offset is clamped t
 
 ## Explicitly deferred
 
-Pixel-based right offsets, an empty-data viewport, and data-append compensation remain deferred.
+An empty-data viewport and data-append compensation remain deferred. Pixel-based right-offset modes are described in [their specification](horizontal-viewport-right-offset.md).
 
 ## References
 

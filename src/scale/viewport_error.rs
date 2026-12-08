@@ -20,6 +20,8 @@ pub enum ViewportError {
     InvalidBarSpacingLimits,
     #[error("plot width is too small for the configured minimum bar spacing")]
     IncompatibleBarSpacingLimits,
+    #[error("pixel right offset must be finite")]
+    NonFiniteRightOffsetPixels,
     #[error("pan delta must be finite")]
     NonFinitePanDelta,
     #[error("zoom range factor must be finite")]

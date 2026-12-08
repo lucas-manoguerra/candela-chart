@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -98,6 +98,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Viewport spacing and fit-content](docs/specifications/horizontal-viewport-constraints.md)
 - [Horizontal viewport scroll bounds](docs/specifications/horizontal-viewport-scroll-bounds.md)
 - [Horizontal viewport fixed-edge constraints](docs/specifications/horizontal-viewport-edge-constraints.md)
+- [Horizontal viewport right-offset modes](docs/specifications/horizontal-viewport-right-offset.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
@@ -112,6 +113,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0012: Viewport spacing and fit-content](docs/decisions/0012-viewport-spacing-and-fit-content.md)
 - [ADR-0013: Horizontal scroll bounds](docs/decisions/0013-horizontal-scroll-bounds.md)
 - [ADR-0014: Horizontal fixed-edge constraints](docs/decisions/0014-horizontal-edge-constraints.md)
+- [ADR-0015: Pixel-based horizontal right offset](docs/decisions/0015-horizontal-right-offset.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

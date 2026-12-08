@@ -237,3 +237,13 @@ Candela exposes these policies through HorizontalEdgeConstraints. To preserve it
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
+
+### Pixel-based right offset (v5.3.0 source audit)
+
+The pinned source gives rightOffsetPixels priority over rightOffset when applying the default margin during fitContent/setVisibleRange. For fitContent, the requested spacing is (width - rightOffsetPixels) / pointCount and the right offset is rightOffsetPixels / barSpacing. When setBarSpacing changes spacing while pixel mode is configured, the current offset is rescaled by oldBarSpacing / newBarSpacing to preserve its current pixel distance. Explicit setVisibleRange does not apply the default pixel margin. Resize follows its separate lock-visible-range path.
+
+Candela models this with RightOffsetMode::Pixels and RightOffsetMode::Bars. fit_content uses the configured pixel margin in Pixels mode; set_bar_spacing preserves the current actual pixel distance; explicit range replacement remains authoritative.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)

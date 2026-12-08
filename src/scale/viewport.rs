@@ -1,29 +1,15 @@
 use crate::data::LogicalIndex;
 
+mod right_offset;
+mod scroll_bounds;
+
+pub use right_offset::RightOffsetMode;
+pub use scroll_bounds::HorizontalScrollBounds;
+
 use super::{
     BarSpacingConstraints, HorizontalEdgeConstraints, HorizontalScaleTransform, LogicalCoordinate,
     ScaleError, ScreenCoordinate, ViewportError, VisibleLogicalRange,
 };
-
-/// Inclusive effective limits for the viewport right offset, measured in bar widths.
-/// Contradictory fixed-edge bounds collapse to the upper limit, matching upstream correction order.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct HorizontalScrollBounds {
-    min_right_offset: f64,
-    max_right_offset: f64,
-}
-
-impl HorizontalScrollBounds {
-    /// Returns the minimum permitted right offset.
-    pub const fn min_right_offset(self) -> f64 {
-        self.min_right_offset
-    }
-
-    /// Returns the maximum permitted right offset.
-    pub const fn max_right_offset(self) -> f64 {
-        self.max_right_offset
-    }
-}
 
 const MIN_VISIBLE_BARS: f64 = 2.0;
 /// Mutable horizontal viewport state backed by an immutable scale snapshot.
@@ -36,6 +22,7 @@ pub struct HorizontalViewport {
     transform: HorizontalScaleTransform,
     spacing_constraints: BarSpacingConstraints,
     edge_constraints: HorizontalEdgeConstraints,
+    right_offset_mode: RightOffsetMode,
 }
 
 impl HorizontalViewport {
@@ -80,6 +67,7 @@ impl HorizontalViewport {
             )?,
             spacing_constraints,
             edge_constraints: HorizontalEdgeConstraints::default(),
+            right_offset_mode: RightOffsetMode::Bars(right_offset),
         };
         viewport.correct_right_offset()?;
         viewport.visible_range()?;
@@ -120,17 +108,22 @@ impl HorizontalViewport {
     }
 
     fn correct_bar_spacing(&mut self) -> Result<(), ViewportError> {
+        let old_spacing = self.bar_spacing();
         let corrected = self.spacing_constraints.clamp(
-            self.bar_spacing(),
+            old_spacing,
             self.plot_width(),
             self.min_spacing_override(self.plot_width()),
         )?;
-        if corrected != self.bar_spacing() {
-            self.transform = HorizontalScaleTransform::new(
+        if corrected != old_spacing {
+            let right_offset = match self.right_offset_mode {
+                RightOffsetMode::Bars(_) => self.right_offset(),
+                RightOffsetMode::Pixels(_) => self.right_offset() * old_spacing / corrected,
+            };
+            self.set_transform_with_corrected_offset(
                 self.plot_width(),
                 corrected,
-                self.right_offset(),
                 self.base_index(),
+                right_offset,
             )?;
         }
         Ok(())
@@ -184,6 +177,7 @@ impl HorizontalViewport {
             )?,
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
+            right_offset_mode: self.right_offset_mode,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -234,19 +228,12 @@ impl HorizontalViewport {
         })
     }
     fn correct_right_offset(&mut self) -> Result<(), ViewportError> {
-        let bounds = self.scroll_bounds()?;
-        let corrected = self
-            .right_offset()
-            .clamp(bounds.min_right_offset(), bounds.max_right_offset());
-        if corrected != self.right_offset() {
-            self.transform = HorizontalScaleTransform::new(
-                self.plot_width(),
-                self.bar_spacing(),
-                corrected,
-                self.base_index(),
-            )?;
-        }
-        Ok(())
+        self.set_transform_with_corrected_offset(
+            self.plot_width(),
+            self.bar_spacing(),
+            self.base_index(),
+            self.right_offset(),
+        )
     }
     /// Fits the requested data interval and optional right margin into the plot.
     ///
@@ -259,6 +246,9 @@ impl HorizontalViewport {
         last_index: LogicalIndex,
         right_offset_bars: f64,
     ) -> Result<VisibleLogicalRange, ViewportError> {
+        if let RightOffsetMode::Pixels(pixels) = self.right_offset_mode {
+            return self.fit_content_with_pixel_offset(last_index, pixels);
+        }
         if !right_offset_bars.is_finite() {
             return Err(ViewportError::Scale(ScaleError::NonFiniteRightOffset));
         }
@@ -274,6 +264,7 @@ impl HorizontalViewport {
             transform: base_transform,
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
+            right_offset_mode: RightOffsetMode::Bars(right_offset_bars),
         };
         candidate.set_visible_range(requested_range)?;
         let visible = candidate.visible_range()?;
@@ -295,6 +286,7 @@ impl HorizontalViewport {
             )?,
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
+            right_offset_mode: self.right_offset_mode,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -340,6 +332,7 @@ impl HorizontalViewport {
             )?,
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
+            right_offset_mode: self.right_offset_mode,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -383,6 +376,7 @@ impl HorizontalViewport {
             )?,
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
+            right_offset_mode: self.right_offset_mode,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
