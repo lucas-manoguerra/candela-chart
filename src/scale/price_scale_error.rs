@@ -40,6 +40,8 @@ pub enum PriceScaleError {
     InvalidObservationRange,
     #[error("series index map does not match the series observation count")]
     SeriesIndexMapMismatch,
+    #[error("series index map does not match the shared time-domain length")]
+    SeriesIndexMapDomainMismatch,
     #[error("visible logical range exceeds the precise index range")]
     VisibleLogicalRangeOutOfBounds,
     #[error(transparent)]

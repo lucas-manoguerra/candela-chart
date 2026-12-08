@@ -11,6 +11,18 @@ const LINEAR_RELATIVE_EXTENSION: f64 = 1.0e-14;
 pub struct PriceScaleAutoRange;
 
 impl PriceScaleAutoRange {
+    pub(crate) fn validate_options(
+        min_move: f64,
+        edge_mark_padding: f64,
+    ) -> Result<(), PriceScaleError> {
+        validate_min_move(min_move)?;
+        if !edge_mark_padding.is_finite() || edge_mark_padding < 0.0 {
+            return Err(PriceScaleError::InvalidEdgeMarkPadding);
+        }
+        PriceScalePixelMargins::new(edge_mark_padding, edge_mark_padding)?;
+        Ok(())
+    }
+
     /// Aggregates source ranges, mode-specific transforms, and pixel margins.
     ///
     /// min_move is expressed in raw-price units for Logarithmic mode and in
@@ -22,10 +34,7 @@ impl PriceScaleAutoRange {
         min_move: f64,
         edge_mark_padding: f64,
     ) -> Result<Option<PriceScaleAutoRangeResult>, PriceScaleError> {
-        validate_min_move(min_move)?;
-        if !edge_mark_padding.is_finite() || edge_mark_padding < 0.0 {
-            return Err(PriceScaleError::InvalidEdgeMarkPadding);
-        }
+        Self::validate_options(min_move, edge_mark_padding)?;
         let edge_margins = PriceScalePixelMargins::new(edge_mark_padding, edge_mark_padding)?;
 
         if sources.is_empty() {
@@ -103,6 +112,25 @@ pub struct PriceScaleAutoRangeResult {
 }
 
 impl PriceScaleAutoRangeResult {
+    /// Creates the default empty-scale range used before any visible data exists.
+    ///
+    /// Lightweight Charts v5.3.0 initializes an unset price range to [-0.5, 0.5].
+    /// Existing ranges are retained by PriceScaleAutoRangeCoordinator when a
+    /// recalculation has no visible source contributions.
+    pub fn default_for_mode(mode: PriceScaleMode) -> Result<Self, PriceScaleError> {
+        let bounds = PriceRangeBounds::new(-0.5, 0.5)?;
+        let range = PriceScaleRange::new(-0.5, 0.5)?;
+        let logarithmic_formula =
+            (mode == PriceScaleMode::Logarithmic).then(|| LogarithmicFormula::for_range(bounds));
+
+        Ok(Self {
+            mode,
+            range,
+            logarithmic_formula,
+            source_margins: PriceScalePixelMargins::default(),
+        })
+    }
+
     /// Returns the merged transformed logical range.
     pub const fn range(self) -> PriceScaleRange {
         self.range
@@ -121,6 +149,12 @@ impl PriceScaleAutoRangeResult {
     /// Returns the maximum source and edge-mark pixel margins.
     pub const fn source_margins(self) -> PriceScalePixelMargins {
         self.source_margins
+    }
+
+    /// Replaces the absolute pixel margins while preserving the calculated range.
+    pub const fn with_source_margins(mut self, margins: PriceScalePixelMargins) -> Self {
+        self.source_margins = margins;
+        self
     }
 
     /// Builds the transform required by one source on this shared scale.

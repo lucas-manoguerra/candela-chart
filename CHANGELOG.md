@@ -5,6 +5,9 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add TimeScale-driven price autoscale coordination with heterogeneous visible sources, source visibility filtering, shared-domain length validation, reusable contribution storage, and previous/default range fallback.
+- Add a typed source adapter for SeriesBuffer values and a public extension trait for custom autoscale providers.
+- Add the upstream-compatible default empty price range [-0.5, 0.5], including the default logarithmic formula.
 - Add per-series visible price-range resolution with strict logical bounds, sparse-series mapping, whitespace skipping, and mode-specific first/reference values.
 - Add binary-search visible observation-range lookup to SeriesIndexMap.
 - Add explicit PriceValue reference semantics; OHLC uses close while autoscale bounds remain low/high.
