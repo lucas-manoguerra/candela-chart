@@ -217,6 +217,20 @@ The coordinator skips invisible sources, calculates one shared range, and retain
 
 See the [series data contract](docs/specifications/series-data-contract.md) for update semantics and validation rules.
 
+### Price tick interval selection
+
+`PriceTickSpanCalculator` is a renderer-independent primitive for selecting a readable price-axis interval. It chooses from a decimal 1-2-2.5-5 progression expressed in integer multiples of the caller's minimum representable price movement (`min_move`). The caller derives the minimum spacing from the plot's usable pixel height and desired label density.
+
+```rust
+use candela_chart::scale::PriceTickSpanCalculator;
+
+let tick_span = PriceTickSpanCalculator::calculate(0.42, 0.01)?;
+assert_eq!(tick_span, 0.5);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
+
+The selector validates both constraints and rejects non-finite or non-positive values. Tick coordinate generation and mode-aware formatting are separate responsibilities and are not part of this primitive.
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
