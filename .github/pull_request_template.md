@@ -13,7 +13,9 @@ Describe the change and its motivation.
 - [ ] `cargo fmt --all -- --check`
 - [ ] `cargo clippy --all-targets --all-features -- -D warnings`
 - [ ] `cargo check --all-targets --all-features`
-- [ ] `cargo test --all-targets --all-features`
+- [ ] `cargo test --lib --tests --all-features`
+- [ ] `cargo test --doc`
+- [ ] `cargo bench --no-run` (when benchmark targets are affected)
 - [ ] Documentation and examples updated where required
 
 ## Performance and compatibility
