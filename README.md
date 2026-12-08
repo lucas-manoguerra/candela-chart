@@ -56,8 +56,10 @@ The project starts as one crate. Modules and workspace crates will be introduced
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo check --all-targets --all-features
-cargo test --all-targets --all-features
+cargo test --lib --tests --all-features
+cargo test --doc
 cargo doc --no-deps
+cargo bench --no-run
 ~~~
 
 ## Public API quick start
@@ -240,8 +242,10 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Architecture overview](docs/architecture/overview.md)
 - [Development setup](docs/development/setup.md)
 - [Dependency policy](docs/development/dependencies.md)
+- [Performance benchmarks](docs/development/benchmarks.md)
 - [ADR-0027: Property-based numerical testing](docs/decisions/0027-property-based-scale-testing.md)
 - [ADR-0028: Dynamic logarithmic price tick marks](docs/decisions/0028-logarithmic-price-tick-marks.md)
+- [ADR-0029: Divan benchmarking](docs/decisions/0029-divan-benchmarking.md)
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Price tick marks](docs/specifications/price-tick-marks.md)

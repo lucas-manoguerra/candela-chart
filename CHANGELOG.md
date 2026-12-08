@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add Divan micro-benchmarks for price-scale tick generation and coordinate mapping, including allocation profiling.
 - Add MSRV-compatible property-based tests for signed relative and logarithmic price transforms.
 - Add reusable price tick-mark generation for normal, percentage, indexed-to-100, and logarithmic scales, with adaptive logarithmic intervals, direct logical coordinate mapping, and density constraints.
 - Add renderer-independent price tick interval selection with minimum-movement validation and a decimal nice-number progression.

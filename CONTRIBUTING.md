@@ -14,8 +14,10 @@
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo check --all-targets --all-features
-cargo test --all-targets --all-features
+cargo test --lib --tests --all-features
+cargo test --doc
 cargo doc --no-deps
+cargo bench --no-run
 ```
 
 ## Branches and pull requests

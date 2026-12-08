@@ -14,7 +14,8 @@ From the repository root:
 cargo fmt --all -- --check
 cargo clippy --all-targets --all-features -- -D warnings
 cargo check --all-targets --all-features
-cargo test --all-targets --all-features
+cargo test --lib --tests --all-features
+cargo test --doc
 cargo doc --no-deps
 ```
 
@@ -23,5 +24,14 @@ cargo doc --no-deps
 ```powershell
 cargo doc --no-deps --open
 ```
+
+## Benchmarks
+
+```powershell
+cargo bench --no-run
+cargo bench --bench price_scale
+```
+
+See [Performance benchmarks](benchmarks.md) for workloads, allocation profiling, and reproducibility guidance.
 
 Add tests for each externally observable behavior. Add benchmarks only for performance-sensitive paths with a reproducible baseline and workload description.
