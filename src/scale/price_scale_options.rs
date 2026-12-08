@@ -1,23 +1,29 @@
-use super::{PriceScaleMargins, PriceScaleMode};
+use super::{LogarithmicFormula, PriceScaleMargins, PriceScaleMode};
 
-/// Immutable configuration for a price-scale mapping.
+/// Configuration shared by all series attached to one vertical price scale.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct PriceScaleOptions {
     mode: PriceScaleMode,
     margins: PriceScaleMargins,
     inverted: bool,
-    base_value: Option<f64>,
+    logarithmic_formula: Option<LogarithmicFormula>,
 }
 
 impl PriceScaleOptions {
-    /// Creates options for the selected mode with standard scale margins.
+    /// Creates geometry and transform-mode options.
     pub fn new(mode: PriceScaleMode) -> Self {
         Self {
             mode,
             margins: PriceScaleMargins::default(),
             inverted: false,
-            base_value: None,
+            logarithmic_formula: None,
         }
+    }
+
+    /// Sets the logarithmic formula shared by every series on this scale.
+    pub const fn with_logarithmic_formula(mut self, formula: LogarithmicFormula) -> Self {
+        self.logarithmic_formula = Some(formula);
+        self
     }
 
     /// Sets proportional top and bottom margins.
@@ -32,15 +38,14 @@ impl PriceScaleOptions {
         self
     }
 
-    /// Sets the reference value required by percentage and indexed modes.
-    pub fn with_base_value(mut self, base_value: f64) -> Self {
-        self.base_value = Some(base_value);
-        self
-    }
-
-    /// Returns the selected price transformation mode.
+    /// Returns the transform mode shared by the scale's series.
     pub const fn mode(self) -> PriceScaleMode {
         self.mode
+    }
+
+    /// Returns the shared logarithmic formula, when logarithmic mode is selected.
+    pub const fn logarithmic_formula(self) -> Option<LogarithmicFormula> {
+        self.logarithmic_formula
     }
 
     /// Returns the proportional top and bottom margins.
@@ -51,10 +56,5 @@ impl PriceScaleOptions {
     /// Returns whether the vertical direction is inverted.
     pub const fn is_inverted(self) -> bool {
         self.inverted
-    }
-
-    /// Returns the optional reference value for relative modes.
-    pub const fn base_value(self) -> Option<f64> {
-        self.base_value
     }
 }

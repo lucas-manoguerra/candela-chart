@@ -5,8 +5,10 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Separate shared logical price-scale geometry from per-series price transforms and reference values.
+
 - Add typed scalar/OHLC price-range aggregation over visible observation slices, including whitespace skipping and transactional multi-series merging.
-- Add renderer-neutral price-to-coordinate mappings for normal, logarithmic, percentage, and indexed-to-100 modes, including margins and inversion.
+- Add shared logical-to-coordinate mapping and per-series normal, logarithmic, percentage, and indexed-to-100 price transforms.
 - Add renderer-neutral time-scale mappings between time points, logical indices, fractional coordinates, and plot pixels.
 - Add transactional viewport updates for right-side appends, left-edge shifts, and domain resets with configurable follow/whitespace behavior.
 - Add the right-bar-stays-on-scroll option-aware zoom policy using the v5.3.0 scale convention.

@@ -3,7 +3,7 @@ use super::PriceScaleError;
 /// Inclusive minimum and maximum raw prices contributed by chart data.
 ///
 /// Equal endpoints are valid here because a single observed price is a
-/// legitimate autoscale result. A non-degenerate PriceRange is required later
+/// legitimate autoscale result. A non-degenerate PriceScaleRange is required later
 /// when converting prices to pixel coordinates.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PriceRangeBounds {

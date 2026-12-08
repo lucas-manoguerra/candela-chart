@@ -16,7 +16,7 @@ Implementations must return finite, ordered bounds. The accumulator validates Ch
 
 ## Bounds and accumulation
 
-PriceRangeBounds represents inclusive finite minimum and maximum values. Equal endpoints are valid and preserved because a single observed price is a legitimate autoscale result. The later autoscale policy is responsible for expanding a degenerate range before constructing a PriceRange for coordinate mapping.
+PriceRangeBounds represents inclusive finite minimum and maximum values. Equal endpoints are valid and preserved because a single observed price is a legitimate autoscale result. The later autoscale policy is responsible for expanding a degenerate range before constructing a PriceScaleRange for coordinate mapping.
 
 PriceRangeAccumulator supports:
 - Including one PriceValue.

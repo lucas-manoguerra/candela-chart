@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, exact time/logical/coordinate mapping, normal/logarithmic/percentage/indexed price mapping with inversion and margins, typed scalar/OHLC price-range aggregation, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, exact time/logical/coordinate mapping, shared price-coordinate mapping with per-series normal/logarithmic/percentage/indexed transforms, inversion and margins, typed scalar/OHLC price-range aggregation, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -82,15 +82,18 @@ series.update(Observation::value(
 ### Price coordinate mapping
 
 ~~~rust
-use candela_chart::scale::{PriceRange, PriceScale, PriceScaleMode, PriceScaleOptions};
+use candela_chart::scale::{
+    PriceScale, PriceScaleMode, PriceScaleOptions, PriceScaleRange, PriceTransform,
+};
 
+let transform = PriceTransform::normal();
 let scale = PriceScale::new(
     240.0,
-    PriceRange::new(95.0, 105.0)?,
+    PriceScaleRange::new(95.0, 105.0)?,
     PriceScaleOptions::new(PriceScaleMode::Normal),
 )?;
-let y = scale.price_to_coordinate(100.0)?;
-let price = scale.coordinate_to_price(y)?;
+let y = scale.price_to_coordinate(100.0, &transform)?;
+let price = scale.coordinate_to_price(y, &transform)?;
 # Ok::<(), Box<dyn std::error::Error>>(())
 ~~~
 
@@ -150,8 +153,9 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0016: Right-bar-stays-on-scroll zoom policy](docs/decisions/0016-right-bar-stays-on-scroll.md)
 - [ADR-0017: Horizontal viewport data-domain updates](docs/decisions/0017-horizontal-viewport-data-updates.md)
 - [ADR-0018: Renderer-neutral time-scale mapping](docs/decisions/0018-time-scale-coordinate-mapping.md)
-- [ADR-0019: Renderer-neutral price-scale mapping](docs/decisions/0019-price-scale-coordinate-mapping.md)
+- [ADR-0019: Initial price-scale mapping (superseded)](docs/decisions/0019-price-scale-coordinate-mapping.md)
 - [ADR-0020: Typed price-range aggregation](docs/decisions/0020-typed-price-range-aggregation.md)
+- [ADR-0021: Per-series transforms and shared price scale](docs/decisions/0021-price-transform-separation.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 
