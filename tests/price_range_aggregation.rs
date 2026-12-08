@@ -26,6 +26,10 @@ impl PriceValue for InvalidBounds {
     fn price_bounds(&self) -> (f64, f64) {
         (f64::NAN, f64::NAN)
     }
+
+    fn reference_value(&self) -> f64 {
+        f64::NAN
+    }
 }
 
 #[derive(Clone)]
@@ -40,6 +44,10 @@ impl ChartValue for InvalidChartValue {
 impl PriceValue for InvalidChartValue {
     fn price_bounds(&self) -> (f64, f64) {
         (0.0, 0.0)
+    }
+
+    fn reference_value(&self) -> f64 {
+        0.0
     }
 }
 #[test]

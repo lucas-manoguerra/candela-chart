@@ -2,7 +2,7 @@
 
 A native, reusable financial charting library implemented in Rust.
 
-> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, exact time/logical/coordinate mapping, shared price-coordinate mapping with per-series normal/logarithmic/percentage/indexed transforms, inversion and margins, typed scalar/OHLC price-range aggregation, mode-aware shared price autoscaling with source margins, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
+> **Status:** early development. The crate currently provides validated time coordinates and chart values, ordered series data, a shared time domain, per-series logical index maps, renderer-neutral exact crosshair data lookup, continuous horizontal coordinate transforms, and a stateful horizontal viewport with fit-content, spacing limits, data-derived scroll bounds, configurable fixed-edge constraints, pixel/bar right-offset modes, option-aware right-bar zoom, data-domain append compensation, exact time/logical/coordinate mapping, shared price-coordinate mapping with per-series normal/logarithmic/percentage/indexed transforms, inversion and margins, typed scalar/OHLC price-range aggregation, mode-aware shared price autoscaling with source margins, per-series visible-range resolution and first/reference values, visible-range, pan, screen-anchored zoom, and resize operations. Rendering and TradingView feature parity are not yet implemented.
 
 ## Goals
 
@@ -110,6 +110,39 @@ range.include_value(&FiniteValue::new(42.0)?)?;
 let visible_bounds = range.finish();
 # Ok::<(), Box<dyn std::error::Error>>(())
 ~~~
+### Visible per-series price range
+
+~~~rust
+use candela_chart::{
+    data::{Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain},
+    scale::{
+        LogicalCoordinate, PriceScalePixelMargins, VisibleLogicalRange,
+        VisibleSeriesPriceRange,
+    },
+    time::{CalendarDate, TimePoint},
+    values::FiniteValue,
+};
+
+let first = TimePoint::CalendarDate(CalendarDate::new(2025, 1, 1)?);
+let second = TimePoint::CalendarDate(CalendarDate::new(2025, 1, 2)?);
+let mut series = SeriesBuffer::new();
+series.update(Observation::value(first, FiniteValue::new(100.0)?)?)?;
+series.update(Observation::value(second, FiniteValue::new(105.0)?)?)?;
+let domain = SharedTimeDomain::from_time_points([first, second])?;
+let index_map = SeriesIndexMap::new(&series, &domain)?;
+let visible = VisibleLogicalRange::new(
+    LogicalCoordinate::new(0.0)?,
+    LogicalCoordinate::new(1.0)?,
+)?;
+let source = VisibleSeriesPriceRange::calculate(
+    &series,
+    &index_map,
+    visible,
+    PriceScalePixelMargins::default(),
+)?;
+# Ok::<(), Box<dyn std::error::Error>>(())
+~~~
+
 ### Shared price autoscaling
 
 ~~~rust
@@ -165,6 +198,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [Price-scale coordinate mapping](docs/specifications/price-scale-coordinate-mapping.md)
 - [Price-range aggregation](docs/specifications/price-range-aggregation.md)
 - [Price-scale autoscaling](docs/specifications/price-scale-autoscaling.md)
+- [Visible per-series price-range resolution](docs/decisions/0023-visible-series-price-range.md)
 - [ADR-0001: Single-crate start](docs/decisions/0001-single-crate-start.md)
 - [ADR-0002: Functional reference policy](docs/decisions/0002-functional-reference-policy.md)
 - [ADR-0003: Time and series data contracts](docs/decisions/0003-time-and-series-data-contracts.md)
@@ -187,6 +221,7 @@ See the [series data contract](docs/specifications/series-data-contract.md) for 
 - [ADR-0020: Typed price-range aggregation](docs/decisions/0020-typed-price-range-aggregation.md)
 - [ADR-0021: Per-series transforms and shared price scale](docs/decisions/0021-price-transform-separation.md)
 - [ADR-0022: Mode-aware shared price autoscaling](docs/decisions/0022-mode-aware-price-autoscaling.md)
+- [ADR-0023: Visible per-series price-range resolution](docs/decisions/0023-visible-series-price-range.md)
 - [Contributing](CONTRIBUTING.md)
 - [Security policy](SECURITY.md)
 

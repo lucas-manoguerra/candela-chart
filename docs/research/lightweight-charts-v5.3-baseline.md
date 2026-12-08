@@ -346,3 +346,19 @@ Source-provided above/below pixel margins are merged independently with Math.max
 A degenerate logical range is expanded only when min equals max. For normal, percentage, and indexed modes, extension on each side is max(5 * minMove, abs(minLogicalPrice) * 1e-14). For logarithmic mode, the range is first converted back to raw prices, extended by max(5 * minMove, abs(minRawPrice) * 1e-8), and transformed again. The logarithmic formula is then recalculated from the expanded raw range; any stored price-range snapshot is converted with the new formula too.
 
 Candela's PriceScaleAutoRange reproduces these range, margin, and expansion contracts. It returns None when there are no source contributions; the chart model owns previous-range retention and initial default-range behavior.
+### Per-series visible first-value and range resolution (v5.3.0 source audit)
+
+The pinned v5.3.0 implementation resolves a series' reference independently from its visible autoscale extrema:
+- Series.firstBar() asks the series plot list for the nearest-right row at visibleStrictRange.left().
+- Series.firstValue() reads PlotRowValueIndex.Close from that row. This is also the reference value for OHLC series; low/high remain the autoscale extrema.
+- DataLayer._setRowsToSeries() filters WhitespacePlotRow entries from the per-series plot list. The nearest-right search therefore skips whitespace and finds the next actual data row.
+- Series._autoscaleInfoImpl() computes the raw extrema only between the strict visible left and right indices. If no price rows exist in that interval, the source has no autoscale range even if a first reference row exists to its right.
+- PriceScale._recalculatePriceRangeImpl() skips invisible sources and sources whose firstValue() is null, then transforms each source's visible range using its own first value for Percentage and IndexedTo100.
+
+Candela implements these responsibilities in two layers. SeriesIndexMap resolves shared logical intervals to local observation slices with binary-search boundaries. VisibleSeriesPriceRange skips whitespace when resolving the reference value, uses PriceValue::reference_value() (scalar value or OHLC close), and aggregates raw bounds only inside the strict visible interval. It returns no contribution when either the reference value or visible price bounds are absent.
+
+Pinned sources:
+- [series.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/series.ts)
+- [data-layer.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/data-layer.ts)
+- [plot-list.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/plot-list.ts)
+- [price-scale.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)
