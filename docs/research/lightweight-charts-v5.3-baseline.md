@@ -304,3 +304,15 @@ Pinned source:
 - https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts
 - https://tradingview.github.io/lightweight-charts/docs/5.3/price-scale
 - https://tradingview.github.io/lightweight-charts/examples/price-scales/price-scale-modes
+### Autoscale data contract (v5.3.0 public API audit)
+
+The public AutoscaleInfo contract returns a price range and optional margins. A price scale uses visible data to determine its range, and multiple series can share a scale or use independent overlay scales. This means raw per-series extrema must remain separable until mode-specific transforms and source margins have been applied.
+
+Candela's PriceValue trait makes scalar and OHLC contributions explicit. Scalar observations contribute one price; OHLC observations contribute low/high so candle wicks remain visible. Whitespace contributes no price bounds. PriceRangeAccumulator aggregates only the requested half-open visible observation slice and can merge the results of independent series accumulators.
+
+The current PR intentionally stops before mode-aware shared-scale autoscaling. Percentage and IndexedTo100 ranges must be transformed using each source's own first/reference value before their ranges are merged. A single-point range also needs a scale-specific expansion based on the source minMove. The v5.0.4 distribution uses a five-minMove extension on each side; this exact rule will be revalidated against the pinned v5.3.0 source during the mode-aware autoscaling task. These are follow-up responsibilities, not part of raw extrema aggregation.
+
+References:
+- https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/AutoscaleInfo
+- https://tradingview.github.io/lightweight-charts/docs/5.3/price-scale
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts

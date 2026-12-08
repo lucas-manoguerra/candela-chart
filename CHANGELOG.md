@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add typed scalar/OHLC price-range aggregation over visible observation slices, including whitespace skipping and transactional multi-series merging.
 - Add renderer-neutral price-to-coordinate mappings for normal, logarithmic, percentage, and indexed-to-100 modes, including margins and inversion.
 - Add renderer-neutral time-scale mappings between time points, logical indices, fractional coordinates, and plot pixels.
 - Add transactional viewport updates for right-side appends, left-edge shifts, and domain resets with configurable follow/whitespace behavior.
