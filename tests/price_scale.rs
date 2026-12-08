@@ -1,7 +1,7 @@
 use candela_chart::scale::{
     LogarithmicFormula, PriceCoordinate, PriceRangeBounds, PriceScale, PriceScaleError,
-    PriceScaleMargins, PriceScaleMode, PriceScaleOptions, PriceScaleRange, PriceScaleRangeBounds,
-    PriceTransform,
+    PriceScaleMargins, PriceScaleMode, PriceScaleOptions, PriceScalePixelMargins, PriceScaleRange,
+    PriceScaleRangeBounds, PriceTransform,
 };
 
 fn logical_range(min: f64, max: f64) -> PriceScaleRange {
@@ -74,6 +74,31 @@ fn custom_margins_are_applied_to_the_plot_height() {
     assert!((scale.price_to_coordinate(100.0, &transform).unwrap().get() - 10.0).abs() < 1e-10);
 }
 
+#[test]
+fn source_pixel_margins_are_added_to_proportional_scale_margins() {
+    let source_margins = PriceScalePixelMargins::new(3.0, 5.0).unwrap();
+    let options =
+        PriceScaleOptions::new(PriceScaleMode::Normal).with_source_margins(source_margins);
+    let scale = PriceScale::new(100.0, logical_range(0.0, 100.0), options).unwrap();
+    let transform = PriceTransform::normal();
+
+    assert!((scale.price_to_coordinate(0.0, &transform).unwrap().get() - 84.0).abs() < 1e-10);
+    assert!((scale.price_to_coordinate(100.0, &transform).unwrap().get() - 23.0).abs() < 1e-10);
+    assert_eq!(scale.source_margins(), source_margins);
+}
+
+#[test]
+fn inverted_scale_swaps_source_pixel_margin_placement() {
+    let source_margins = PriceScalePixelMargins::new(3.0, 5.0).unwrap();
+    let options = PriceScaleOptions::new(PriceScaleMode::Normal)
+        .with_source_margins(source_margins)
+        .with_inverted(true);
+    let scale = PriceScale::new(100.0, logical_range(0.0, 100.0), options).unwrap();
+    let transform = PriceTransform::normal();
+
+    assert!((scale.price_to_coordinate(0.0, &transform).unwrap().get() - 23.0).abs() < 1e-10);
+    assert!((scale.price_to_coordinate(100.0, &transform).unwrap().get() - 84.0).abs() < 1e-10);
+}
 #[test]
 fn zero_margins_use_the_full_plot_height() {
     let margins = PriceScaleMargins::new(0.0, 0.0).unwrap();
@@ -275,6 +300,17 @@ fn shared_scale_rejects_invalid_heights_and_internal_geometry() {
     );
 }
 
+#[test]
+fn shared_scale_rejects_source_margins_that_leave_no_internal_height() {
+    let source_margins = PriceScalePixelMargins::new(40.0, 40.0).unwrap();
+    let options =
+        PriceScaleOptions::new(PriceScaleMode::Normal).with_source_margins(source_margins);
+
+    assert_eq!(
+        PriceScale::new(100.0, logical_range(0.0, 100.0), options).err(),
+        Some(PriceScaleError::InsufficientInternalHeight)
+    );
+}
 #[test]
 fn shared_scale_rejects_non_finite_coordinates_and_results() {
     let scale = scale(logical_range(0.0, 100.0));

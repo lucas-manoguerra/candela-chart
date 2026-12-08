@@ -12,6 +12,12 @@ pub enum PriceScaleError {
     NonFiniteMargins,
     #[error("price scale margins must be non-negative and sum to less than one")]
     InvalidMargins,
+    #[error("pixel margins must be non-negative")]
+    InvalidPixelMargins,
+    #[error("autoscale minMove must be finite and greater than zero")]
+    InvalidMinMove,
+    #[error("edge-mark padding must be finite and non-negative")]
+    InvalidEdgeMarkPadding,
     #[error("price range endpoints must be finite")]
     NonFinitePrice,
     #[error("price range endpoints do not satisfy the required ordering")]

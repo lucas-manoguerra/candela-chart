@@ -25,15 +25,15 @@ The pinned v5.3.0 source applies a sign adjustment to toIndexedTo100 for negativ
 
 ## Shared coordinate geometry
 
-The scale applies proportional top and bottom margins. Defaults are 20% top and 10% bottom. The sum must be less than 100%, and the remaining internal height must exceed one pixel.
+The scale applies proportional top and bottom margins plus absolute source-provided pixel margins. Defaults are 20% top and 10% bottom, with zero additional pixel padding. The sum must be less than 100%, and the remaining internal height must exceed one pixel.
 
-Normal orientation places larger logical values higher on screen. Inversion reverses this direction and swaps which proportional margin is applied at the lower edge.
+Normal orientation places larger logical values higher on screen. Inversion reverses this direction and swaps both proportional margins and source-provided above/below pixel margins.
 
 Values and coordinates outside the configured range extrapolate; they are not clamped. PriceScale methods receive a PriceTransform reference for each conversion, allowing multiple series with different relative bases to share one logical range and pixel geometry.
 
 ## API contract
 
-- PriceScale::new accepts a logical PriceScaleRange and PriceScaleOptions containing the shared axis mode, logarithmic formula when applicable, and geometry.
+- PriceScale::new accepts a logical PriceScaleRange and PriceScaleOptions containing the shared axis mode, logarithmic formula when applicable, proportional margins, source pixel margins, and inversion.
 - PriceScale::price_to_coordinate and coordinate_to_price require a PriceTransform reference.
 - PriceTransform constructors make the mode-specific requirements explicit: normal, logarithmic formula, percentage base, or indexed-to-100 base.
 - PriceTransform::transform_bounds converts raw PriceRangeBounds into logical bounds for aggregation.

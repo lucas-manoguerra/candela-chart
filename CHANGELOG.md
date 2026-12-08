@@ -5,6 +5,8 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add mode-aware shared price autoscaling with per-series bases, degenerate-range expansion, and source pixel margins.
+
 - Separate shared logical price-scale geometry from per-series price transforms and reference values.
 
 - Add typed scalar/OHLC price-range aggregation over visible observation slices, including whitespace skipping and transactional multi-series merging.
