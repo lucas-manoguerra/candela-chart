@@ -1,4 +1,4 @@
-use super::{NumberFormat, PriceFormatError, PriceFormatter};
+use super::{LocaleProfile, NumberFormat, PriceFormatError, PriceFormatter};
 
 const DEFAULT_MIN_MOVE: f64 = 0.01;
 
@@ -31,6 +31,11 @@ impl PercentageFormatter {
     pub const fn with_number_format(mut self, number_format: NumberFormat) -> Self {
         self.price = self.price.with_number_format(number_format);
         self
+    }
+
+    /// Applies a built-in locale profile for decimal and grouping symbols.
+    pub fn with_locale(self, locale: LocaleProfile) -> Self {
+        self.with_number_format(locale.number_format())
     }
 
     /// Returns the number of fractional digits used for output.

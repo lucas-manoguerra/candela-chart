@@ -1,4 +1,4 @@
-use super::{NumberFormat, PriceFormatError};
+use super::{LocaleProfile, NumberFormat, PriceFormatError};
 
 const MAX_DECIMAL_PRECISION: u8 = 16;
 const MAX_EXACT_INTEGER: f64 = 9_007_199_254_740_992.0;
@@ -42,6 +42,11 @@ impl PriceFormatter {
     pub const fn with_number_format(mut self, number_format: NumberFormat) -> Self {
         self.number_format = number_format;
         self
+    }
+
+    /// Applies a built-in locale profile for decimal and grouping symbols.
+    pub fn with_locale(self, locale: LocaleProfile) -> Self {
+        self.with_number_format(locale.number_format())
     }
 
     /// Returns the configured minimum price movement.

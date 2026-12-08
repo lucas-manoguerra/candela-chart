@@ -114,6 +114,19 @@ assert_eq!(volume.format(5_500.0)?, "5.5K");
 ~~~
 
 See the [price-formatting specification](docs/specifications/price-formatting.md) for precision, separator, compact-volume, and batch tick-mark behavior.
+
+### Locale-aware numeric formatting
+
+~~~rust
+use candela_chart::formatting::{LocaleProfile, PriceFormatter};
+
+let formatter = PriceFormatter::new(0.01)?.with_locale(LocaleProfile::EsAr);
+assert_eq!(formatter.format(1_234_567.89)?, "1.234.567,89");
+# Ok::<(), Box<dyn std::error::Error>>(())
+~~~
+
+See the [numeric localization specification](docs/specifications/number-localization.md) for supported profiles, explicit fallback behavior, and non-Western grouping.
+
 ### Price-range aggregation
 
 ~~~rust
@@ -282,6 +295,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Price formatting](docs/specifications/price-formatting.md)
 - [ADR-0030: Renderer-independent price formatting](docs/decisions/0030-price-formatting.md)
 - [ADR-0031: Percentage, volume, and batch tick formatting](docs/decisions/0031-percentage-volume-formatters.md)
+- [ADR-0032: Deterministic numeric localization profiles](docs/decisions/0032-deterministic-number-localization.md)
 - [Price-range aggregation](docs/specifications/price-range-aggregation.md)
 - [Price-scale autoscaling](docs/specifications/price-scale-autoscaling.md)
 - [Visible per-series price-range resolution](docs/decisions/0023-visible-series-price-range.md)
