@@ -375,3 +375,17 @@ Candela's PriceScaleAutoRange remains stateless and returns None for no contribu
 
 Pinned source:
 - [price-scale.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)
+
+### Manual vertical price-axis gestures (v5.3.0 source audit)
+
+The pinned `PriceScale` source defines two mutually exclusive drag gestures around one captured price-range snapshot:
+
+- `startScroll` is ignored while autoscale is enabled. `scrollTo` converts pointer movement into logical price units using `priceRange.length() / (internalHeight() - 1)`. Inverted scales reverse the pixel delta. The shifted range is always derived from the gesture's initial snapshot.
+- `startScale` and `scaleTo` are disabled in Percentage and IndexedTo100 modes. The pointer coordinate is inverted against total scale height. The scale coefficient uses 20% of `(height - 1)` as anchor padding and is clamped to a minimum of `0.1`. The original range is scaled around its center.
+- Applying a manual scale update disables autoscale. Scroll and scale share one range snapshot, preventing concurrent gestures from overwriting each other's state.
+- `endScroll` and `endScale` release the pointer and range snapshots.
+
+Candela represents these transitions in `PriceScaleInteraction`, separate from immutable `PriceScale` coordinate mapping. The controller returns validated `PriceScaleRange` values and leaves autoscale mutation, range application, pointer capture, invalidation, and rendering to the chart model and UI adapter.
+
+Pinned source:
+- [price-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)

@@ -177,7 +177,7 @@ impl PriceScale {
         Ok(())
     }
 
-    fn internal_height(&self) -> f64 {
+    pub(crate) fn internal_height(&self) -> f64 {
         self.height - self.top_margin_px() - self.bottom_margin_px()
     }
 
