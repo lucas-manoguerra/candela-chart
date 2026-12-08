@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add MSRV-compatible property-based tests for signed relative and logarithmic price transforms.
 - Add reusable price tick-mark generation for normal, percentage, and indexed-to-100 scales, including coordinate mapping and density constraints.
 - Add renderer-independent price tick interval selection with minimum-movement validation and a decimal nice-number progression.
 - Add TimeScale-driven price autoscale coordination with heterogeneous visible sources, source visibility filtering, shared-domain length validation, reusable contribution storage, and previous/default range fallback.

@@ -20,6 +20,8 @@ Every direct dependency must be evaluated for:
 | --- | --- | --- | --- |
 | Absolute timestamps and civil dates | Jiff | Adopted in candela-chart | time wrappers |
 | Exact decimal financial values | rust_decimal | Candidate | Candela application financial domain |
+| Property-based testing | proptest 1.9.0 | Adopted (dev-only; MSRV-compatible pin) | candela-chart numerical tests |
+| Statistical micro-benchmarks | divan | Deferred until representative workloads exist | Per-crate benchmark targets |
 | Typed 2D coordinate spaces | Euclid | Candidate | Chart geometry/layout |
 | Curves and paths | Kurbo | Candidate | Drawing/render geometry |
 | General linear algebra | nalgebra | Deferred | Numerical algorithms that require it |
