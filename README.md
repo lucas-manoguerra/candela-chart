@@ -240,6 +240,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Architecture overview](docs/architecture/overview.md)
 - [Development setup](docs/development/setup.md)
 - [Dependency policy](docs/development/dependencies.md)
+- [ADR-0027: Property-based numerical testing](docs/decisions/0027-property-based-scale-testing.md)
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Price tick marks](docs/specifications/price-tick-marks.md)
