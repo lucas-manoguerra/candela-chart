@@ -278,6 +278,8 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Candela roadmap](docs/roadmap.md)
+- [Price scale state specification](docs/specifications/price-scale-state.md)
+- [ADR-0036: Price scale state](docs/decisions/0036-price-scale-state.md)
 - [Price tick marks](docs/specifications/price-tick-marks.md)
 - [Manual price-scale interactions](docs/specifications/price-scale-interactions.md)
 - [Series data contract](docs/specifications/series-data-contract.md)
