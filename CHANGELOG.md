@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add default data-derived horizontal scroll bounds that keep the minimum available number of bars visible.
 - Add configurable horizontal bar-spacing limits and fit-content behavior.
 - Add a stateful horizontal viewport with visible-range replacement, pan, screen-anchored zoom, and resize transitions.
 - Add a validated continuous visible logical range with pan and logical-anchor zoom transitions.

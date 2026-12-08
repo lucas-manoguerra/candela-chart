@@ -97,7 +97,8 @@ fn set_visible_range_clamps_spacing_and_reports_actual_range_on_readback() {
     state.set_visible_range(range(0.0, 0.5)).unwrap();
 
     assert_eq!(state.bar_spacing(), 10.0);
-    assert_eq!(state.visible_range().unwrap(), range(-58.5, 0.5));
+    assert_eq!(state.right_offset(), -98.0);
+    assert_eq!(state.visible_range().unwrap(), range(-58.0, 1.0));
 }
 
 #[test]
@@ -339,4 +340,100 @@ fn extreme_zoom_out_is_clamped_to_minimum_spacing() {
     let after = state.transform().screen_to_logical(anchor).unwrap();
     assert_eq!(state.bar_spacing(), 0.5);
     assert!((before.get() - after.get()).abs() < 1e-12);
+}
+#[test]
+fn scroll_bounds_keep_two_bars_visible_when_the_domain_allows_it() {
+    let bounds = viewport().scroll_bounds().unwrap();
+
+    assert_eq!(bounds.min_right_offset(), -98.0);
+    assert_eq!(bounds.max_right_offset(), 98.0);
+}
+
+#[test]
+fn scroll_bounds_adapt_to_a_single_point_domain() {
+    let state = HorizontalViewport::new(600.0, 6.0, 0.0, LogicalIndex::new(0)).unwrap();
+    let bounds = state.scroll_bounds().unwrap();
+
+    assert_eq!(bounds.min_right_offset(), 0.0);
+    assert_eq!(bounds.max_right_offset(), 99.0);
+}
+
+#[test]
+fn pan_left_clamps_to_the_minimum_right_offset() {
+    let mut state = viewport();
+
+    state.pan_by(-200.0).unwrap();
+
+    assert_eq!(state.right_offset(), -98.0);
+    assert_eq!(state.visible_range().unwrap(), range(-98.0, 1.0));
+}
+
+#[test]
+fn pan_right_clamps_to_the_maximum_right_offset() {
+    let mut state = viewport();
+
+    state.pan_by(200.0).unwrap();
+
+    assert_eq!(state.right_offset(), 98.0);
+    assert_eq!(state.visible_range().unwrap(), range(98.0, 197.0));
+}
+
+#[test]
+fn a_single_point_domain_cannot_pan_before_its_first_bar() {
+    let mut state = HorizontalViewport::new(600.0, 6.0, 0.0, LogicalIndex::new(0)).unwrap();
+
+    state.pan_by(-10.0).unwrap();
+
+    assert_eq!(state.right_offset(), 0.0);
+}
+
+#[test]
+fn a_single_point_domain_can_pan_until_one_bar_remains_visible() {
+    let mut state = HorizontalViewport::new(600.0, 6.0, 0.0, LogicalIndex::new(0)).unwrap();
+
+    state.pan_by(200.0).unwrap();
+
+    assert_eq!(state.right_offset(), 99.0);
+    assert_eq!(state.visible_range().unwrap(), range(0.0, 99.0));
+}
+
+#[test]
+fn constructor_corrects_an_initial_right_offset_outside_scroll_bounds() {
+    let state = HorizontalViewport::new(600.0, 6.0, 1000.0, LogicalIndex::new(99)).unwrap();
+
+    assert_eq!(state.right_offset(), 98.0);
+    assert_eq!(state.visible_range().unwrap(), range(98.0, 197.0));
+}
+
+#[test]
+fn fit_content_corrects_a_margin_that_exceeds_scroll_bounds() {
+    let mut state = viewport();
+
+    let visible = state.fit_content(LogicalIndex::new(99), 10_000.0).unwrap();
+
+    assert_eq!(state.bar_spacing(), 0.5);
+    assert_eq!(state.right_offset(), 1198.0);
+    assert_eq!(visible, range(98.0, 1297.0));
+}
+#[test]
+fn zoom_is_corrected_when_the_anchor_would_cross_a_scroll_bound() {
+    let mut state = viewport();
+
+    state
+        .zoom_about(ScreenCoordinate::new(1000.0).unwrap(), 0.01)
+        .unwrap();
+
+    assert_eq!(state.bar_spacing(), 0.5);
+    assert_eq!(state.right_offset(), -98.0);
+}
+
+#[test]
+fn resize_reapplies_spacing_and_scroll_bounds_for_the_new_width() {
+    let mut state = viewport();
+
+    state.resize(10.0, false).unwrap();
+
+    assert_eq!(state.bar_spacing(), 5.0);
+    assert_eq!(state.right_offset(), 0.0);
+    assert_eq!(state.visible_range().unwrap(), range(98.0, 99.0));
 }

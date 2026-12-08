@@ -215,3 +215,15 @@ Offset correction is separate from spacing correction. The source derives minimu
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
+
+### Data-derived horizontal scroll bounds (v5.3.0 source audit)
+
+The pinned v5.3.0 source uses a minimum-visible-bars count of two, reduced to the smallest of the data point count and visible bar-slot count. With the default unfixed-edge options and zero-based first index, its offset correction formulas are:
+- minRightOffset = -baseIndex - 1 + minVisibleBars
+- maxRightOffset = width / barSpacing - minVisibleBars
+
+Candela derives point count from baseIndex + 1 and applies these bounds after viewport initialization, range replacement, fit-content, pan, anchored zoom, and resize. fixLeftEdge/fixRightEdge alter the upstream formulas and remain a separate follow-up.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
