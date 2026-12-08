@@ -1,7 +1,9 @@
-﻿use super::{PriceCoordinate, PriceScale, PriceScaleError, PriceScaleMode, PriceScaleRange};
+use super::{PriceCoordinate, PriceScale, PriceScaleError, PriceScaleMode, PriceScaleRange};
 
 const MIN_SCALE_COEFFICIENT: f64 = 0.1;
 const SCALE_ANCHOR_PADDING: f64 = 0.2;
+const WHEEL_ZOOM_SENSITIVITY: f64 = 0.002;
+const MAX_WHEEL_ZOOM_FACTOR: f64 = 10.0;
 
 /// Stateful vertical gestures that produce new immutable price-scale ranges.
 ///
@@ -127,6 +129,45 @@ impl PriceScaleInteraction {
         scale_range_around_center(range, coefficient).map(Some)
     }
 
+    /// Applies one vertical wheel event as an anchored zoom operation.
+    ///
+    /// `delta_y` follows the conventional wheel direction: positive values zoom
+    /// out and negative values zoom in. Its unit is a logical pixel. The
+    /// exponential response keeps small trackpad deltas smooth and bounds a
+    /// single event to a factor between 0.1 and 10.0. The logical price beneath
+    /// the pointer remains fixed. Percentage and indexed-to-100 scales are not
+    /// manually scalable. Wheel zoom is ignored while a pointer gesture is active.
+    pub fn zoom_by_wheel(
+        &self,
+        scale: &PriceScale,
+        coordinate: PriceCoordinate,
+        delta_y: f64,
+    ) -> Result<Option<PriceScaleRange>, PriceScaleError> {
+        if !delta_y.is_finite() {
+            return Err(PriceScaleError::NonFiniteWheelDelta);
+        }
+        if self.gesture.is_some()
+            || delta_y == 0.0
+            || matches!(
+                scale.mode(),
+                PriceScaleMode::Percentage | PriceScaleMode::IndexedTo100
+            )
+        {
+            return Ok(None);
+        }
+
+        let exponent_limit = MAX_WHEEL_ZOOM_FACTOR.ln();
+        let exponent = (delta_y * WHEEL_ZOOM_SENSITIVITY).clamp(-exponent_limit, exponent_limit);
+        let factor = exponent.exp();
+        let anchor = scale.coordinate_to_logical(coordinate)?;
+        let range = scale_range_around_anchor(scale.range(), anchor, factor)?;
+        if range == scale.range() {
+            Ok(None)
+        } else {
+            Ok(Some(range))
+        }
+    }
+
     /// Ends a scale gesture and releases its snapshot.
     pub fn end_scale(&mut self) -> bool {
         self.end_gesture(GestureKind::Scale)
@@ -168,4 +209,14 @@ fn scale_range_around_center(
     let half_span = range.span() * coefficient / 2.0;
     let center = range.min() + range.span() / 2.0;
     PriceScaleRange::new(center - half_span, center + half_span)
+}
+
+fn scale_range_around_anchor(
+    range: PriceScaleRange,
+    anchor: f64,
+    factor: f64,
+) -> Result<PriceScaleRange, PriceScaleError> {
+    let min = anchor + (range.min() - anchor) * factor;
+    let max = anchor + (range.max() - anchor) * factor;
+    PriceScaleRange::new(min, max)
 }
