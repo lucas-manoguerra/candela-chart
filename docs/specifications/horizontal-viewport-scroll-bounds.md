@@ -4,7 +4,7 @@
 
 HorizontalViewport applies data-derived right-offset bounds after construction and after every state transition. This prevents panning or programmatic range changes from moving all loaded bars outside the plot.
 
-The current policy matches the default v5.3.0 behavior when fixLeftEdge and fixRightEdge are both false. Fixed-edge modes are intentionally deferred.
+The default policy matches v5.3.0 when fixLeftEdge and fixRightEdge are both false. Configurable fixed-edge modes are described in the [fixed-edge specification](horizontal-viewport-edge-constraints.md).
 
 ## Inputs
 
@@ -38,7 +38,7 @@ HorizontalScrollBounds exposes these inclusive limits. right_offset is clamped t
 
 ## Explicitly deferred
 
-This increment does not implement fixLeftEdge or fixRightEdge, edge-specific minimum spacing, pixel-based right offsets, an empty-data viewport, or data-append compensation. These require additional chart lifecycle and option contracts.
+Pixel-based right offsets, an empty-data viewport, and data-append compensation remain deferred.
 
 ## References
 

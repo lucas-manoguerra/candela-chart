@@ -48,7 +48,7 @@ zoom_about(screen_anchor, bar_spacing_factor) changes bar spacing while preservi
 - A factor between 0 and 1 decreases bar spacing and zooms out.
 - The anchor is not clamped to plot bounds.
 
-The anchor logical coordinate is sampled before changing spacing. The right offset is then recalculated so the same logical coordinate maps to the same screen coordinate after zoom. This follows the TimeScale.zoom strategy in the pinned v5.3.0 source. If the resulting offset crosses a data-derived scroll bound, the bound correction takes precedence and may shift the anchor.
+The anchor logical coordinate is sampled before changing spacing. The right offset is then recalculated so the same logical coordinate maps to the same screen coordinate after zoom. This follows the TimeScale.zoom strategy in the pinned v5.3.0 source. If the resulting offset crosses a data-derived or fixed-edge scroll bound, the bound correction takes precedence and may shift the anchor.
 
 This screen-space operation is distinct from VisibleLogicalRange.zoom_about, which scales a mathematical interval around a logical anchor without owning pixel geometry.
 

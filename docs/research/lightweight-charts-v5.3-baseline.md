@@ -227,3 +227,13 @@ Candela derives point count from baseIndex + 1 and applies these bounds after vi
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
+
+### Fixed-edge behavior (v5.3.0 source audit)
+
+The pinned source uses visible_bar_slots instead of min_visible_bars in the minimum right-offset formula when fixLeftEdge is enabled. fixRightEdge sets the maximum right offset to zero. When both flags are enabled, _minBarSpacing returns width / pointCount, overriding the configured minimum. The upstream correction applies the minimum offset before the maximum; if the raw bounds conflict, the maximum wins.
+
+Candela exposes these policies through HorizontalEdgeConstraints. To preserve its strictly positive VisibleLogicalRange invariant for a one-point domain, the effective minimum spacing is half the plot width rather than the upstream width / pointCount value when the default maximum would otherwise produce a zero-width logical interval.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
