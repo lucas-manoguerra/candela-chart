@@ -257,3 +257,18 @@ Candela exposes this through a false-by-default option-aware zoom operation. The
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
+
+### Shared time-domain updates (v5.3.0 source audit)
+
+The pinned ChartModel.updateTimeScale classifies right-side additions by comparing the old and new base indices and checking whether the first time point moved left. It considers the latest bar visible when visibleStrictRange contains the current base index; TimeScaleVisibleRange.strictRange floors the left endpoint and ceils the right endpoint.
+
+For points added to the right, the model follows the new base only when the latest bar was visible, shiftVisibleRangeOnNewBar is true, and either the update did not replace existing whitespace or allowShiftVisibleRangeOnWhitespaceReplacement is true. Otherwise it updates the base first and shifts rightOffset by the negative base-index delta. A left-edge shift or reset does not use that compensation.
+
+Pinned defaults: shiftVisibleRangeOnNewBar=true and allowShiftVisibleRangeOnWhitespaceReplacement=false.
+
+Candela models the classification explicitly through HorizontalDataDomainChange and implements viewport offset compensation. Gesture snapshots, running animations, and kinetic-scroll append compensation remain deferred.
+
+Pinned sources:
+- [chart-model.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/chart-model.ts)
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [time-scale-options-defaults.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/options/time-scale-options-defaults.ts)

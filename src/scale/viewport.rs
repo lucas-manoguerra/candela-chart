@@ -1,9 +1,12 @@
 use crate::data::LogicalIndex;
 
+mod data_update;
+mod edge_policy;
 mod right_offset;
 mod scroll_bounds;
 mod zoom;
 
+pub use data_update::HorizontalDataDomainChange;
 pub use right_offset::RightOffsetMode;
 pub use scroll_bounds::HorizontalScrollBounds;
 
@@ -25,6 +28,8 @@ pub struct HorizontalViewport {
     edge_constraints: HorizontalEdgeConstraints,
     right_offset_mode: RightOffsetMode,
     right_bar_stays_on_scroll: bool,
+    shift_visible_range_on_new_bar: bool,
+    allow_shift_visible_range_on_whitespace_replacement: bool,
 }
 
 impl HorizontalViewport {
@@ -48,7 +53,7 @@ impl HorizontalViewport {
     }
 
     /// Creates a viewport with explicit bar-spacing constraints.
-    /// The initial right offset is corrected to the data-derived scroll bounds.
+    /// The initial right offset is corrected to the active data-derived and fixed-edge bounds.
     pub fn with_constraints(
         plot_width: f64,
         bar_spacing: f64,
@@ -71,66 +76,14 @@ impl HorizontalViewport {
             edge_constraints: HorizontalEdgeConstraints::default(),
             right_offset_mode: RightOffsetMode::Bars(right_offset),
             right_bar_stays_on_scroll: false,
+            shift_visible_range_on_new_bar: true,
+            allow_shift_visible_range_on_whitespace_replacement: false,
         };
         viewport.correct_right_offset()?;
         viewport.visible_range()?;
         Ok(viewport)
     }
 
-    /// Updates fixed-edge policies and corrects spacing and offset atomically.
-    pub fn set_edge_constraints(
-        &mut self,
-        edge_constraints: HorizontalEdgeConstraints,
-    ) -> Result<(), ViewportError> {
-        let mut candidate = *self;
-        candidate.edge_constraints = edge_constraints;
-        candidate.correct_bar_spacing()?;
-        candidate.correct_right_offset()?;
-        candidate.visible_range()?;
-        *self = candidate;
-        Ok(())
-    }
-
-    /// Returns the active fixed-edge policies.
-    pub const fn edge_constraints(self) -> HorizontalEdgeConstraints {
-        self.edge_constraints
-    }
-
-    fn min_spacing_override(&self, plot_width: f64) -> Option<f64> {
-        if self.edge_constraints.fix_left_edge() && self.edge_constraints.fix_right_edge() {
-            let point_count = self.base_index().get() as f64 + 1.0;
-            let minimum = if point_count == 1.0 {
-                plot_width * 0.5
-            } else {
-                plot_width / point_count
-            };
-            Some(minimum)
-        } else {
-            None
-        }
-    }
-
-    fn correct_bar_spacing(&mut self) -> Result<(), ViewportError> {
-        let old_spacing = self.bar_spacing();
-        let corrected = self.spacing_constraints.clamp(
-            old_spacing,
-            self.plot_width(),
-            self.min_spacing_override(self.plot_width()),
-        )?;
-        if corrected != old_spacing {
-            let right_offset = match self.right_offset_mode {
-                RightOffsetMode::Bars(_) => self.right_offset(),
-                RightOffsetMode::Pixels(_) => self.right_offset() * old_spacing / corrected,
-            };
-            self.set_transform_with_corrected_offset(
-                self.plot_width(),
-                corrected,
-                self.base_index(),
-                right_offset,
-            )?;
-        }
-        Ok(())
-    }
     /// Returns the continuous logical interval visible in the plot area.
     ///
     /// This follows the v5.3.0 time-scale model:
@@ -182,6 +135,9 @@ impl HorizontalViewport {
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
             right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
+            shift_visible_range_on_new_bar: self.shift_visible_range_on_new_bar,
+            allow_shift_visible_range_on_whitespace_replacement: self
+                .allow_shift_visible_range_on_whitespace_replacement,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -189,56 +145,6 @@ impl HorizontalViewport {
         Ok(())
     }
 
-    /// Returns the right-offset limits for the current data count and scale.
-    ///
-    /// The default policy keeps up to two data bars visible while allowing
-    /// empty space on either side. Fixed-edge policies replace the respective
-    /// bound; fewer bars are required when data or visible slots are limited.
-    pub fn scroll_bounds(self) -> Result<HorizontalScrollBounds, ViewportError> {
-        let visible_bar_slots = self.plot_width() / self.bar_spacing();
-        if !visible_bar_slots.is_finite() {
-            return Err(ViewportError::NonFiniteRangeResult);
-        }
-
-        let base_index = self.base_index().get() as f64;
-        let point_count = base_index + 1.0;
-        let min_visible_bars = MIN_VISIBLE_BARS.min(point_count).min(visible_bar_slots);
-        let bars_estimation = if self.edge_constraints.fix_left_edge() {
-            visible_bar_slots
-        } else {
-            min_visible_bars
-        };
-        let raw_min = -base_index - 1.0 + bars_estimation;
-        let raw_max = if self.edge_constraints.fix_right_edge() {
-            0.0
-        } else {
-            visible_bar_slots - min_visible_bars
-        };
-        if !raw_min.is_finite() || !raw_max.is_finite() {
-            return Err(ViewportError::InvalidScrollBounds);
-        }
-
-        // The upstream correction applies the minimum first and maximum second.
-        // When fixed-edge policies conflict, the maximum therefore takes precedence.
-        let (min_right_offset, max_right_offset) = if raw_min > raw_max {
-            (raw_max, raw_max)
-        } else {
-            (raw_min, raw_max)
-        };
-
-        Ok(HorizontalScrollBounds {
-            min_right_offset,
-            max_right_offset,
-        })
-    }
-    fn correct_right_offset(&mut self) -> Result<(), ViewportError> {
-        self.set_transform_with_corrected_offset(
-            self.plot_width(),
-            self.bar_spacing(),
-            self.base_index(),
-            self.right_offset(),
-        )
-    }
     /// Fits the requested data interval and optional right margin into the plot.
     ///
     /// Shared logical indices are zero-based, so the first data index is zero.
@@ -270,6 +176,9 @@ impl HorizontalViewport {
             edge_constraints: self.edge_constraints,
             right_offset_mode: RightOffsetMode::Bars(right_offset_bars),
             right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
+            shift_visible_range_on_new_bar: self.shift_visible_range_on_new_bar,
+            allow_shift_visible_range_on_whitespace_replacement: self
+                .allow_shift_visible_range_on_whitespace_replacement,
         };
         candidate.set_visible_range(requested_range)?;
         let visible = candidate.visible_range()?;
@@ -293,6 +202,9 @@ impl HorizontalViewport {
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
             right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
+            shift_visible_range_on_new_bar: self.shift_visible_range_on_new_bar,
+            allow_shift_visible_range_on_whitespace_replacement: self
+                .allow_shift_visible_range_on_whitespace_replacement,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -340,6 +252,9 @@ impl HorizontalViewport {
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
             right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
+            shift_visible_range_on_new_bar: self.shift_visible_range_on_new_bar,
+            allow_shift_visible_range_on_whitespace_replacement: self
+                .allow_shift_visible_range_on_whitespace_replacement,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -385,6 +300,9 @@ impl HorizontalViewport {
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
             right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
+            shift_visible_range_on_new_bar: self.shift_visible_range_on_new_bar,
+            allow_shift_visible_range_on_whitespace_replacement: self
+                .allow_shift_visible_range_on_whitespace_replacement,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
