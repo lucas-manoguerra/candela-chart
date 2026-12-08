@@ -1,13 +1,14 @@
 use super::{LogarithmicFormula, PriceScaleMargins, PriceScaleMode, PriceScalePixelMargins};
 
 /// Configuration shared by all series attached to one vertical price scale.
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct PriceScaleOptions {
     mode: PriceScaleMode,
     margins: PriceScaleMargins,
     inverted: bool,
     logarithmic_formula: Option<LogarithmicFormula>,
     source_margins: PriceScalePixelMargins,
+    align_labels: bool,
 }
 
 impl PriceScaleOptions {
@@ -19,6 +20,7 @@ impl PriceScaleOptions {
             inverted: false,
             logarithmic_formula: None,
             source_margins: PriceScalePixelMargins::default(),
+            align_labels: true,
         }
     }
 
@@ -46,6 +48,16 @@ impl PriceScaleOptions {
         self
     }
 
+    /// Controls whether visible, non-fixed price-axis labels are collision-aligned.
+    pub const fn with_align_labels(mut self, align_labels: bool) -> Self {
+        self.align_labels = align_labels;
+        self
+    }
+
+    /// Returns whether price-axis label alignment is enabled (default: `true`).
+    pub const fn align_labels(self) -> bool {
+        self.align_labels
+    }
     /// Returns the transform mode shared by the scale's series.
     pub const fn mode(self) -> PriceScaleMode {
         self.mode
@@ -69,5 +81,11 @@ impl PriceScaleOptions {
     /// Returns whether the vertical direction is inverted.
     pub const fn is_inverted(self) -> bool {
         self.inverted
+    }
+}
+
+impl Default for PriceScaleOptions {
+    fn default() -> Self {
+        Self::new(PriceScaleMode::default())
     }
 }

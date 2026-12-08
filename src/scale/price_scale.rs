@@ -15,6 +15,7 @@ pub struct PriceScale {
     logarithmic_formula: Option<LogarithmicFormula>,
     margins: PriceScaleMargins,
     source_margins: PriceScalePixelMargins,
+    align_labels: bool,
     inverted: bool,
 }
 
@@ -48,6 +49,7 @@ impl PriceScale {
             logarithmic_formula,
             margins: options.margins(),
             source_margins: options.source_margins(),
+            align_labels: options.align_labels(),
             inverted: options.is_inverted(),
         };
         let internal_height = scale.internal_height();
@@ -153,6 +155,10 @@ impl PriceScale {
         self.source_margins
     }
 
+    /// Returns whether visible, non-fixed price-axis labels should be aligned.
+    pub const fn align_labels(&self) -> bool {
+        self.align_labels
+    }
     /// Returns whether larger logical prices map toward the bottom of the plot.
     pub const fn is_inverted(&self) -> bool {
         self.inverted
