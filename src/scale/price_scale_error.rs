@@ -20,10 +20,16 @@ pub enum PriceScaleError {
     NonFiniteRangeSpan,
     #[error("price scale internal height must be greater than one pixel")]
     InsufficientInternalHeight,
-    #[error("percentage and indexed price scales require a base value")]
-    MissingBaseValue,
-    #[error("percentage and indexed price scales require a non-zero base value")]
+    #[error("logarithmic price scales require a shared logarithmic formula")]
+    MissingLogarithmicFormula,
+    #[error("non-logarithmic price scales cannot accept a logarithmic formula")]
+    UnexpectedLogarithmicFormula,
+    #[error("series logarithmic formula does not match the shared price scale formula")]
+    MismatchedLogarithmicFormula,
+    #[error("percentage and indexed price transforms require a finite, non-zero base value")]
     InvalidBaseValue,
+    #[error("series price transform mode does not match the shared price scale mode")]
+    TransformModeMismatch,
     #[error("visible observation range is invalid or outside the series bounds")]
     InvalidObservationRange,
     #[error(transparent)]

@@ -1,6 +1,6 @@
 # ADR-0019: Renderer-neutral price-scale coordinate mapping
 
-- Status: Accepted
+- Status: Superseded by ADR-0021
 - Date: 2026-12-07
 
 ## Context
@@ -9,9 +9,9 @@ Candela has a renderer-neutral horizontal scale and time-scale mapping, but lack
 
 The pinned Lightweight Charts v5.3.0 reference exposes four price modes and applies proportional scale margins around an internal drawable height. Its logarithmic mode uses a range-dependent offset to support small and signed values.
 
-## Decision
+## Original decision
 
-Introduce an immutable PriceScale value object constructed from a raw PriceRange, plot height, and PriceScaleOptions.
+The initial implementation introduced a PriceScale value object combining raw-price transforms and pixel geometry. Source auditing of the full multi-series contract showed that this combined one reference value with a shared axis and was insufficient for shared percentage/indexed scales.
 
 - Use validated FiniteValue endpoints and require a finite, positive range span.
 - Expose a dedicated finite PriceCoordinate rather than reusing the horizontal ScreenCoordinate.
@@ -25,7 +25,7 @@ Introduce an immutable PriceScale value object constructed from a raw PriceRange
 
 For negative indexed-to-100 base values, preserve a signed forward convention but use an algebraically consistent inverse. The pinned upstream helper's negative-base forward and inverse sign adjustments are asymmetric; this intentional deviation is recorded in the price-scale specification and research baseline.
 
-## Consequences
+## Historical consequences
 
 - Series renderers and crosshair logic can share one deterministic price/pixel mapping.
 - A scale instance is a snapshot; rebuild it after the range, geometry, mode, margins, inversion, or base changes.
@@ -38,3 +38,5 @@ For negative indexed-to-100 base values, preserve a signed forward convention bu
 - Lightweight Charts v5.3.0 pinned source commit 0bad38a070220e6315aa779bb80483fe97cf6d1b.
 - docs/specifications/price-scale-coordinate-mapping.md.
 - docs/research/lightweight-charts-v5.3-baseline.md.
+
+This decision is superseded by ADR-0021, which separates per-series PriceTransform from shared PriceScale geometry.

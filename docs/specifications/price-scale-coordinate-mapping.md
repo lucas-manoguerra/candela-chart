@@ -1,48 +1,61 @@
-# Price-scale coordinate mapping
+# Price-scale coordinate mapping and per-series transforms
 
 ## Scope
 
-PriceScale is a renderer-neutral, immutable mapping from raw price values to vertical plot-local pixel coordinates and back. It consumes an explicit raw price range, plot height, and validated options. It does not own series data, calculate autoscale ranges, generate ticks, format labels, publish events, or depend on GPUI.
+PriceScale is an immutable, renderer-neutral vertical coordinate mapping shared by multiple series. It maps logical price-scale values to plot-local pixel coordinates and back. It owns geometry only: plot height, proportional scale margins, and inversion.
 
-The mapping is rebuilt when the visible price range, plot height, mode, margins, inversion, or relative-mode base value changes.
+PriceTransform converts one series' raw prices into the logical values consumed by the shared scale. Its transform_bounds method returns PriceScaleRangeBounds, which can be merged across sources before a non-degenerate PriceScaleRange is created. Each series can therefore carry its own Percentage or IndexedTo100 reference while sharing the same pixel mapping.
 
-## Price range and geometry
+Neither component owns series data, calculates autoscale ranges, generates ticks, formats labels, publishes events, or depends on GPUI.
 
-PriceRange requires finite, strictly increasing endpoints and a finite span. The configured range represents the current scale range in raw price units, before any mode-specific transformation.
+## Price-scale range
 
-PriceScaleMargins reserve proportional empty space at the top and bottom. Defaults are 20% top and 10% bottom, matching Lightweight Charts v5.3.0. The sum must be less than 100%. The remaining internal height must exceed one pixel so the transform has a non-zero denominator.
+PriceRangeBounds stores inclusive raw extrema. PriceScaleRangeBounds stores inclusive extrema after a PriceTransform. PriceScaleRange is a finite, strictly increasing range in transformed logical price space. Normal transforms use raw prices as logical values. Logarithmic, Percentage, and IndexedTo100 transforms produce logical values through PriceTransform::transform_bounds.
 
-The minimum and maximum transformed prices map to the lower and upper drawable boundaries. Normal orientation places larger prices higher on screen; inversion reverses this direction and swaps which proportional margin is applied at the lower edge. Values and coordinates outside the configured range extrapolate and are not clamped.
+A degenerate single-point range is retained as PriceRangeBounds during aggregation and must be expanded by the autoscale policy before constructing PriceScaleRange.
 
-## Modes
+## Price transforms
 
 - Normal: identity transformation.
-- Logarithmic: signed base-10 logarithmic transformation using the v5.3.0 logical and coordinate offsets. Values with magnitude below 1e-15 map to zero. The logical offset adapts to the raw range span for narrow ranges.
-- Percentage: 100 * (price - base) / abs(base). The base maps to zero. A finite, non-zero base is required.
-- IndexedTo100: relative performance with the positive base mapping to 100. A finite, non-zero base is required. For negative bases Candela uses a signed, invertible convention: the reference maps to -100 and the inverse exactly recovers the raw price.
+- Logarithmic: signed base-10 transformation using the v5.3.0 logical and coordinate offsets. The formula is derived from the shared raw range and must be reused by every series on that scale. Magnitudes below 1e-15 map to zero.
+- Percentage: 100 * (price - base) / abs(base). Each series supplies its own finite, non-zero reference value; that value maps to zero.
+- IndexedTo100: relative performance with a positive reference mapping to 100. Each series supplies its own finite, non-zero reference value. Negative references retain the signed origin of -100.
 
-The pinned v5.3.0 source applies a sign adjustment to toIndexedTo100 for negative bases, but its fromIndexedTo100 implementation does not algebraically invert that adjustment. Candela intentionally preserves the forward signed convention while making the inverse mathematically consistent. This edge case is a documented compatibility deviation rather than a silent precision defect.
+The pinned v5.3.0 source applies a sign adjustment to toIndexedTo100 for negative bases, but its fromIndexedTo100 implementation does not algebraically invert that adjustment. Candela preserves the signed forward convention while making the inverse mathematically consistent. This remains a deliberate compatibility deviation.
+
+## Shared coordinate geometry
+
+The scale applies proportional top and bottom margins. Defaults are 20% top and 10% bottom. The sum must be less than 100%, and the remaining internal height must exceed one pixel.
+
+Normal orientation places larger logical values higher on screen. Inversion reverses this direction and swaps which proportional margin is applied at the lower edge.
+
+Values and coordinates outside the configured range extrapolate; they are not clamped. PriceScale methods receive a PriceTransform reference for each conversion, allowing multiple series with different relative bases to share one logical range and pixel geometry.
 
 ## API contract
 
-- price_to_coordinate accepts finite raw prices and returns a finite plot-local coordinate.
-- coordinate_to_price accepts a finite plot-local coordinate and returns the corresponding raw price.
-- The two operations are inverse within floating-point precision for representable values, except for the documented logarithmic zero threshold.
-- Non-finite inputs, invalid ranges, invalid geometry, missing/zero relative bases, and non-finite derived results return typed errors.
-- The API does not clamp to plot bounds or visible price bounds.
+- PriceScale::new accepts a logical PriceScaleRange and PriceScaleOptions containing the shared axis mode, logarithmic formula when applicable, and geometry.
+- PriceScale::price_to_coordinate and coordinate_to_price require a PriceTransform reference.
+- PriceTransform constructors make the mode-specific requirements explicit: normal, logarithmic formula, percentage base, or indexed-to-100 base.
+- PriceTransform::transform_bounds converts raw PriceRangeBounds into logical bounds for aggregation.
+- All inputs and derived results are checked for finiteness. Relative transforms reject zero and non-finite bases. PriceScale rejects per-series transforms whose mode or logarithmic formula differs from its shared configuration.
+- Coordinate conversion is O(1) and performs no allocation.
 
-## Complexity
+## Integration boundary
 
-All conversions are O(1). Construction computes the mode-specific endpoints and logarithmic formula once; the immutable scale stores the resulting transformed range for subsequent conversions.
+The current PriceRangeAccumulator returns raw bounds per series. A shared autoscaler must:
+1. Determine the visible range for each source.
+2. Obtain each source's first/reference value and raw bounds.
+3. Derive one shared logarithmic formula when Logarithmic mode is active.
+4. Transform each source's bounds using its own PriceTransform.
+5. Merge transformed bounds and source pixel margins.
+6. Expand degenerate ranges using source minMove and floating-point headroom.
+7. Construct PriceScaleRange and the shared PriceScale.
 
-## Deferred behavior
-
-Visible-data autoscaling, series aggregation, custom autoscale providers, price-range margins contributed by data sources, tick-mark generation, price formatting, interactive vertical scaling, and multiple independent scale ownership remain separate components.
+These operations remain in the next autoscaling component, not inside the coordinate mapper.
 
 ## References
 
-- Lightweight Charts v5.3.0, pinned commit 0bad38a070220e6315aa779bb80483fe97cf6d1b:
-  - src/model/price-scale-conversions.ts: percentage, indexed-to-100, logarithmic, and range-dependent log-offset conversions.
-  - src/model/price-scale.ts: price/coordinate conversions, inversion, and margin geometry.
-  - website/docs/price-scale.md: public price-scale ownership and overlay-scale behavior.
-  - website/docs/price-scale-modes.md and the price-scale modes example: user-visible mode semantics.
+- Lightweight Charts v5.3.0 package source, pinned repository commit 0bad38a070220e6315aa779bb80483fe97cf6d1b:
+  - src/model/price-scale-conversions.ts: per-series percentage/indexed transforms and logarithmic formula.
+  - src/model/price-scale.ts: per-source autoscale range conversion, shared range merge, source margins, degenerate range expansion, and coordinate geometry.
+  - API methods pass a base value to each series price/coordinate conversion.

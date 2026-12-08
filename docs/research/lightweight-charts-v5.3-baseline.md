@@ -316,3 +316,24 @@ References:
 - https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/AutoscaleInfo
 - https://tradingview.github.io/lightweight-charts/docs/5.3/price-scale
 - https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts
+### Shared price-scale and per-series transform audit (official v5.3.0 distribution)
+
+The official lightweight-charts 5.3.0 distribution was inspected directly. Its price scale separates shared logical range and pixel geometry from the reference value passed into each series conversion.
+
+During autoscale recalculation, the scale iterates visible data sources, skips invisible sources and sources without a first value, and requests each source's autoscale range for the visible bar interval. It transforms each source range according to the shared mode:
+- Logarithmic: uses the scale's shared logarithmic formula.
+- Percentage: converts the range using that source's first value.
+- IndexedTo100: converts the range using that source's first value.
+
+Transformed source ranges are merged into one logical price range. Source-provided pixel margins are aggregated independently using the maximum above and below values. The scale then applies its own proportional top/bottom margins, source-provided pixel margins, edge-mark padding, and inversion when converting logical values to coordinates. If there is no source range and no previous range, the pinned implementation initializes a default [-0.5, 0.5] range.
+
+A degenerate range is expanded on both sides by max(5 * minMove, abs(minPrice) * relativeExtension). The relativeExtension is 1e-14 for non-logarithmic ranges and 1e-8 for logarithmic ranges, providing enough float64 headroom for conversion and range subtraction. In logarithmic mode it converts the merged range back to raw prices, recalculates the log formula from the combined range, then converts the range and any stored price-range snapshot using the new formula.
+
+PriceScale in Candela now represents only shared logical-to-pixel geometry. PriceTransform represents one series' raw-to-logical conversion and reference value. PriceRangeAccumulator continues to return raw per-series bounds; the upcoming autoscaler will transform each source with its own PriceTransform, merge logical bounds and source margins, and apply the pinned degenerate-range policy.
+
+The negative-base IndexedTo100 inverse remains a deliberate compatibility deviation: the pinned 5.3.0 distribution's forward sign adjustment and inverse sign adjustment are not algebraic inverses. Candela preserves the signed forward origin but uses a mathematically reversible inverse.
+
+Pinned source:
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale-conversions.ts
+- https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.development.mjs

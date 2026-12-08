@@ -13,7 +13,7 @@ Adding price-specific requirements to ChartValue would force every custom chart 
 
 Introduce a separate PriceValue trait extending ChartValue. It exposes inclusive raw-price bounds and is implemented for FiniteValue and Ohlc.
 
-Introduce PriceRangeBounds to represent inclusive finite extrema while allowing a degenerate single-point range. Keep PriceRange strictly increasing because coordinate mapping requires a non-zero span.
+Introduce PriceRangeBounds to represent inclusive finite extrema while allowing a degenerate single-point range. Keep PriceScaleRange strictly increasing because coordinate mapping requires a non-zero span.
 
 Introduce PriceRangeAccumulator with:
 - O(1) value and bounds inclusion.
@@ -31,7 +31,7 @@ Do not add methods to ChartValue. Custom values opt into price aggregation by im
 - Scalar and OHLC series share one aggregation path without losing candle wicks.
 - Whitespace points retain horizontal positions but do not affect vertical bounds.
 - A single-point dataset remains represented exactly; a later autoscale policy must expand it using a configured minimum movement.
-- Raw bounds remain separate from mode-specific transforms. Percentage and IndexedTo100 aggregation must use each source's own base before ranges from multiple sources are merged.
+- Raw bounds remain separate from mode-specific transforms. Percentage and IndexedTo100 aggregation uses each source's PriceTransform before logical ranges from multiple sources are merged.
 - Autoscale margins, custom source ranges, visible time-index resolution, and tick generation remain separate follow-up work.
 
 ## References
