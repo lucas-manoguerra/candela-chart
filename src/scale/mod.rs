@@ -13,6 +13,8 @@ mod price_scale_auto_range;
 mod price_scale_auto_range_coordinator;
 mod price_scale_auto_range_source;
 mod price_scale_error;
+mod price_scale_input_event;
+mod price_scale_input_router;
 mod price_scale_interaction;
 mod price_scale_margins;
 mod price_scale_mode;
@@ -51,6 +53,8 @@ pub use price_scale_auto_range_coordinator::{
 };
 pub use price_scale_auto_range_source::{PriceScaleAutoRangeSource, SeriesPriceScaleSource};
 pub use price_scale_error::PriceScaleError;
+pub use price_scale_input_event::{PriceScaleInputEvent, PriceScaleInputTarget};
+pub use price_scale_input_router::{PriceScaleInputOutcome, PriceScaleInputRouter};
 pub use price_scale_interaction::PriceScaleInteraction;
 pub use price_scale_margins::PriceScaleMargins;
 pub use price_scale_mode::PriceScaleMode;

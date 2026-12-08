@@ -282,6 +282,8 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [ADR-0036: Price scale state](docs/decisions/0036-price-scale-state.md)
 - [Price scale wheel zoom specification](docs/specifications/price-scale-wheel-zoom.md)
 - [ADR-0037: Price scale wheel zoom](docs/decisions/0037-price-scale-wheel-zoom.md)
+- [Price scale input routing specification](docs/specifications/price-scale-input-routing.md)
+- [ADR-0038: Price scale input routing](docs/decisions/0038-price-scale-input-routing.md)
 - [Price tick marks](docs/specifications/price-tick-marks.md)
 - [Manual price-scale interactions](docs/specifications/price-scale-interactions.md)
 - [Series data contract](docs/specifications/series-data-contract.md)

@@ -3,6 +3,7 @@
 All notable changes to this project will be documented here.
 
 ## Unreleased
+- Add renderer-independent price-scale input routing for pointer scroll/scale gestures, pointer capture identity, cancellation, and axis-only wheel zoom.
 - Add `PriceScaleState` to coordinate automatic visible-source ranges, manual range overrides, scroll/scale gestures, cancellation, and autoscale reset.
 - Add anchored vertical wheel zoom with bounded exponential sensitivity, logical-price anchor preservation, inversion support, and manual-mode transition.
 
