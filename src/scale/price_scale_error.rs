@@ -50,4 +50,6 @@ pub enum PriceScaleError {
     NonFiniteResult,
     #[error("price coordinate must be finite")]
     NonFiniteCoordinate,
+    #[error("price scale wheel delta must be finite")]
+    NonFiniteWheelDelta,
 }

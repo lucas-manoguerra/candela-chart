@@ -146,6 +146,26 @@ impl PriceScaleState {
         Ok(Some(range))
     }
 
+    /// Applies anchored vertical wheel zoom and switches to manual mode on change.
+    ///
+    /// Stale scale geometry and concurrent pointer gestures are ignored. The
+    /// caller applies the returned range and rebuilds `PriceScale` for rendering.
+    pub fn zoom_by_wheel(
+        &mut self,
+        scale: &PriceScale,
+        coordinate: PriceCoordinate,
+        delta_y: f64,
+    ) -> Result<Option<PriceScaleRange>, super::PriceScaleError> {
+        if self.range() != Some(scale.range()) || self.interaction.is_active() {
+            return Ok(None);
+        }
+        let Some(range) = self.interaction.zoom_by_wheel(scale, coordinate, delta_y)? else {
+            return Ok(None);
+        };
+        self.auto_scale = false;
+        self.manual_range = Some(range);
+        Ok(Some(range))
+    }
     /// Ends the active scale gesture.
     pub fn end_scale(&mut self) -> bool {
         self.interaction.end_scale()
