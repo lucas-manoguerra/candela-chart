@@ -4,7 +4,7 @@
 
 PriceScaleAutoRange calculates one shared logical range from visible raw-price bounds contributed by multiple series. It applies each source's PriceTransform, merges transformed ranges, aggregates source pixel margins, applies edge-mark padding, and expands a degenerate range.
 
-The chart-model caller remains responsible for excluding invisible sources, selecting the formatter minMove, and retaining previous/default range state. VisibleSeriesPriceRange resolves one SeriesBuffer and SeriesIndexMap into a PriceScaleSourceRange. Custom autoscale providers may still supply their own raw bounds and margins.
+PriceScaleAutoRangeCoordinator composes the TimeScale visible interval, source visibility, per-source visible bounds, and PriceScaleAutoRange. SeriesPriceScaleSource adapts a typed SeriesBuffer and SeriesIndexMap; custom providers can implement PriceScaleAutoRangeSource. The built-in adapter validates that the map's shared-domain length matches TimeScale, but equal-length domain replacement cannot be identified from the current snapshot contract. Callers must rebuild index maps after every series/domain mutation, including same-length replacements. The chart-model caller remains responsible for selecting the formatter minMove. The coordinator retains the last compatible result when no visible source contributes and initializes the default range when no compatible result exists.
 
 ## Source contract
 
@@ -47,11 +47,17 @@ minMove is expressed in raw-price units for Logarithmic mode and transformed log
 
 ## Empty input
 
-No source contributions returns None. The caller can retain a previous range or initialize the chart's default range. This keeps stateful fallback policy outside the pure range calculator.
+PriceScaleAutoRange remains a pure range calculator: no source contributions returns None. PriceScaleAutoRangeCoordinator owns the stateful policy around that calculator:
+- If at least one visible source contributes bounds and a first reference, replace the current result with the newly calculated range.
+- If no source contributes and the current result uses the requested mode, retain it unchanged. This avoids collapsing the scale when a visible series temporarily has no data, becomes hidden, or the viewport moves over a data gap.
+- If no compatible result exists, initialize the upstream-compatible default logical range [-0.5, 0.5]. In logarithmic mode the default logarithmic formula is initialized from those bounds.
+- If the requested mode changes while there are no contributions, initialize the default result for the new mode rather than reusing an incompatible result.
+
+When no source contributes, source-provided margins are discarded and the current edge-mark padding is applied independently on both sides. The price range itself is retained, or initialized to [-0.5, 0.5] if no compatible result exists. Source-resolution and aggregation errors leave the current result unchanged and clear partial scratch contributions.
 
 ## Complexity
 
-VisibleSeriesPriceRange performs O(log n + k + r) work: two binary-search boundaries, a forward scan of r observations to locate the first non-whitespace reference, and a bounds scan of the k observations in the strict visible slice. The reference scan can extend beyond the visible right endpoint and is O(n) in the worst case when the remaining series contains only whitespace. The helper performs no heap allocation and does not clone series data. PriceScaleAutoRange remains O(s) for s visible source contributions.
+VisibleSeriesPriceRange performs O(log n + k + r) work: two binary-search boundaries, a forward scan of r observations to locate the first non-whitespace reference, and a bounds scan of the k observations in the strict visible slice. The reference scan can extend beyond the visible right endpoint and is O(n) in the worst case when the remaining series contains only whitespace. The helper performs no heap allocation and does not clone series data. PriceScaleAutoRange remains O(s) for s visible source contributions. PriceScaleAutoRangeCoordinator performs O(s) source dispatch plus the same aggregation cost, and reuses its internal Vec capacity between recalculations. It does not own or clone series data.
 
 ## References
 

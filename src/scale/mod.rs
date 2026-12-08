@@ -6,6 +6,8 @@ mod price_range_accumulator;
 mod price_range_bounds;
 mod price_scale;
 mod price_scale_auto_range;
+mod price_scale_auto_range_coordinator;
+mod price_scale_auto_range_source;
 mod price_scale_error;
 mod price_scale_margins;
 mod price_scale_mode;
@@ -29,6 +31,11 @@ pub use price_range_accumulator::PriceRangeAccumulator;
 pub use price_range_bounds::PriceRangeBounds;
 pub use price_scale::PriceScale;
 pub use price_scale_auto_range::{PriceScaleAutoRange, PriceScaleAutoRangeResult};
+pub use price_scale_auto_range_coordinator::{
+    PriceScaleAutoRangeCoordinator, PriceScaleAutoRangeCoordinatorError, PriceScaleAutoRangeStatus,
+    PriceScaleAutoRangeUpdate,
+};
+pub use price_scale_auto_range_source::{PriceScaleAutoRangeSource, SeriesPriceScaleSource};
 pub use price_scale_error::PriceScaleError;
 pub use price_scale_margins::PriceScaleMargins;
 pub use price_scale_mode::PriceScaleMode;

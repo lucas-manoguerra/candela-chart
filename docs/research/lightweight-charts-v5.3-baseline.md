@@ -362,3 +362,16 @@ Pinned sources:
 - [data-layer.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/data-layer.ts)
 - [plot-list.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/plot-list.ts)
 - [price-scale.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)
+
+### Stateful price autoscale fallback (v5.3.0 source audit)
+
+The pinned PriceScale._recalculatePriceRangeImpl() distinguishes between a successful visible-source range and the absence of one:
+- When one or more visible sources contribute a non-null autoscale range, the merged range replaces the current price range.
+- When no source contributes, the current range is left untouched.
+- Only when no range has ever been set does the scale initialize a default PriceRangeImpl(-0.5, 0.5).
+- The default logarithmic formula is initialized with logFormulaForPriceRange(null), which uses the standard logical and coordinate offsets (4 and 0.0001).
+
+Candela's PriceScaleAutoRange remains stateless and returns None for no contributions. PriceScaleAutoRangeCoordinator owns the stateful fallback: retain a compatible prior result, otherwise initialize [-0.5, 0.5] and the matching default logarithmic formula. A mode change without visible sources initializes a mode-compatible default rather than reusing a result from a different logical coordinate system.
+
+Pinned source:
+- [price-scale.ts](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)
