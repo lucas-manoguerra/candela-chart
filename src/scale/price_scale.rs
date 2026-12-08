@@ -1,6 +1,6 @@
 use super::{
     LogarithmicFormula, PriceCoordinate, PriceScaleError, PriceScaleMargins, PriceScaleMode,
-    PriceScaleOptions, PriceScaleRange, PriceTransform,
+    PriceScaleOptions, PriceScalePixelMargins, PriceScaleRange, PriceTransform,
 };
 
 /// Immutable vertical pixel mapping shared by series with independent price transforms.
@@ -14,6 +14,7 @@ pub struct PriceScale {
     mode: PriceScaleMode,
     logarithmic_formula: Option<LogarithmicFormula>,
     margins: PriceScaleMargins,
+    source_margins: PriceScalePixelMargins,
     inverted: bool,
 }
 
@@ -40,20 +41,21 @@ impl PriceScale {
             (_, None) => None,
         };
 
-        let margins = options.margins();
-        let internal_height = height * (1.0 - margins.top() - margins.bottom());
-        if !internal_height.is_finite() || internal_height <= 1.0 {
-            return Err(PriceScaleError::InsufficientInternalHeight);
-        }
-
-        Ok(Self {
+        let scale = Self {
             height,
             range,
             mode: options.mode(),
             logarithmic_formula,
-            margins,
+            margins: options.margins(),
+            source_margins: options.source_margins(),
             inverted: options.is_inverted(),
-        })
+        };
+        let internal_height = scale.internal_height();
+        if !internal_height.is_finite() || internal_height <= 1.0 {
+            return Err(PriceScaleError::InsufficientInternalHeight);
+        }
+
+        Ok(scale)
     }
 
     /// Maps a raw series price to its plot-local vertical coordinate.
@@ -124,6 +126,11 @@ impl PriceScale {
         self.margins
     }
 
+    /// Returns additional source-provided pixel margins.
+    pub const fn source_margins(&self) -> PriceScalePixelMargins {
+        self.source_margins
+    }
+
     /// Returns whether larger logical prices map toward the bottom of the plot.
     pub const fn is_inverted(&self) -> bool {
         self.inverted
@@ -140,15 +147,34 @@ impl PriceScale {
     }
 
     fn internal_height(&self) -> f64 {
-        self.height * (1.0 - self.margins.top() - self.margins.bottom())
+        self.height - self.top_margin_px() - self.bottom_margin_px()
+    }
+
+    fn top_margin_px(&self) -> f64 {
+        let scale_margin = if self.inverted {
+            self.margins.bottom()
+        } else {
+            self.margins.top()
+        };
+        let source_margin = if self.inverted {
+            self.source_margins.below()
+        } else {
+            self.source_margins.above()
+        };
+        scale_margin * self.height + source_margin
     }
 
     fn bottom_margin_px(&self) -> f64 {
-        let margin = if self.inverted {
+        let scale_margin = if self.inverted {
             self.margins.top()
         } else {
             self.margins.bottom()
         };
-        margin * self.height
+        let source_margin = if self.inverted {
+            self.source_margins.above()
+        } else {
+            self.source_margins.below()
+        };
+        scale_margin * self.height + source_margin
     }
 }

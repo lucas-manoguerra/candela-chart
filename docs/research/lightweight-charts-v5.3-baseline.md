@@ -337,3 +337,12 @@ Pinned source:
 - https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts
 - https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale-conversions.ts
 - https://unpkg.com/lightweight-charts@5.3.0/dist/lightweight-charts.standalone.development.mjs
+### Shared price autoscaling implementation details (v5.3.0 source verification)
+
+The pinned v5.3.0 distribution confirms that each visible source with a first value contributes an autoscale range over the visible bar interval. Source ranges are transformed and merged in logical space. Percentage and IndexedTo100 use each source's first value; logarithmic conversion uses one shared formula derived from the combined raw range.
+
+Source-provided above/below pixel margins are merged independently with Math.max. Visible edge-mark padding is also applied as a minimum requirement on both sides. The shared price scale combines these absolute pixel margins with proportional scale margins; inversion swaps their top/bottom placement.
+
+A degenerate logical range is expanded only when min equals max. For normal, percentage, and indexed modes, extension on each side is max(5 * minMove, abs(minLogicalPrice) * 1e-14). For logarithmic mode, the range is first converted back to raw prices, extended by max(5 * minMove, abs(minRawPrice) * 1e-8), and transformed again. The logarithmic formula is then recalculated from the expanded raw range; any stored price-range snapshot is converted with the new formula too.
+
+Candela's PriceScaleAutoRange reproduces these range, margin, and expansion contracts. It returns None when there are no source contributions; the chart model owns previous-range retention and initial default-range behavior.
