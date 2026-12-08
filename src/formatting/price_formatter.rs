@@ -54,6 +54,14 @@ impl PriceFormatter {
         self.precision
     }
 
+    /// Formats a collection of tick marks using this formatter's shared precision.
+    ///
+    /// The returned strings preserve input order. Precision is not inferred from
+    /// the collection; configure it once with `with_precision` when needed.
+    pub fn format_tickmarks(self, values: &[f64]) -> Result<Vec<String>, PriceFormatError> {
+        values.iter().map(|value| self.format(*value)).collect()
+    }
+
     /// Formats a finite price, rounded to the nearest minimum movement.
     pub fn format(self, value: f64) -> Result<String, PriceFormatError> {
         if !value.is_finite() {

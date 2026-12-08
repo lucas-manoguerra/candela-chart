@@ -1,13 +1,13 @@
 use thiserror::Error;
 
-/// Errors returned while configuring or applying numeric price formatting.
+/// Errors returned while configuring or applying numeric chart formatting.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum PriceFormatError {
     #[error("minimum price movement must be finite and greater than zero")]
     InvalidMinMove,
     #[error("minimum price movement requires more than 16 decimal places")]
     UnsupportedMinMovePrecision,
-    #[error("price precision must be between 0 and 16 decimal places")]
+    #[error("numeric precision must be between 0 and 16 decimal places")]
     InvalidPrecision,
     #[error("price precision cannot represent the configured minimum movement")]
     PrecisionBelowMinMove,

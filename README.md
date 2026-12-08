@@ -99,6 +99,21 @@ let price = scale.coordinate_to_price(y, &transform)?;
 # Ok::<(), Box<dyn std::error::Error>>(())
 ~~~
 
+### Numeric label formatting
+
+~~~rust
+use candela_chart::formatting::{PercentageFormatter, PriceFormatter, VolumeFormatter};
+
+let price = PriceFormatter::new(0.01)?;
+let percentage = PercentageFormatter::new();
+let volume = VolumeFormatter::new(3)?;
+assert_eq!(price.format(100.25)?, "100.25");
+assert_eq!(percentage.format(1.5)?, "1.50%");
+assert_eq!(volume.format(5_500.0)?, "5.5K");
+# Ok::<(), Box<dyn std::error::Error>>(())
+~~~
+
+See the [price-formatting specification](docs/specifications/price-formatting.md) for precision, separator, compact-volume, and batch tick-mark behavior.
 ### Price-range aggregation
 
 ~~~rust
@@ -266,6 +281,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Price-scale coordinate mapping](docs/specifications/price-scale-coordinate-mapping.md)
 - [Price formatting](docs/specifications/price-formatting.md)
 - [ADR-0030: Renderer-independent price formatting](docs/decisions/0030-price-formatting.md)
+- [ADR-0031: Percentage, volume, and batch tick formatting](docs/decisions/0031-percentage-volume-formatters.md)
 - [Price-range aggregation](docs/specifications/price-range-aggregation.md)
 - [Price-scale autoscaling](docs/specifications/price-scale-autoscaling.md)
 - [Visible per-series price-range resolution](docs/decisions/0023-visible-series-price-range.md)

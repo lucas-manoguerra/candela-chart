@@ -30,6 +30,31 @@ For magnitudes where the `f64` input cannot resolve individual minimum-movement 
 
 This is a symbol-level formatting policy, not a locale engine. Locale identifiers, CLDR rules, currency symbols, non-Western grouping patterns, and user-preference resolution belong to a later localization layer. The formatter has no dependency on GPUI or operating-system locale APIs.
 
+
+## PercentageFormatter
+
+`PercentageFormatter::new()` renders values already expressed in percentage points. For example, `1.5` becomes `1.50%`; values are not multiplied by 100. The default two decimal places and Unicode minus sign match the public v5.3.0 formatter behavior. Use `with_precision` to add trailing zeroes or increase display precision, and `with_number_format` to select decimal/grouping symbols. Non-finite values return `NonFiniteValue`.
+
+## VolumeFormatter
+
+`VolumeFormatter::new(precision)` sets the maximum number of fractional digits (0–16). Trailing fractional zeroes are removed. Compact units use `K`, `M`, `B`, and `T`; the K/M/B thresholds and carry rounding through billions follow the public v5.3.0 behavior, while T extends the same progression for larger values. Negative volumes retain an ASCII minus sign, and non-finite inputs are rejected.
+
+The formatter intentionally keeps the volume thresholds explicit and tested. It does not apply currency symbols or infer exchange-specific lot units. `NumberFormat` can configure the decimal symbol; compact labels normally do not need integer grouping.
+
+## Batch tick-mark formatting
+
+`PriceFormatter`, `PercentageFormatter`, and `VolumeFormatter` expose `format_tickmarks(&[f64])`. Each method preserves input order and applies the same formatter configuration to every value, returning the first formatting error if any input is invalid. This mirrors the upstream `FormatterBase::formatTickmarks` contract: it maps the configured formatter over the values; it does not dynamically infer a new precision from the collection. Configure a shared precision before formatting the batch when labels need consistent width.
+
+```rust
+use candela_chart::formatting::{PercentageFormatter, VolumeFormatter};
+
+let percentages = PercentageFormatter::new().format_tickmarks(&[1.5, 0.25])?;
+assert_eq!(percentages, ["1.50%", "0.25%"]);
+
+let volumes = VolumeFormatter::new(3)?.format_tickmarks(&[1_000.0, 5_500.0])?;
+assert_eq!(volumes, ["1K", "5.5K"]);
+# Ok::<(), Box<dyn std::error::Error>>(())
+```
 ## Precision and financial correctness
 
 - `min_move` must be finite and greater than zero.
