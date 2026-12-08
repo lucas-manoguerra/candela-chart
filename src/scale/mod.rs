@@ -16,6 +16,8 @@ mod price_scale_pixel_margins;
 mod price_scale_range;
 mod price_scale_range_bounds;
 mod price_scale_source_range;
+mod price_tick_span;
+mod price_tick_span_error;
 mod price_transform;
 mod time_scale;
 mod viewport;
@@ -44,6 +46,8 @@ pub use price_scale_pixel_margins::PriceScalePixelMargins;
 pub use price_scale_range::PriceScaleRange;
 pub use price_scale_range_bounds::PriceScaleRangeBounds;
 pub use price_scale_source_range::PriceScaleSourceRange;
+pub use price_tick_span::PriceTickSpanCalculator;
+pub use price_tick_span_error::PriceTickSpanError;
 pub use price_transform::{LogarithmicFormula, PriceTransform};
 pub use time_scale::{TimePointRange, TimeScale, TimeScaleError};
 pub use viewport::{

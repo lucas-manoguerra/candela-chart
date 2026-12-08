@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add renderer-independent price tick interval selection with minimum-movement validation and a decimal nice-number progression.
 - Add TimeScale-driven price autoscale coordination with heterogeneous visible sources, source visibility filtering, shared-domain length validation, reusable contribution storage, and previous/default range fallback.
 - Add a typed source adapter for SeriesBuffer values and a public extension trait for custom autoscale providers.
 - Add the upstream-compatible default empty price range [-0.5, 0.5], including the default logarithmic formula.
