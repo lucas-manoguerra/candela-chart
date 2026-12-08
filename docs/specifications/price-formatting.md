@@ -28,7 +28,7 @@ For magnitudes where the `f64` input cannot resolve individual minimum-movement 
 
 `NumberFormat` configures the decimal separator, optional integer grouping separator, and group width. For example, `('.', Some(','), 3)` renders `1234567.8` as `1,234,567.80`; `(',', Some('.'), 3)` renders it as `1.234.567,80`.
 
-This is a symbol-level formatting policy, not a locale engine. Locale identifiers, CLDR rules, currency symbols, non-Western grouping patterns, and user-preference resolution belong to a later localization layer. The formatter has no dependency on GPUI or operating-system locale APIs.
+This is a symbol-level formatting policy. See the [numeric localization specification](number-localization.md) for built-in locale profiles and non-Western grouping patterns. The formatter has no dependency on GPUI or operating-system locale APIs.
 
 
 ## PercentageFormatter

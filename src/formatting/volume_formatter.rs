@@ -1,4 +1,4 @@
-use super::{NumberFormat, PriceFormatError};
+use super::{LocaleProfile, NumberFormat, PriceFormatError};
 
 const MAX_PRECISION: u8 = 16;
 const THOUSAND: f64 = 1_000.0;
@@ -33,6 +33,11 @@ impl VolumeFormatter {
     pub const fn with_number_format(mut self, number_format: NumberFormat) -> Self {
         self.number_format = number_format;
         self
+    }
+
+    /// Applies a built-in locale profile for decimal and grouping symbols.
+    pub fn with_locale(self, locale: LocaleProfile) -> Self {
+        self.with_number_format(locale.number_format())
     }
 
     /// Returns the maximum number of fractional digits.
