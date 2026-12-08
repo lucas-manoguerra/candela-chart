@@ -68,8 +68,22 @@ impl PriceScale {
         transform: &PriceTransform,
     ) -> Result<PriceCoordinate, PriceScaleError> {
         self.validate_transform(transform)?;
+        self.logical_to_coordinate(transform.to_logical(price)?)
+    }
 
-        let logical = transform.to_logical(price)?;
+    /// Maps a value that is already expressed in the scale's logical space.
+    ///
+    /// This internal path avoids converting logical tick values back to raw
+    /// prices and then transforming them again, which is lossy near the
+    /// logarithmic zero threshold.
+    pub(crate) fn logical_to_coordinate(
+        &self,
+        logical: f64,
+    ) -> Result<PriceCoordinate, PriceScaleError> {
+        if !logical.is_finite() {
+            return Err(PriceScaleError::NonFiniteResult);
+        }
+
         let internal_height = self.internal_height();
         let inverted_coordinate = self.bottom_margin_px()
             + (internal_height - 1.0) * (logical - self.range.min()) / self.range.span();
@@ -136,7 +150,10 @@ impl PriceScale {
         self.inverted
     }
 
-    fn validate_transform(&self, transform: &PriceTransform) -> Result<(), PriceScaleError> {
+    pub(crate) fn validate_transform(
+        &self,
+        transform: &PriceTransform,
+    ) -> Result<(), PriceScaleError> {
         if transform.mode() != self.mode {
             return Err(PriceScaleError::TransformModeMismatch);
         }
