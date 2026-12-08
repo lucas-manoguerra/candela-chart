@@ -20,7 +20,13 @@ fn scale(mode: PriceScaleMode, inverted: bool) -> PriceScale {
 #[test]
 fn scroll_is_inactive_until_a_gesture_starts() {
     let interaction = PriceScaleInteraction::new();
-    assert_eq!(interaction.scroll_to(coordinate(60.0)).unwrap(), None);
+    let scale = scale(PriceScaleMode::Normal, false);
+    assert_eq!(
+        interaction
+            .scroll_to(&scale, coordinate(60.0), false)
+            .unwrap(),
+        None
+    );
     assert!(!interaction.is_active());
 }
 
@@ -41,7 +47,10 @@ fn scrolling_shifts_the_original_range_by_logical_units_per_pixel() {
     let mut interaction = PriceScaleInteraction::new();
     assert!(interaction.start_scroll(&scale, coordinate(50.0), false));
 
-    let moved = interaction.scroll_to(coordinate(60.0)).unwrap().unwrap();
+    let moved = interaction
+        .scroll_to(&scale, coordinate(60.0), false)
+        .unwrap()
+        .unwrap();
     let expected_delta = 10.0 * (100.0 / 69.0);
     assert!((moved.min() - expected_delta).abs() < 1e-10);
     assert!((moved.max() - (100.0 + expected_delta)).abs() < 1e-10);
@@ -53,8 +62,14 @@ fn scroll_updates_are_derived_from_the_gesture_snapshot_not_previous_frames() {
     let mut interaction = PriceScaleInteraction::new();
     interaction.start_scroll(&scale, coordinate(50.0), false);
 
-    let first = interaction.scroll_to(coordinate(60.0)).unwrap().unwrap();
-    let second = interaction.scroll_to(coordinate(70.0)).unwrap().unwrap();
+    let first = interaction
+        .scroll_to(&scale, coordinate(60.0), false)
+        .unwrap()
+        .unwrap();
+    let second = interaction
+        .scroll_to(&scale, coordinate(70.0), false)
+        .unwrap()
+        .unwrap();
     assert!((second.min() - 2.0 * first.min()).abs() < 1e-10);
     assert!((second.max() - (100.0 + 2.0 * first.min())).abs() < 1e-10);
 }
@@ -65,23 +80,67 @@ fn inverted_scales_reverse_the_scroll_direction() {
     let mut interaction = PriceScaleInteraction::new();
     interaction.start_scroll(&scale, coordinate(50.0), false);
 
-    let moved = interaction.scroll_to(coordinate(60.0)).unwrap().unwrap();
+    let moved = interaction
+        .scroll_to(&scale, coordinate(60.0), false)
+        .unwrap()
+        .unwrap();
     assert!(moved.min() < 0.0);
     assert!(moved.max() < 100.0);
 }
 
 #[test]
+fn scrolling_uses_current_scale_geometry_after_resize() {
+    let initial = scale(PriceScaleMode::Normal, false);
+    let resized = PriceScale::new(
+        200.0,
+        range(0.0, 100.0),
+        PriceScaleOptions::new(PriceScaleMode::Normal),
+    )
+    .unwrap();
+    let mut interaction = PriceScaleInteraction::new();
+    interaction.start_scroll(&initial, coordinate(50.0), false);
+
+    let moved = interaction
+        .scroll_to(&resized, coordinate(60.0), false)
+        .unwrap()
+        .unwrap();
+    let expected_delta = 10.0 * (100.0 / 139.0);
+    assert!((moved.min() - expected_delta).abs() < 1e-10);
+}
+
+#[test]
+fn scroll_updates_pause_while_autoscale_is_enabled() {
+    let scale = scale(PriceScaleMode::Normal, false);
+    let mut interaction = PriceScaleInteraction::new();
+    interaction.start_scroll(&scale, coordinate(50.0), false);
+
+    assert_eq!(
+        interaction
+            .scroll_to(&scale, coordinate(60.0), true)
+            .unwrap(),
+        None
+    );
+    assert!(
+        interaction
+            .scroll_to(&scale, coordinate(60.0), false)
+            .unwrap()
+            .is_some()
+    );
+}
+#[test]
 fn ending_scroll_releases_the_snapshot() {
     let mut interaction = PriceScaleInteraction::new();
-    interaction.start_scroll(
-        &scale(PriceScaleMode::Normal, false),
-        coordinate(50.0),
-        false,
-    );
+    let scale = scale(PriceScaleMode::Normal, false);
+    interaction.start_scroll(&scale, coordinate(50.0), false);
 
     assert!(interaction.end_scroll());
     assert!(!interaction.is_active());
-    assert_eq!(interaction.scroll_to(coordinate(60.0)).unwrap(), None);
+    assert_eq!(
+        interaction
+            .scroll_to(&scale, coordinate(60.0), false)
+            .unwrap(),
+        None
+    );
     assert!(!interaction.end_scroll());
 }
 
@@ -101,33 +160,83 @@ fn scaling_uses_the_original_range_and_scales_around_its_center() {
     let mut interaction = PriceScaleInteraction::new();
     assert!(interaction.start_scale(&scale, coordinate(50.0)));
 
-    let zoomed = interaction.scale_to(coordinate(40.0)).unwrap().unwrap();
+    let zoomed = interaction
+        .scale_to(&scale, coordinate(40.0))
+        .unwrap()
+        .unwrap();
     assert!(zoomed.span() < 100.0);
     assert!((zoomed.min() + zoomed.max() - 100.0).abs() < 1e-10);
 
-    let zoomed_out = interaction.scale_to(coordinate(60.0)).unwrap().unwrap();
+    let zoomed_out = interaction
+        .scale_to(&scale, coordinate(60.0))
+        .unwrap()
+        .unwrap();
     assert!(zoomed_out.span() > 100.0);
     assert!((zoomed_out.min() + zoomed_out.max() - 100.0).abs() < 1e-10);
 }
 
+#[test]
+fn scaling_uses_current_scale_height_after_resize() {
+    let initial = scale(PriceScaleMode::Normal, false);
+    let resized = PriceScale::new(
+        200.0,
+        range(0.0, 100.0),
+        PriceScaleOptions::new(PriceScaleMode::Normal),
+    )
+    .unwrap();
+    let mut interaction = PriceScaleInteraction::new();
+    interaction.start_scale(&initial, coordinate(50.0));
+
+    let moved = interaction
+        .scale_to(&resized, coordinate(40.0))
+        .unwrap()
+        .unwrap();
+    let coefficient = (50.0 + 199.0 * 0.2) / (160.0 + 199.0 * 0.2);
+    assert!((moved.span() - 100.0 * coefficient).abs() < 1e-10);
+}
+
+#[test]
+fn scaling_updates_stop_if_the_scale_changes_to_a_relative_mode() {
+    let normal = scale(PriceScaleMode::Normal, false);
+    let percentage = scale(PriceScaleMode::Percentage, false);
+    let mut interaction = PriceScaleInteraction::new();
+    interaction.start_scale(&normal, coordinate(50.0));
+
+    assert_eq!(
+        interaction.scale_to(&percentage, coordinate(40.0)).unwrap(),
+        None
+    );
+    assert!(interaction.is_active());
+    assert!(interaction.end_scale());
+}
 #[test]
 fn scale_updates_do_not_accumulate_rounding_from_previous_frames() {
     let scale = scale(PriceScaleMode::Normal, false);
     let mut interaction = PriceScaleInteraction::new();
     interaction.start_scale(&scale, coordinate(50.0));
 
-    let first = interaction.scale_to(coordinate(40.0)).unwrap().unwrap();
-    let repeated = interaction.scale_to(coordinate(40.0)).unwrap().unwrap();
+    let first = interaction
+        .scale_to(&scale, coordinate(40.0))
+        .unwrap()
+        .unwrap();
+    let repeated = interaction
+        .scale_to(&scale, coordinate(40.0))
+        .unwrap()
+        .unwrap();
     assert_eq!(first, repeated);
 }
 
 #[test]
 fn ending_scale_releases_the_snapshot() {
+    let scale = scale(PriceScaleMode::Normal, false);
     let mut interaction = PriceScaleInteraction::new();
-    interaction.start_scale(&scale(PriceScaleMode::Normal, false), coordinate(50.0));
+    interaction.start_scale(&scale, coordinate(50.0));
     assert!(interaction.end_scale());
     assert!(!interaction.is_active());
-    assert_eq!(interaction.scale_to(coordinate(60.0)).unwrap(), None);
+    assert_eq!(
+        interaction.scale_to(&scale, coordinate(60.0)).unwrap(),
+        None
+    );
     assert!(!interaction.end_scale());
 }
 
@@ -146,7 +255,10 @@ fn scaling_coefficient_has_the_upstream_minimum() {
     let mut interaction = PriceScaleInteraction::new();
     interaction.start_scale(&scale, coordinate(50.0));
 
-    let minimum = interaction.scale_to(coordinate(-1.0e100)).unwrap().unwrap();
+    let minimum = interaction
+        .scale_to(&scale, coordinate(-1.0e100))
+        .unwrap()
+        .unwrap();
     assert!((minimum.span() - 10.0).abs() < 1e-10);
 }
 
@@ -159,7 +271,10 @@ fn cancel_releases_any_active_gesture() {
     assert!(interaction.cancel());
     assert!(!interaction.is_active());
     assert!(!interaction.cancel());
-    assert_eq!(interaction.scale_to(coordinate(60.0)).unwrap(), None);
+    assert_eq!(
+        interaction.scale_to(&scale, coordinate(60.0)).unwrap(),
+        None
+    );
 }
 
 #[test]
@@ -168,8 +283,15 @@ fn overflowing_scroll_is_rejected_without_mutating_the_snapshot() {
     let mut interaction = PriceScaleInteraction::new();
     interaction.start_scroll(&scale, coordinate(50.0), false);
 
-    assert!(interaction.scroll_to(coordinate(f64::MAX)).is_err());
-    let valid = interaction.scroll_to(coordinate(60.0)).unwrap().unwrap();
+    assert!(
+        interaction
+            .scroll_to(&scale, coordinate(f64::MAX), false)
+            .is_err()
+    );
+    let valid = interaction
+        .scroll_to(&scale, coordinate(60.0), false)
+        .unwrap()
+        .unwrap();
     assert!(valid.min().is_finite());
     assert!(valid.max().is_finite());
 }
@@ -190,7 +312,7 @@ proptest! {
         let mut interaction = PriceScaleInteraction::new();
         prop_assert!(interaction.start_scroll(&scale, coordinate(50.0), false));
 
-        let moved = interaction.scroll_to(coordinate(50.0 + pixel_delta)).unwrap().unwrap();
+        let moved = interaction.scroll_to(&scale, coordinate(50.0 + pixel_delta), false).unwrap().unwrap();
         let direction = if inverted { -1.0 } else { 1.0 };
         let delta = pixel_delta * span / 69.0 * direction;
         let tolerance = (min.abs() + span + delta.abs()).max(1.0) * 1.0e-10;
@@ -216,7 +338,7 @@ proptest! {
         let mut interaction = PriceScaleInteraction::new();
         prop_assert!(interaction.start_scale(&scale, coordinate(start_y)));
 
-        let moved = interaction.scale_to(coordinate(current_y)).unwrap().unwrap();
+        let moved = interaction.scale_to(&scale, coordinate(current_y)).unwrap().unwrap();
         let original_center = min + span / 2.0;
         let moved_center = moved.min() + moved.span() / 2.0;
         let tolerance = (original_center.abs() + span).max(1.0) * 1.0e-10;
