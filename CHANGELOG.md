@@ -6,6 +6,7 @@ All notable changes to this project will be documented here.
 
 ### Added
 - Add renderer-independent price formatting with min-move rounding, inferred/explicit decimal precision, and configurable decimal/grouping separators.
+- Add percentage and compact volume formatters (K/M/B/T), plus ordered batch tick-mark formatting with shared precision.
 - Add Divan micro-benchmarks for price-scale tick generation and coordinate mapping, including allocation profiling.
 - Add MSRV-compatible property-based tests for signed relative and logarithmic price transforms.
 - Add reusable price tick-mark generation for normal, percentage, indexed-to-100, and logarithmic scales, with adaptive logarithmic intervals, direct logical coordinate mapping, and density constraints.
