@@ -43,7 +43,7 @@ The viewport's resize operation follows its separate lock-visible-range policy: 
 ## Range and interaction semantics
 
 - set_visible_range uses the explicit logical interval and does not apply the configured default pixel margin.
-- Pan and anchored zoom update the actual right offset but retain the configured mode.
+- Pan and zoom update the actual right offset but retain the configured mode. The option-aware zoom behavior is specified in [right-bar-stays-on-scroll](right-bar-stays-on-scroll.md).
 - A later set_bar_spacing in Pixels mode preserves the current pixel distance.
 - fit_content in Pixels mode reapplies the configured pixel margin.
 - Edge and data-derived scroll bounds take precedence over the requested offset.

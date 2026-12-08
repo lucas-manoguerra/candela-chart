@@ -2,6 +2,7 @@ use crate::data::LogicalIndex;
 
 mod right_offset;
 mod scroll_bounds;
+mod zoom;
 
 pub use right_offset::RightOffsetMode;
 pub use scroll_bounds::HorizontalScrollBounds;
@@ -23,6 +24,7 @@ pub struct HorizontalViewport {
     spacing_constraints: BarSpacingConstraints,
     edge_constraints: HorizontalEdgeConstraints,
     right_offset_mode: RightOffsetMode,
+    right_bar_stays_on_scroll: bool,
 }
 
 impl HorizontalViewport {
@@ -68,6 +70,7 @@ impl HorizontalViewport {
             spacing_constraints,
             edge_constraints: HorizontalEdgeConstraints::default(),
             right_offset_mode: RightOffsetMode::Bars(right_offset),
+            right_bar_stays_on_scroll: false,
         };
         viewport.correct_right_offset()?;
         viewport.visible_range()?;
@@ -178,6 +181,7 @@ impl HorizontalViewport {
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
+            right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -265,6 +269,7 @@ impl HorizontalViewport {
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
             right_offset_mode: RightOffsetMode::Bars(right_offset_bars),
+            right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
         };
         candidate.set_visible_range(requested_range)?;
         let visible = candidate.visible_range()?;
@@ -287,6 +292,7 @@ impl HorizontalViewport {
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
+            right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -333,6 +339,7 @@ impl HorizontalViewport {
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
+            right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;
@@ -377,6 +384,7 @@ impl HorizontalViewport {
             spacing_constraints: self.spacing_constraints,
             edge_constraints: self.edge_constraints,
             right_offset_mode: self.right_offset_mode,
+            right_bar_stays_on_scroll: self.right_bar_stays_on_scroll,
         };
         candidate.correct_right_offset()?;
         candidate.visible_range()?;

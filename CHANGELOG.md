@@ -5,6 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add the right-bar-stays-on-scroll option-aware zoom policy using the v5.3.0 scale convention.
 - Add pixel-based right-offset mode, including pixel-preserving spacing changes and pixel-aware fit-content.
 - Add configurable fixed-left and fixed-right edge constraints with edge-aware minimum spacing.
 - Add default data-derived horizontal scroll bounds that keep the minimum available number of bars visible.
