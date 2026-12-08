@@ -5,7 +5,7 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
-- Add renderer-independent manual price-scale scrolling and scaling with snapshot-based gestures, inversion handling, and mode restrictions.
+- Add renderer-independent manual price-scale scrolling and scaling with snapshot-based gestures, live geometry updates after resize, inversion handling, and mode restrictions.
 - Add renderer-independent price formatting with min-move rounding, inferred/explicit decimal precision, and configurable decimal/grouping separators.
 - Add percentage and compact volume formatters (K/M/B/T), plus ordered batch tick-mark formatting with shared precision.
 - Add deterministic en-US, es-AR, es-ES, de-DE, and hi-IN numeric locale profiles with configurable primary/secondary grouping.

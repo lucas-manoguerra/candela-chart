@@ -1,10 +1,10 @@
-﻿# Manual price-scale interactions
+# Manual price-scale interactions
 
 `candela_chart::scale::PriceScaleInteraction` models the stateful vertical gestures used to manually scroll and scale a price axis. It is renderer-independent and does not mutate `PriceScale`; each update returns a validated `PriceScaleRange` for the chart model to apply.
 
 ## Ownership and lifecycle
 
-The interaction controller owns at most one gesture snapshot at a time. A scroll or scale gesture captures the initial logical range and pointer coordinate. Every subsequent update is derived from that snapshot rather than from the previous frame, preventing frame-rate-dependent drift and accumulated floating-point error.
+The interaction controller owns at most one gesture snapshot at a time. A scroll or scale gesture captures the initial logical range and pointer coordinate. Every subsequent update is derived from that range snapshot rather than from the previous frame, preventing frame-rate-dependent drift and accumulated floating-point error. Current scale geometry (internal height, inversion, or total height) is read on each update so a resize or option change during a gesture follows the upstream behavior.
 
 The controller does not own autoscale state, chart invalidation, pointer capture, or rendering. The caller must:
 
@@ -29,11 +29,11 @@ where `H_i` is the scale's internal height after proportional and source pixel m
 \Delta p = (y-y_0)q
 \]
 
-For inverted scales, the pixel delta changes sign. The new range is the original range shifted by `Delta p`. The operation is rejected if the resulting range is non-finite or no longer strictly increasing.
+For inverted scales, the current scale's inversion setting reverses the pixel delta. The new range is the original range shifted by `Delta p`. The operation is rejected if the resulting range is non-finite or no longer strictly increasing.
 
 ## Vertical scaling
 
-Percentage and indexed-to-100 modes do not support manual axis scaling. For other modes, the controller captures the inverted pointer position `s = H - y0`. For a current pointer coordinate `y`, it computes:
+Percentage and indexed-to-100 modes do not support manual axis scaling. The current mode is checked on every update, so changing to either mode during an active gesture pauses scaling. For other modes, the controller captures the inverted pointer position `s = H - y0`. For a current pointer coordinate `y`, it computes:
 
 \[
 c = \max\left(0.1, \frac{s + 0.2(H-1)}{\max(0,H-y) + 0.2(H-1)}\right)

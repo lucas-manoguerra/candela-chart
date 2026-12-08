@@ -1,4 +1,4 @@
-﻿# ADR-0035: Renderer-independent manual price-scale interactions
+# ADR-0035: Renderer-independent manual price-scale interactions
 
 - Status: Accepted
 - Date: 2026-12-08
@@ -13,9 +13,9 @@ Lightweight Charts v5.3.0 provides the behavioral reference for price-axis dragg
 
 - Introduce `PriceScaleInteraction` as a small stateful controller separate from `PriceScale`.
 - Represent an active gesture with a private enum, ensuring scroll and scale snapshots are mutually exclusive.
-- Capture the initial range and pointer coordinate at gesture start. Compute every frame from that snapshot.
-- For scrolling, use the price scale's internal pixel height and reverse the delta for inverted scales. Require the caller to indicate whether autoscale is active.
-- For scaling, use total scale height, the upstream 20% anchor padding, and a minimum scale coefficient of 0.1. Reject percentage and indexed-to-100 modes.
+- Capture the initial range and pointer coordinate at gesture start. Compute every frame from that range snapshot, while reading current scale geometry so resize and option changes during a gesture remain consistent with upstream.
+- For scrolling, use the current price scale's internal pixel height and inversion state. Require the caller to indicate autoscale state at start and on every update.
+- For scaling, use current total scale height, the upstream 20% anchor padding, and a minimum scale coefficient of 0.1. Reject percentage and indexed-to-100 modes at start and on every update.
 - Return validated immutable `PriceScaleRange` values. The chart model remains responsible for applying the range, disabling autoscale on manual scale, invalidation, and pointer lifecycle.
 - Keep the controller independent of GPUI, input devices, rendering, and chart-model ownership.
 
