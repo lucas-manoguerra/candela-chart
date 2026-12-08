@@ -6,7 +6,7 @@
 
 ## Purpose
 
-Each series stores only its own observations, while all series in a chart share one sorted time domain. A series can therefore have no observation at many shared coordinates. `SeriesIndexMap` provides constant-time lookup in both directions without synthesizing values or whitespace observations.
+Each series stores only its own observations, while all series in a chart share one sorted time domain. A series can therefore have no observation at many shared coordinates. `SeriesIndexMap` provides constant-time exact lookups in both directions and logarithmic lower-bound/interval lookup without synthesizing values or whitespace observations.
 
 ## Mapping semantics
 
@@ -30,10 +30,12 @@ For `n` series observations and `m` shared coordinates:
 
 - Construction: O(n + m), using a linear merge walk over the two already-sorted inputs.
 - Observation index to logical index: O(1).
-- Logical index to observation index: O(1).
+- Exact logical index to observation index: O(1).
+- First observation at or after a logical index: O(log n).
+- Inclusive logical interval to half-open observation range: O(log n).
 - Storage: O(n + m), using two contiguous vectors.
 
-The reverse vector uses `Option<usize>` so missing observations are explicit. This baseline favors predictable lookup and simple ownership. Alternative compressed or sparse structures require representative benchmarks before adoption.
+The reverse vector uses `Option<usize>` so missing observations are explicit. The ordered forward mapping also supports lower-bound and upper-bound searches for visible-range resolution without allocating an intermediate index list. Whitespace observations remain mapped as coordinates, even though visible price aggregation skips their values. This baseline favors predictable lookup and simple ownership. Alternative compressed or sparse structures require representative benchmarks before adoption.
 
 ## API example
 

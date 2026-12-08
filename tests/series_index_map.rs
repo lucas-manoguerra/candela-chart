@@ -47,6 +47,26 @@ fn maps_sparse_series_in_both_directions() {
     assert_eq!(map.observation_index_at(LogicalIndex::new(2)), Some(1));
     assert_eq!(map.observation_index_at(LogicalIndex::new(-1)), None);
     assert_eq!(map.observation_index_at(LogicalIndex::new(3)), None);
+    assert_eq!(
+        map.first_observation_at_or_after(LogicalIndex::new(1)),
+        Some(1)
+    );
+    assert_eq!(
+        map.first_observation_at_or_after(LogicalIndex::new(3)),
+        None
+    );
+    assert_eq!(
+        map.observation_range(LogicalIndex::new(1), LogicalIndex::new(2)),
+        Some(1..2)
+    );
+    assert_eq!(
+        map.observation_range(LogicalIndex::new(1), LogicalIndex::new(1)),
+        Some(1..1)
+    );
+    assert_eq!(
+        map.observation_range(LogicalIndex::new(2), LogicalIndex::new(1)),
+        None
+    );
 }
 
 #[test]

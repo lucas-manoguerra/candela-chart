@@ -5,6 +5,9 @@ All notable changes to this project will be documented here.
 ## Unreleased
 
 ### Added
+- Add per-series visible price-range resolution with strict logical bounds, sparse-series mapping, whitespace skipping, and mode-specific first/reference values.
+- Add binary-search visible observation-range lookup to SeriesIndexMap.
+- Add explicit PriceValue reference semantics; OHLC uses close while autoscale bounds remain low/high.
 - Add mode-aware shared price autoscaling with per-series bases, degenerate-range expansion, and source pixel margins.
 
 - Separate shared logical price-scale geometry from per-series price transforms and reference values.

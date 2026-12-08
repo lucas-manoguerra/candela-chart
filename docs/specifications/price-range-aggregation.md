@@ -10,7 +10,9 @@ PriceValue is an opt-in extension of ChartValue. Implementations expose the mini
 
 - FiniteValue contributes the same value as both minimum and maximum.
 - Ohlc contributes low as the minimum and high as the maximum. Open and close are already constrained to lie inside that interval.
-- Custom chart values can implement PriceValue when they should contribute to price autoscaling. ChartValue itself remains unchanged, so existing custom values are not forced to implement price semantics.
+- Custom chart values can implement PriceValue when they should contribute to price autoscaling. They provide both raw bounds and the reference value used by relative price modes. ChartValue itself remains unchanged, so existing custom values are not forced to implement price semantics.
+
+FiniteValue uses its scalar as the reference. Ohlc uses close as the reference while retaining low/high as its autoscale bounds.
 
 Implementations must return finite, ordered bounds. The accumulator validates ChartValue and validates the returned bounds before accepting them.
 
@@ -34,7 +36,7 @@ Including one value or merging one bounds object is O(1). Including a visible sl
 
 ## Integration boundary
 
-The accumulator returns raw per-series bounds. A later shared-scale autoscaler must transform each series range using that series' own reference value for Percentage and IndexedTo100 modes, then merge the transformed ranges. It must also combine source-provided margins and define the single-point expansion policy. Those behaviors are deliberately not hidden inside this raw-data accumulator.
+The accumulator returns raw per-series bounds. VisibleSeriesPriceRange combines it with SeriesIndexMap and VisibleLogicalRange to resolve the strict visible observation slice and the first non-whitespace reference at or after the visible left endpoint. It returns a PriceScaleSourceRange only when both a reference value and visible price bounds exist. The shared-scale autoscaler then transforms each series range using that series' own reference value for Percentage and IndexedTo100 modes, merges the transformed ranges, combines source-provided margins, and applies the single-point expansion policy. Those behaviors remain outside the raw-data accumulator.
 
 ## References
 

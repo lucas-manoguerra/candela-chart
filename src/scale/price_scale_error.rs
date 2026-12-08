@@ -38,6 +38,10 @@ pub enum PriceScaleError {
     TransformModeMismatch,
     #[error("visible observation range is invalid or outside the series bounds")]
     InvalidObservationRange,
+    #[error("series index map does not match the series observation count")]
+    SeriesIndexMapMismatch,
+    #[error("visible logical range exceeds the precise index range")]
+    VisibleLogicalRangeOutOfBounds,
     #[error(transparent)]
     ChartValue(#[from] DataError),
     #[error("price conversion produced a non-finite result")]

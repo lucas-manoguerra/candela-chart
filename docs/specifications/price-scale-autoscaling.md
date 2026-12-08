@@ -4,7 +4,7 @@
 
 PriceScaleAutoRange calculates one shared logical range from visible raw-price bounds contributed by multiple series. It applies each source's PriceTransform, merges transformed ranges, aggregates source pixel margins, applies edge-mark padding, and expands a degenerate range.
 
-The caller is responsible for resolving visible observations, excluding invisible sources, selecting the formatter minMove, and supplying each source's first/reference value and optional custom autoscale range.
+The chart-model caller remains responsible for excluding invisible sources, selecting the formatter minMove, and retaining previous/default range state. VisibleSeriesPriceRange resolves one SeriesBuffer and SeriesIndexMap into a PriceScaleSourceRange. Custom autoscale providers may still supply their own raw bounds and margins.
 
 ## Source contract
 
@@ -13,7 +13,11 @@ PriceScaleSourceRange contains:
 - The source's optional base value for Percentage or IndexedTo100 mode.
 - Source-provided above/below pixel margins.
 
-Sources must already be filtered to the visible interval. Whitespace points do not contribute bounds; PriceRangeAccumulator handles that while scanning observations. Custom autoscale providers can supply their own PriceRangeBounds.
+Sources must already be filtered to visible series. VisibleSeriesPriceRange converts the fractional VisibleLogicalRange to an inclusive strict logical interval by flooring its left endpoint and ceiling its right endpoint, then resolves the corresponding half-open series-local observation slice through SeriesIndexMap. Whitespace points do not contribute bounds.
+
+PriceValue exposes both inclusive raw bounds and a relative-price reference value. FiniteValue uses its scalar value for both. Ohlc contributes low/high bounds and uses close as its reference, matching the pinned upstream first-value convention.
+
+The reference value is the first non-whitespace observation at or after the strict visible left endpoint. It is not necessarily the first historical observation. The search may find a point to the right of the visible interval, but the source contributes only when its visible interval also contains price bounds. Custom autoscale providers can supply their own PriceRangeBounds and margins.
 
 ## Mode-aware aggregation
 
@@ -47,11 +51,13 @@ No source contributions returns None. The caller can retain a previous range or 
 
 ## Complexity
 
-The calculation is O(s) for s visible source contributions. It performs no heap allocation and does not clone series data. Each source contributes a constant-size range and margin value.
+VisibleSeriesPriceRange performs O(log n + k + r) work: two binary-search boundaries, a forward scan of r observations to locate the first non-whitespace reference, and a bounds scan of the k observations in the strict visible slice. The reference scan can extend beyond the visible right endpoint and is O(n) in the worst case when the remaining series contains only whitespace. The helper performs no heap allocation and does not clone series data. PriceScaleAutoRange remains O(s) for s visible source contributions.
 
 ## References
 
 - Lightweight Charts v5.3.0, pinned source commit 0bad38a070220e6315aa779bb80483fe97cf6d1b:
   - src/model/price-scale.ts: source range merging, per-source transforms, source margins, edge marks, degenerate expansion, and log-formula recalculation.
+  - src/model/series.ts: firstBar selects the nearest-right data row from the strict visible left endpoint; firstValue reads PlotRowValueIndex.Close.
+  - src/model/data-layer.ts: whitespace rows are filtered from each series' plotted data rows before SeriesPlotList construction.
   - src/model/price-scale-conversions.ts: mode transforms and logarithmic formula.
   - src/model/price-range-impl.ts: inclusive range merge and degeneracy semantics.

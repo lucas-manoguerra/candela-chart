@@ -19,6 +19,7 @@ mod time_scale;
 mod viewport;
 mod viewport_error;
 mod visible_range;
+mod visible_series_price_range;
 
 pub use bar_spacing::BarSpacingConstraints;
 pub use edge_constraints::HorizontalEdgeConstraints;
@@ -43,3 +44,4 @@ pub use viewport::{
 };
 pub use viewport_error::ViewportError;
 pub use visible_range::VisibleLogicalRange;
+pub use visible_series_price_range::VisibleSeriesPriceRange;

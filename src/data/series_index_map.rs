@@ -1,3 +1,5 @@
+use core::ops::Range;
+
 use crate::{
     data::{DataError, SeriesBuffer},
     values::ChartValue,
@@ -92,6 +94,28 @@ impl SeriesIndexMap {
             .flatten()
     }
 
+    /// Returns the first series observation at or after a shared logical index.
+    ///
+    /// Whitespace observations are included because they occupy real time
+    /// coordinates. Callers looking for a plotted value must skip them.
+    pub fn first_observation_at_or_after(&self, logical_index: LogicalIndex) -> Option<usize> {
+        let index = self.lower_bound(logical_index);
+        (index < self.observation_to_logical.len()).then_some(index)
+    }
+
+    /// Resolves an inclusive logical interval to a half-open observation range.
+    ///
+    /// The returned range includes every observation whose shared logical
+    /// index is between from and to, inclusive. Reversed intervals return
+    /// None; an interval with no observations returns an empty range.
+    pub fn observation_range(&self, from: LogicalIndex, to: LogicalIndex) -> Option<Range<usize>> {
+        if from > to {
+            return None;
+        }
+
+        Some(self.lower_bound(from)..self.upper_bound(to))
+    }
+
     /// Number of observations represented by this mapping.
     pub fn observation_count(&self) -> usize {
         self.observation_to_logical.len()
@@ -110,5 +134,15 @@ impl SeriesIndexMap {
     /// Iterates over series-local positions and their shared logical indices.
     pub fn iter(&self) -> impl ExactSizeIterator<Item = (usize, LogicalIndex)> + '_ {
         self.observation_to_logical.iter().copied().enumerate()
+    }
+
+    fn lower_bound(&self, logical_index: LogicalIndex) -> usize {
+        self.observation_to_logical
+            .partition_point(|existing| *existing < logical_index)
+    }
+
+    fn upper_bound(&self, logical_index: LogicalIndex) -> usize {
+        self.observation_to_logical
+            .partition_point(|existing| *existing <= logical_index)
     }
 }
