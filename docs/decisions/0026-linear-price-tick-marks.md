@@ -28,6 +28,8 @@ Add a reusable `PriceTickMarkBuilder` for normal, percentage, and indexed-to-100
 - The 10,000-mark bound prevents pathological caller inputs from causing unbounded allocation.
 - Logarithmic spacing, edge marks, formatting, and label collision remain explicitly unsupported rather than approximated incorrectly.
 
+The logarithmic rejection recorded above was superseded by [ADR-0028](0028-logarithmic-price-tick-marks.md), which adds adaptive logarithmic tick generation. The original decision remains unchanged as a historical record of the initial linear implementation.
+
 ## References
 
 - Lightweight Charts v5.3.0 pinned commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.

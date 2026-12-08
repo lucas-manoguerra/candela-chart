@@ -233,7 +233,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 
 ### Price tick marks
 
-`PriceTickMarkBuilder` generates ordered price-axis values and plot-local coordinates for normal, percentage, and indexed-to-100 scales. It honors scale margins and inversion, derives interval spacing from the actual drawable coordinate span, and reuses its output buffers. Logarithmic mode is explicitly rejected until nonlinear dynamic tick spacing is implemented. See [the price tick marks specification](docs/specifications/price-tick-marks.md).
+`PriceTickMarkBuilder` generates ordered price-axis values and plot-local coordinates for normal, percentage, indexed-to-100, and logarithmic scales. It honors scale margins and inversion, adapts logarithmic intervals to the remaining range and pixel density, and reuses its output buffers. See [the price tick marks specification](docs/specifications/price-tick-marks.md).
 
 ## Documentation
 
@@ -241,6 +241,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Development setup](docs/development/setup.md)
 - [Dependency policy](docs/development/dependencies.md)
 - [ADR-0027: Property-based numerical testing](docs/decisions/0027-property-based-scale-testing.md)
+- [ADR-0028: Dynamic logarithmic price tick marks](docs/decisions/0028-logarithmic-price-tick-marks.md)
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
 - [Price tick marks](docs/specifications/price-tick-marks.md)

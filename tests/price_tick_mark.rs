@@ -1,6 +1,6 @@
 use candela_chart::scale::{
-    LogarithmicFormula, PriceScale, PriceScaleMargins, PriceScaleMode, PriceScaleOptions,
-    PriceScaleRange, PriceTickMarkBuilder, PriceTickMarkError, PriceTransform,
+    PriceScale, PriceScaleMargins, PriceScaleMode, PriceScaleOptions, PriceScaleRange,
+    PriceTickMarkBuilder, PriceTickMarkError, PriceTransform,
 };
 
 fn scale(mode: PriceScaleMode, min: f64, max: f64, height: f64, inverted: bool) -> PriceScale {
@@ -134,7 +134,7 @@ fn includes_decimal_ticks_that_fall_on_floating_point_range_boundaries() {
 }
 
 #[test]
-fn rejects_invalid_spacing_and_logarithmic_mode() {
+fn rejects_invalid_spacing() {
     let normal = scale(PriceScaleMode::Normal, 0.0, 100.0, 101.0, false);
     let transform = PriceTransform::normal();
     let mut builder = PriceTickMarkBuilder::new();
@@ -142,26 +142,7 @@ fn rejects_invalid_spacing_and_logarithmic_mode() {
         builder.rebuild(&normal, &transform, 1.0, 0.0),
         Err(PriceTickMarkError::InvalidMinimumPixelSpacing)
     );
-
-    let formula = LogarithmicFormula::for_range(
-        candela_chart::scale::PriceRangeBounds::new(1.0, 100.0).unwrap(),
-    );
-    let log_transform = PriceTransform::logarithmic(formula);
-    let log_range = log_transform
-        .transform_bounds(candela_chart::scale::PriceRangeBounds::new(1.0, 100.0).unwrap())
-        .unwrap();
-    let log_scale = PriceScale::new(
-        101.0,
-        PriceScaleRange::from_bounds(log_range).unwrap(),
-        PriceScaleOptions::new(PriceScaleMode::Logarithmic).with_logarithmic_formula(formula),
-    )
-    .unwrap();
-    assert_eq!(
-        builder.rebuild(&log_scale, &log_transform, 1.0, 20.0),
-        Err(PriceTickMarkError::UnsupportedLogarithmicMode)
-    );
 }
-
 #[test]
 fn interval_density_uses_the_drawable_height_after_scale_margins() {
     let margins = PriceScaleMargins::new(0.2, 0.1).unwrap();
