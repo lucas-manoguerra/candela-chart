@@ -56,6 +56,14 @@ pub struct PriceScaleAutoRangeCoordinator {
 }
 
 impl PriceScaleAutoRangeCoordinator {
+    /// Creates an empty coordinator.
+    pub const fn new() -> Self {
+        Self {
+            current: None,
+            source_ranges: Vec::new(),
+        }
+    }
+
     /// Recalculates one shared range from all visible sources in the time scale.
     ///
     /// Sources are queried only when visible. If the time domain is empty, or
