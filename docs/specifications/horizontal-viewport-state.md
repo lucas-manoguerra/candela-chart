@@ -54,15 +54,15 @@ This screen-space operation is distinct from VisibleLogicalRange.zoom_about, whi
 
 ## Resize
 
-resize(new_width, lock_visible_range) keeps the requested bar spacing and right offset when the lock is false, subject to the new width-derived maximum spacing. The visible logical span changes with plot width. The right offset is corrected to the data-derived scroll bounds after resize.
+resize(new_width, lock_visible_range) keeps the requested bar spacing and right offset when the lock is false, subject to the new width-derived maximum spacing. The visible logical span changes with plot width. The right offset is corrected to the active data-derived and fixed-edge scroll bounds after resize. In pixel mode, resize does not reapply the configured pixel margin.
 
-When the lock is true, bar spacing scales by new_width / old_width, preserving the visible logical range when the result remains within configured spacing limits. If a limit clamps the requested spacing, the actual range changes accordingly. The additional upstream fixLeftEdge correction is intentionally deferred until edge constraints are introduced.
+When the lock is true, bar spacing scales by new_width / old_width, preserving the visible logical range when the result remains within configured spacing limits. If a limit clamps the requested spacing, the actual range changes accordingly. Active fixed-edge constraints also correct the resulting offset.
 
 See the [spacing constraints and fit-content specification](horizontal-viewport-constraints.md) for default and custom limits.
 
 ## Explicitly deferred
 
-This state model does not yet implement fit-content, minimum/maximum bar-spacing options, fixed-left/right-edge correction, pixel-based right offsets, minimum-visible-bar correction, animation, kinetic scrolling, or data-append compensation. These policies depend on chart data lifecycle and user options and will be introduced separately.
+The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, and bar/pixel right-offset modes. Empty-data viewport handling, data-append compensation, animation, and kinetic scrolling remain separate work.
 
 ## References
 

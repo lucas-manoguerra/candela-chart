@@ -46,7 +46,7 @@ Anchored zoom preserves the cursor's logical coordinate unless a fixed-edge or d
 
 ## Explicitly deferred
 
-Pixel-based right offsets, empty-data viewport handling, data-append compensation, animations, and kinetic scrolling remain separate work.
+Empty-data viewport handling, data-append compensation, animations, and kinetic scrolling remain separate work. Pixel-based margins are described in [their specification](horizontal-viewport-right-offset.md).
 
 ## References
 
