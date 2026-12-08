@@ -287,3 +287,20 @@ Pinned sources:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [time-scale-visible-range.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale-visible-range.ts)
 - [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)
+### Price-scale coordinate mapping (v5.3.0 source audit)
+
+The public price-scale API converts raw prices to vertical coordinates and back. priceToCoordinate applies percentage or indexed-to-100 conversion before the common logical-to-coordinate transform; logarithmic conversion is applied inside the logical transform. The inverse path performs the reverse operations.
+
+The four modes are Normal (identity), Logarithmic (signed base-10 mapping), Percentage (relative to the first visible value, with that value at zero), and IndexedTo100 (relative to the first visible value, with that value at 100 for positive bases). Percentage and indexed modes are data-relative; scrolling can change the reference value.
+
+The logarithmic helper uses abs(price), maps magnitudes below 1e-15 to zero, and adds a range-dependent coordinate offset before taking log10. The default logical and coordinate offsets are 4 and 0.0001. When the absolute range span is between 1e-15 and 1, the logical offset is increased by ceil(abs(log10(span))) and the coordinate offset becomes its reciprocal power of ten.
+
+Vertical coordinates use the internal height after proportional top and bottom margins. The bottom margin is the origin for the increasing logical price direction; inversion swaps the top and bottom proportional margins. Normal orientation flips the result against height - 1, while inverted orientation does not. The transform extrapolates rather than clamping values outside the range.
+
+Compatibility note: in the pinned source, toIndexedTo100 negates the forward result for a negative base, while fromIndexedTo100 subtracts 100 and negates that intermediate value. Those branches are not algebraic inverses for negative bases. Candela keeps a signed, invertible mapping for this edge case and records the deliberate deviation in ADR-0019.
+
+Pinned source:
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale-conversions.ts
+- https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts
+- https://tradingview.github.io/lightweight-charts/docs/5.3/price-scale
+- https://tradingview.github.io/lightweight-charts/examples/price-scales/price-scale-modes

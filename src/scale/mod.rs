@@ -1,6 +1,13 @@
 mod bar_spacing;
 mod edge_constraints;
 mod horizontal;
+mod price_coordinate;
+mod price_range;
+mod price_scale;
+mod price_scale_error;
+mod price_scale_margins;
+mod price_scale_mode;
+mod price_scale_options;
 mod time_scale;
 mod viewport;
 mod viewport_error;
@@ -9,6 +16,13 @@ mod visible_range;
 pub use bar_spacing::BarSpacingConstraints;
 pub use edge_constraints::HorizontalEdgeConstraints;
 pub use horizontal::{HorizontalScaleTransform, LogicalCoordinate, ScaleError, ScreenCoordinate};
+pub use price_coordinate::PriceCoordinate;
+pub use price_range::PriceRange;
+pub use price_scale::PriceScale;
+pub use price_scale_error::PriceScaleError;
+pub use price_scale_margins::PriceScaleMargins;
+pub use price_scale_mode::PriceScaleMode;
+pub use price_scale_options::PriceScaleOptions;
 pub use time_scale::{TimePointRange, TimeScale, TimeScaleError};
 pub use viewport::{
     HorizontalDataDomainChange, HorizontalScrollBounds, HorizontalViewport, RightOffsetMode,
