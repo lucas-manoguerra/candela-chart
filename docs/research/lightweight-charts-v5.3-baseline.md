@@ -272,3 +272,18 @@ Pinned sources:
 - [chart-model.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/chart-model.ts)
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [time-scale-options-defaults.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/options/time-scale-options-defaults.ts)
+
+### Time-scale coordinate mapping (v5.3.0 source audit)
+
+The public TimeScale API maps logical values to coordinates directly, maps coordinates to a bar index using coordinateToIndex, and maps times to coordinates only after an exact timeToIndex lookup. coordinateToTime uses coordinateToIndex and returns the original time point at that slot.
+
+The internal timeToIndex uses lowerBound. With findNearest=false it returns only exact matches; with findNearest=true an in-between time maps to the next newer point, a time before the first point maps to the first point, and a time after the last point maps to the last point.
+
+coordinateToIndex first converts the center-based logical coordinate to the bar-slot coordinate by subtracting 0.5, then rounds that value to six decimal places and applies ceil. The rounding avoids floating-point calculation noise. The public coordinateToLogical method uses this integer bar-slot mapping, not the raw fractional inverse.
+
+The visible logical range is continuous. The strict range floors its left endpoint and ceils its right endpoint. The visible time range then maps those integer endpoints to actual time points, clamping them to the first and last available points.
+
+Pinned sources:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [time-scale-visible-range.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale-visible-range.ts)
+- [time-scale-api.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/api/time-scale-api.ts)
