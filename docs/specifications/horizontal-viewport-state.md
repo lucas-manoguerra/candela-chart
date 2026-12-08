@@ -62,7 +62,7 @@ See the [spacing constraints and fit-content specification](horizontal-viewport-
 
 ## Explicitly deferred
 
-The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, and bar/pixel right-offset modes. Empty-data viewport handling, data-append compensation, animation, and kinetic scrolling remain separate work.
+The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, bar/pixel right-offset modes, and the right-bar-stays-on-scroll zoom policy. Empty-data viewport handling, data-append compensation, animation, and kinetic scrolling remain separate work.
 
 ## References
 

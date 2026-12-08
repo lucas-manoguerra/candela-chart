@@ -247,3 +247,13 @@ Candela models this with RightOffsetMode::Pixels and RightOffsetMode::Bars. fit_
 Pinned source:
 - [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
 - [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)
+
+### rightBarStaysOnScroll zoom policy (v5.3.0 source audit)
+
+The pinned TimeScale.zoom implementation samples the floating logical index beneath zoomPoint, then changes bar spacing. If rightBarStaysOnScroll is false, it adjusts rightOffset so the sampled logical index returns to the same coordinate. If true, it skips that correction. setBarSpacing separately preserves the current pixel distance when rightOffsetPixels is configured; otherwise the bar-based right offset remains unchanged. The scale argument changes spacing by scale * (barSpacing / 10).
+
+Candela exposes this through a false-by-default option-aware zoom operation. The explicit zoom_about primitive remains cursor-anchored regardless of the option.
+
+Pinned source:
+- [time-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/time-scale.ts)
+- [HorzScaleOptions v5.3.0](https://tradingview.github.io/lightweight-charts/docs/5.3/api/interfaces/HorzScaleOptions)

@@ -24,6 +24,8 @@ pub enum ViewportError {
     NonFiniteRightOffsetPixels,
     #[error("pan delta must be finite")]
     NonFinitePanDelta,
+    #[error("zoom scale must be finite")]
+    NonFiniteZoomScale,
     #[error("zoom range factor must be finite")]
     NonFiniteZoomFactor,
     #[error("zoom range factor must be greater than zero")]
