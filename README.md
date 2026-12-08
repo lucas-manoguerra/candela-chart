@@ -231,6 +231,10 @@ assert_eq!(tick_span, 0.5);
 
 The selector validates both constraints and rejects non-finite or non-positive values. Tick coordinate generation and mode-aware formatting are separate responsibilities and are not part of this primitive.
 
+### Price tick marks
+
+`PriceTickMarkBuilder` generates ordered price-axis values and plot-local coordinates for normal, percentage, and indexed-to-100 scales. It honors scale margins and inversion, derives interval spacing from the actual drawable coordinate span, and reuses its output buffers. Logarithmic mode is explicitly rejected until nonlinear dynamic tick spacing is implemented. See [the price tick marks specification](docs/specifications/price-tick-marks.md).
+
 ## Documentation
 
 - [Architecture overview](docs/architecture/overview.md)
@@ -238,6 +242,7 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Dependency policy](docs/development/dependencies.md)
 - [Initial roadmap](docs/roadmap.md)
 - [Lightweight Charts v5.3.0 research baseline](docs/research/lightweight-charts-v5.3-baseline.md)
+- [Price tick marks](docs/specifications/price-tick-marks.md)
 - [Series data contract](docs/specifications/series-data-contract.md)
 - [Shared time domain contract](docs/specifications/shared-time-domain.md)
 - [Per-series index mapping contract](docs/specifications/series-index-map.md)
