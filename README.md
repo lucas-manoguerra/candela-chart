@@ -264,6 +264,8 @@ The selector validates both constraints and rejects non-finite or non-positive v
 - [Horizontal viewport data-domain updates](docs/specifications/horizontal-viewport-data-updates.md)
 - [Time-scale coordinate mapping](docs/specifications/time-scale-coordinate-mapping.md)
 - [Price-scale coordinate mapping](docs/specifications/price-scale-coordinate-mapping.md)
+- [Price formatting](docs/specifications/price-formatting.md)
+- [ADR-0030: Renderer-independent price formatting](docs/decisions/0030-price-formatting.md)
 - [Price-range aggregation](docs/specifications/price-range-aggregation.md)
 - [Price-scale autoscaling](docs/specifications/price-scale-autoscaling.md)
 - [Visible per-series price-range resolution](docs/decisions/0023-visible-series-price-range.md)
