@@ -1,9 +1,9 @@
 use super::{
     PriceCoordinate, PriceScale, PriceScaleError, PriceScaleMode, PriceTickMarkError,
-    PriceTickSpanCalculator, PriceTransform,
+    PriceTickMarkOptions, PriceTickSpanCalculator, PriceTransform,
 };
 
-const MAX_PRICE_TICK_MARKS: usize = 10_000;
+pub(super) const MAX_PRICE_TICK_MARKS: usize = 10_000;
 const MAX_PRICE_TICK_CANDIDATES: usize = 100_000;
 const MAX_PRECISE_TICK_INDEX: f64 = 9_007_199_254_740_992.0;
 const TICK_INDEX_EPSILON: f64 = 2.0 * f64::EPSILON;
@@ -16,6 +16,12 @@ pub struct PriceTickMark {
 }
 
 impl PriceTickMark {
+    pub(super) const fn new(logical: f64, coordinate: PriceCoordinate) -> Self {
+        Self {
+            logical,
+            coordinate,
+        }
+    }
     /// Returns the tick value in the price scale's transformed logical space.
     pub const fn logical(self) -> f64 {
         self.logical
@@ -61,6 +67,28 @@ impl PriceTickMarkBuilder {
         min_move: f64,
         minimum_pixel_spacing: f64,
     ) -> Result<&[PriceTickMark], PriceTickMarkError> {
+        self.rebuild_with_options(
+            scale,
+            transform,
+            min_move,
+            minimum_pixel_spacing,
+            PriceTickMarkOptions::default(),
+        )
+    }
+
+    /// Rebuilds marks with optional top and bottom boundary marks.
+    ///
+    /// Edge marks are only added when the scale's visible range is within one
+    /// selected tick interval of both plot boundaries. The caller enables them
+    /// explicitly and must reserve matching pixel margins on the price scale.
+    pub fn rebuild_with_options(
+        &mut self,
+        scale: &PriceScale,
+        transform: &PriceTransform,
+        min_move: f64,
+        minimum_pixel_spacing: f64,
+        options: PriceTickMarkOptions,
+    ) -> Result<&[PriceTickMark], PriceTickMarkError> {
         self.scratch.clear();
 
         if !minimum_pixel_spacing.is_finite() || minimum_pixel_spacing <= 0.0 {
@@ -86,6 +114,18 @@ impl PriceTickMarkBuilder {
                 coordinate_span,
             )?,
             _ => self.rebuild_linear(scale, range, min_move, minimum_logical_spacing)?,
+        };
+
+        if let Some(padding) = options.edge_mark_padding() {
+            super::price_edge_tick_marks::apply_edge_marks(
+                &mut self.scratch,
+                scale,
+                padding,
+                min_move,
+                minimum_pixel_spacing,
+                minimum_logical_spacing,
+                coordinate_span,
+            )?;
         }
 
         std::mem::swap(&mut self.marks, &mut self.scratch);
