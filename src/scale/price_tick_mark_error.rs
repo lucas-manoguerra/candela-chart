@@ -5,6 +5,10 @@ use super::{PriceScaleError, PriceTickSpanError};
 /// Errors returned while generating price-axis tick marks.
 #[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 pub enum PriceTickMarkError {
+    #[error("edge-mark padding must be finite and greater than zero")]
+    InvalidEdgeMarkPadding,
+    #[error("edge-mark padding must leave room for both boundary labels")]
+    EdgeMarkPaddingExceedsScaleHeight,
     #[error("minimum tick spacing in pixels must be finite and greater than zero")]
     InvalidMinimumPixelSpacing,
     #[error("price-scale endpoint coordinates do not define a finite positive span")]

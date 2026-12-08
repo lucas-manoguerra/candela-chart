@@ -106,7 +106,13 @@ impl PriceScale {
         transform: &PriceTransform,
     ) -> Result<f64, PriceScaleError> {
         self.validate_transform(transform)?;
+        transform.from_logical(self.coordinate_to_logical(coordinate)?)
+    }
 
+    pub(crate) fn coordinate_to_logical(
+        &self,
+        coordinate: PriceCoordinate,
+    ) -> Result<f64, PriceScaleError> {
         let inverted_coordinate = if self.inverted {
             coordinate.get()
         } else {
@@ -116,8 +122,10 @@ impl PriceScale {
             + self.range.span()
                 * ((inverted_coordinate - self.bottom_margin_px())
                     / (self.internal_height() - 1.0));
-
-        transform.from_logical(logical)
+        if !logical.is_finite() {
+            return Err(PriceScaleError::NonFiniteResult);
+        }
+        Ok(logical)
     }
 
     /// Returns the transformed logical range shared by all series.
