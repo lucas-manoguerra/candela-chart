@@ -189,6 +189,15 @@ impl PriceLine {
             && (local_y - line_coordinate.get()).abs() <= self.hit_test_tolerance
     }
 
+    /// Updates the raw source price without changing the line's other options.
+    pub fn set_price(&mut self, price: f64) -> Result<(), PriceLineError> {
+        if !price.is_finite() {
+            return Err(PriceLineError::NonFinitePrice);
+        }
+        self.price = price;
+        Ok(())
+    }
+
     pub const fn price(&self) -> f64 {
         self.price
     }
@@ -481,6 +490,30 @@ mod tests {
             PriceCoordinate::new(line_y).unwrap(),
             Point::new(plot.x() + 20.0, plot.y() + line_y).unwrap(),
         ));
+    }
+
+    #[test]
+    fn set_price_preserves_options_and_rejects_non_finite_values_transactionally() {
+        let mut line = PriceLine::new(42.5)
+            .unwrap()
+            .with_id("entry")
+            .with_title("Entry")
+            .with_line_visible(false)
+            .with_hit_test_tolerance(3.0)
+            .unwrap();
+
+        line.set_price(45.0).unwrap();
+        assert_eq!(line.price(), 45.0);
+        assert_eq!(line.id(), Some("entry"));
+        assert_eq!(line.title(), "Entry");
+        assert!(!line.line_visible());
+        assert_eq!(line.hit_test_tolerance(), 3.0);
+
+        assert_eq!(
+            line.set_price(f64::NAN),
+            Err(PriceLineError::NonFinitePrice)
+        );
+        assert_eq!(line.price(), 45.0);
     }
 
     #[test]
