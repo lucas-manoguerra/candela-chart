@@ -107,7 +107,7 @@ impl HistogramSceneBuilder {
 
             let value_y = plot.y()
                 + value_scale
-                    .price_to_coordinate(value.get(), value_transform)?
+                    .price_to_coordinate(value.scalar_value(), value_transform)?
                     .get();
             let top = value_y.min(baseline_y).max(plot.y());
             let bar_bottom = value_y.max(baseline_y).min(bottom);
