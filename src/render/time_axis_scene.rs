@@ -242,10 +242,11 @@ pub enum TimeAxisSceneError {
 mod tests {
     use super::*;
     use crate::{
+        data::LogicalIndex,
         layout::{LayoutOptions, PaneId, PaneSpec},
         scale::{
-            LogicalIndex, ScreenCoordinate, TimeAxisLabelLayout, TimeTickCandidate,
-            TimeTickMarkBuilder, TimeTickWeight,
+            ScreenCoordinate, TimeAxisLabelLayout, TimeTickCandidate, TimeTickMarkBuilder,
+            TimeTickWeight,
         },
         time::{CalendarDate, TimePoint},
     };
