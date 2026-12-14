@@ -1,4 +1,5 @@
 //! Renderer-neutral scene and chart drawing helpers.
+mod area_scene;
 mod bar_scene;
 mod candlestick_scene;
 mod grid;
@@ -10,6 +11,7 @@ mod price_line_title_scene;
 mod scene;
 mod time_axis_scene;
 
+pub use area_scene::{AreaSceneBuilder, AreaSceneError, AreaStyle};
 pub use bar_scene::{BarSceneBuilder, BarSceneError, BarStyle};
 pub use candlestick_scene::{
     CandlePaint, CandlestickSceneBuilder, CandlestickSceneError, CandlestickStyle,
