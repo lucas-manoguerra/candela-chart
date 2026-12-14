@@ -184,7 +184,7 @@ impl DrawingInteractionController {
             });
         }
         gesture.current_anchor = anchor;
-        Ok(DrawingInteractionUpdate::PreviewChanged)
+        Ok(DrawingInteractionUpdate::PointerMoved)
     }
 
     /// Ends the current click. The first release arms the second anchor; the
@@ -302,7 +302,7 @@ mod tests {
 
         assert_eq!(
             controller.pointer_down(7, first).unwrap(),
-            DrawingInteractionUpdate::PreviewChanged
+            DrawingInteractionUpdate::PointerCaptured
         );
         assert_eq!(controller.captured_pointer(), Some(7));
         assert_eq!(
