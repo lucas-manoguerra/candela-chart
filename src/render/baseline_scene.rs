@@ -98,7 +98,8 @@ impl BaselineSceneBuilder {
                     && (raw - baseline).abs() <= f64::EPSILON
                 {
                     // A baseline-coincident segment has no fill area.
-                } else if (previous_raw - baseline) * (raw - baseline) < 0.0 {
+                } else if (previous_raw < baseline && raw > baseline)
+                    || (previous_raw > baseline && raw < baseline) {
                     let ratio = (baseline - previous_raw) / (raw - previous_raw);
                     let crossing = Point::new(
                         previous_point.x() + ratio * (current.x() - previous_point.x()),
@@ -141,7 +142,7 @@ impl BaselineSceneBuilder {
                         bottom,
                     )?;
                 } else {
-                    let fill = if (previous_raw + raw) / 2.0 >= baseline {
+                    let fill = if previous_raw >= baseline && raw >= baseline {
                         style.positive_fill
                     } else {
                         style.negative_fill
@@ -353,4 +354,127 @@ pub enum BaselineSceneError {
     ValueScale(#[from] PriceScaleError),
     #[error(transparent)]
     Scene(#[from] SceneError),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        data::{Observation, SharedTimeDomain},
+        layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+        scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
+        time::{CalendarDate, TimePoint},
+        values::FiniteValue,
+    };
+
+    fn fixture() -> (
+        PaneLayout,
+        SeriesBuffer<FiniteValue>,
+        SeriesIndexMap,
+        HorizontalScaleTransform,
+        PriceScale,
+    ) {
+        let pane = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0];
+        let dates = [
+            CalendarDate::new(2025, 1, 2).unwrap(),
+            CalendarDate::new(2025, 1, 3).unwrap(),
+            CalendarDate::new(2025, 1, 4).unwrap(),
+        ];
+        let mut series = SeriesBuffer::new();
+        series.replace_all(vec![
+            Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
+            Observation::value(TimePoint::CalendarDate(dates[1]), FiniteValue::new(80.0).unwrap()).unwrap(),
+            Observation::value(TimePoint::CalendarDate(dates[2]), FiniteValue::new(40.0).unwrap()).unwrap(),
+        ]).unwrap();
+        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let map = SeriesIndexMap::new(&series, &domain).unwrap();
+        let horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap(),
+        ).unwrap();
+        let scale = PriceScale::new(
+            pane.plot().height(),
+            PriceScaleRange::new(0.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        ).unwrap();
+        (pane, series, map, horizontal, scale)
+    }
+
+    fn style() -> BaselineStyle {
+        BaselineStyle::new(
+            Color::rgba(20, 180, 80, 120),
+            Color::rgba(220, 60, 60, 120),
+            Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap(),
+        )
+    }
+
+    #[test]
+    fn splits_crossings_and_places_fills_before_lines() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mut scene = RenderScene::new();
+        let count = BaselineSceneBuilder::append(
+            &mut scene, &pane, &series, &map, horizontal, &scale,
+            &PriceTransform::normal(), 50.0, style(), 7,
+        ).unwrap();
+
+        assert_eq!(count, 6);
+        assert!(matches!(scene.commands()[0].primitive(),
+            Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
+        assert!(matches!(scene.commands()[1].primitive(),
+            Primitive::Polygon { fill: Some(color), .. } if *color == style().negative_fill));
+        assert!(scene.commands()[2..].iter().all(|command|
+            matches!(command.primitive(), Primitive::Line { .. })));
+        assert!(scene.commands().iter().all(|command| command.layer() == 7));
+    }
+
+    #[test]
+    fn whitespace_breaks_fill_and_line_geometry() {
+        let (pane, mut series, _, _, _) = fixture();
+        let dates = [
+            CalendarDate::new(2025, 1, 2).unwrap(),
+            CalendarDate::new(2025, 1, 3).unwrap(),
+            CalendarDate::new(2025, 1, 4).unwrap(),
+        ];
+        series.replace_all(vec![
+            Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
+            Observation::whitespace(TimePoint::CalendarDate(dates[1])),
+            Observation::value(TimePoint::CalendarDate(dates[2]), FiniteValue::new(80.0).unwrap()).unwrap(),
+        ]).unwrap();
+        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let map = SeriesIndexMap::new(&series, &domain).unwrap();
+        let horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap(),
+        ).unwrap();
+        let scale = PriceScale::new(
+            pane.plot().height(), PriceScaleRange::new(0.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        ).unwrap();
+        let mut scene = RenderScene::new();
+        let count = BaselineSceneBuilder::append(
+            &mut scene, &pane, &series, &map, horizontal, &scale,
+            &PriceTransform::normal(), 50.0, style(), 0,
+        ).unwrap();
+        assert_eq!(count, 0);
+        assert!(scene.is_empty());
+    }
+
+    #[test]
+    fn rejects_non_finite_baseline_transactionally() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mut scene = RenderScene::new();
+        assert!(matches!(
+            BaselineSceneBuilder::append(
+                &mut scene, &pane, &series, &map, horizontal, &scale,
+                &PriceTransform::normal(), f64::NAN, style(), 0,
+            ),
+            Err(BaselineSceneError::NonFiniteBaseline)
+        ));
+        assert!(scene.is_empty());
+    }
 }
