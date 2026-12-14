@@ -2,6 +2,7 @@ use euclid::{Point2D, Rect, Size2D};
 
 use super::{LayoutError, PaneId, PaneSpec};
 
+#[derive(Clone, Copy, Debug, PartialEq)]
 struct ChartSpace;
 type ChartPoint = Point2D<f64, ChartSpace>;
 type ChartSize = Size2D<f64, ChartSpace>;
@@ -231,8 +232,10 @@ impl ChartLayout {
                 plot: LayoutRect::from_euclid(plot)?,
                 price_axis: LayoutRect::from_euclid(price_axis)?,
             });
-            y += pane_height + options.pane_gap;
-            allocated_height += pane_height;
+            if index + 1 < panes.len() {
+                y += pane_height + options.pane_gap;
+                allocated_height += pane_height;
+            }
         }
 
         let time_axis_y = height - options.time_axis_height;
