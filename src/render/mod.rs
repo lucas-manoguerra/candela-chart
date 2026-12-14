@@ -2,6 +2,7 @@
 mod grid;
 mod price_axis_marker_scene;
 mod price_axis_scene;
+mod price_line_title_scene;
 mod scene;
 mod time_axis_scene;
 
@@ -11,6 +12,9 @@ pub use price_axis_marker_scene::{
 };
 pub use price_axis_scene::{
     PriceAxisSceneBuilder, PriceAxisSceneError, PriceAxisSceneInput, PriceAxisSceneStyle,
+};
+pub use price_line_title_scene::{
+    PriceLineTitle, PriceLineTitleError, PriceLineTitleSceneBuilder, PriceLineTitleStyle,
 };
 pub use scene::{
     Color, Point, Primitive, Rect, RenderScene, SceneCommand, SceneError, Stroke, StrokePattern,

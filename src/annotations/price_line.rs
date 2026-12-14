@@ -3,7 +3,8 @@
 use crate::{
     layout::LayoutRect,
     render::{
-        Color, Point, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, Stroke,
+        Color, Point, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, PriceLineTitle,
+        PriceLineTitleError, Stroke,
         StrokePattern,
     },
     scale::{PriceCoordinate, PriceScale, PriceScaleError, PriceTransform},
@@ -83,8 +84,7 @@ impl PriceLine {
 
     /// Overrides the label background and text colors independently.
     ///
-    /// None means the frontend derives the background from the line color and
-    /// chooses a contrasting text color.
+    /// None leaves the corresponding value from PriceAxisMarkerStyle unchanged.
     pub const fn with_axis_label_colors(
         mut self,
         background: Option<Color>,
@@ -149,6 +149,27 @@ impl PriceLine {
             PriceAxisMarker::new(coordinate, text, text_width, label_height, style)?
                 .with_label_visible(self.axis_label_visible),
         )
+    }
+
+    /// Builds the optional plot title using renderer-measured text geometry.
+    ///
+    /// Empty titles produce no scene input. The frontend supplies theme styling
+    /// separately through PriceLineTitleStyle.
+    pub fn to_title(
+        &self,
+        coordinate: PriceCoordinate,
+        text_width: f64,
+        height: f64,
+    ) -> Result<Option<PriceLineTitle>, PriceLineTitleError> {
+        if self.title.is_empty() {
+            return Ok(None);
+        }
+        Ok(Some(PriceLineTitle::new(
+            coordinate,
+            self.title.clone(),
+            text_width,
+            height,
+        )?))
     }
 
     /// Tests whether a pointer is within this visible line's vertical hit area.

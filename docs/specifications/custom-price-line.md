@@ -130,3 +130,17 @@ owning series transform and returns the topmost visible line, using reverse
 insertion order to match painter's order. Both the pointer and the original
 line coordinate must lie inside the plot. Off-screen lines cannot be selected
 merely because their hit tolerance overlaps the plot edge.
+
+
+## Plot title rendering
+
+PriceLine::to_title creates renderer-neutral title input from its optional
+title string and frontend-measured text width/height. PriceLineTitleSceneBuilder
+places the title at the left edge of the owning plot, vertically aligned to
+the source price coordinate and clamped within pane bounds. Empty titles
+produce no scene input. Font metrics and theme text color remain frontend
+inputs; the builder does not measure fonts or alter price coordinates.
+
+For axis-label colors, an unspecified background or text color inherits the
+corresponding value from PriceAxisMarkerStyle. It is not implicitly derived
+from the line stroke.
