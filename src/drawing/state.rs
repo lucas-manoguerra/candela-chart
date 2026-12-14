@@ -101,7 +101,38 @@ impl DrawingStateManager {
         topmost.map(|(_, _, id)| id)
     }
 
-    /// Finds the topmost editable anchor handle under a chart-local pointer.\n    /// The projection callback returns one screen-space point per domain anchor.\n    /// Locked and hidden drawings are excluded; ties within a drawing prefer the\n    /// closest handle, while overlapping drawings use z-index and insertion order.\n    pub fn hit_test_anchor_topmost(\n        &self,\n        point: (f64, f64),\n        options: super::HitTestOptions,\n        mut project: impl FnMut(&Drawing) -> Option<Vec<(f64, f64)>>,\n    ) -> Option<(DrawingId, usize)> {\n        let mut topmost: Option<(i32, usize, DrawingId, usize, f64)> = None;\n        for (drawing_index, drawing) in self.drawings.iter().enumerate() {\n            if !drawing.is_visible() || drawing.is_locked() { continue; }\n            let Some(handles) = project(drawing) else { continue; };\n            for (anchor_index, center) in handles.into_iter().enumerate() {\n                if !super::hit_test_point(point, center, options) { continue; }\n                let dx = point.0 - center.0;\n                let dy = point.1 - center.1;\n                let distance = dx.mul_add(dx, dy * dy);\n                let candidate = (drawing.z_index(), drawing_index, drawing.id(), anchor_index, distance);\n                let replace = match topmost {\n                    None => true,\n                    Some(current) => (candidate.0, candidate.1) > (current.0, current.1)\n                        || ((candidate.0, candidate.1) == (current.0, current.1) && candidate.4 < current.4),\n                };\n                if replace { topmost = Some(candidate); }\n            }\n        }\n        topmost.map(|(_, _, id, anchor_index, _)| (id, anchor_index))\n    }\n\n    pub const fn selected(&self) -> Option<DrawingId> {
+    /// Finds the topmost editable anchor handle under a chart-local pointer.
+    /// The projection callback returns one screen-space point per domain anchor.
+    /// Locked and hidden drawings are excluded; ties within a drawing prefer the
+    /// closest handle, while overlapping drawings use z-index and insertion order.
+    pub fn hit_test_anchor_topmost(
+        &self,
+        point: (f64, f64),
+        options: super::HitTestOptions,
+        mut project: impl FnMut(&Drawing) -> Option<Vec<(f64, f64)>>,
+    ) -> Option<(DrawingId, usize)> {
+        let mut topmost: Option<(i32, usize, DrawingId, usize, f64)> = None;
+        for (drawing_index, drawing) in self.drawings.iter().enumerate() {
+            if !drawing.is_visible() || drawing.is_locked() { continue; }
+            let Some(handles) = project(drawing) else { continue; };
+            for (anchor_index, center) in handles.into_iter().enumerate() {
+                if !super::hit_test_point(point, center, options) { continue; }
+                let dx = point.0 - center.0;
+                let dy = point.1 - center.1;
+                let distance = dx.mul_add(dx, dy * dy);
+                let candidate = (drawing.z_index(), drawing_index, drawing.id(), anchor_index, distance);
+                let replace = match topmost {
+                    None => true,
+                    Some(current) => (candidate.0, candidate.1) > (current.0, current.1)
+                        || ((candidate.0, candidate.1) == (current.0, current.1) && candidate.4 < current.4),
+                };
+                if replace { topmost = Some(candidate); }
+            }
+        }
+        topmost.map(|(_, _, id, anchor_index, _)| (id, anchor_index))
+    }
+
+    pub const fn selected(&self) -> Option<DrawingId> {
         self.selected
     }
 
