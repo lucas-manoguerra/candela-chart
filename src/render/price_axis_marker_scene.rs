@@ -2,10 +2,7 @@
 
 use thiserror::Error;
 
-use crate::{
-    layout::PaneLayout,
-    scale::PriceCoordinate,
-};
+use crate::{layout::PaneLayout, scale::PriceCoordinate};
 
 use super::{Color, Point, Primitive, Rect, RenderScene, SceneError, Stroke};
 
@@ -116,8 +113,7 @@ impl PriceAxisMarkerSceneBuilder {
             {
                 return Err(PriceAxisMarkerError::LabelTooTall);
             }
-            let available_width =
-                axis.width() - marker.style.horizontal_padding * 2.0;
+            let available_width = axis.width() - marker.style.horizontal_padding * 2.0;
             if available_width < 0.0 || marker.text_width > available_width {
                 if (0.0..=plot.height()).contains(&marker.coordinate.get()) {
                     return Err(PriceAxisMarkerError::LabelTooWide);
@@ -144,10 +140,8 @@ impl PriceAxisMarkerSceneBuilder {
                 )?;
             }
 
-            let label_y = (chart_y - marker.label_height / 2.0).clamp(
-                axis.y(),
-                axis.y() + axis.height() - marker.label_height,
-            );
+            let label_y = (chart_y - marker.label_height / 2.0)
+                .clamp(axis.y(), axis.y() + axis.height() - marker.label_height);
             pending.push(
                 layer,
                 Primitive::Rectangle {
@@ -244,13 +238,9 @@ mod tests {
     #[test]
     fn appends_fixed_line_label_background_and_text() {
         let mut scene = RenderScene::new();
-        let count = PriceAxisMarkerSceneBuilder::append(
-            &mut scene,
-            &pane(),
-            &[marker(80.0, "125.50")],
-            9,
-        )
-        .unwrap();
+        let count =
+            PriceAxisMarkerSceneBuilder::append(&mut scene, &pane(), &[marker(80.0, "125.50")], 9)
+                .unwrap();
 
         assert_eq!(count, 3);
         assert!(matches!(
@@ -283,7 +273,9 @@ mod tests {
             .commands()
             .iter()
             .filter_map(|command| match command.primitive() {
-                Primitive::Text { origin, content, .. } => Some((origin.y(), content.as_str())),
+                Primitive::Text {
+                    origin, content, ..
+                } => Some((origin.y(), content.as_str())),
                 _ => None,
             })
             .collect::<Vec<_>>();
