@@ -357,12 +357,7 @@ mod tests {
         ];
         let mut generator = TimeTickCandidateGenerator::new();
         let candidates = generator
-            .rebuild(
-                &points,
-                Some("America/New_York"),
-                pixel(0.0),
-                pixel(10.0),
-            )
+            .rebuild(&points, Some("America/New_York"), pixel(0.0), pixel(10.0))
             .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Day);
     }
