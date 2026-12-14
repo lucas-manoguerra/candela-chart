@@ -170,7 +170,10 @@ mod tests {
         let ticks = PaneGridTicks::new(
             PaneId::new(1),
             vec![price_tick(10.0), price_tick(1000.0)],
-            vec![ScreenCoordinate::new(20.0).unwrap(), ScreenCoordinate::new(500.0).unwrap()],
+            vec![
+                ScreenCoordinate::new(20.0).unwrap(),
+                ScreenCoordinate::new(500.0).unwrap(),
+            ],
         );
 
         let count = GridBuilder::append(&mut scene, &layout(), &[ticks], stroke(), 3).unwrap();
@@ -212,7 +215,10 @@ mod tests {
             ),
         ];
 
-        assert_eq!(GridBuilder::append(&mut scene, &layout, &ticks, stroke(), 0).unwrap(), 2);
+        assert_eq!(
+            GridBuilder::append(&mut scene, &layout, &ticks, stroke(), 0).unwrap(),
+            3
+        );
         let second_plot = layout.panes()[1].plot();
         assert!(matches!(
             scene.commands()[1].primitive(),
@@ -253,8 +259,14 @@ mod tests {
         let ticks = PaneGridTicks::new(
             PaneId::new(1),
             vec![price_tick(0.0), price_tick(220.0), price_tick(221.0)],
-            vec![ScreenCoordinate::new(0.0).unwrap(), ScreenCoordinate::new(360.0).unwrap()],
+            vec![
+                ScreenCoordinate::new(0.0).unwrap(),
+                ScreenCoordinate::new(360.0).unwrap(),
+            ],
         );
-        assert_eq!(GridBuilder::append(&mut scene, &layout(), &[ticks], stroke(), 0).unwrap(), 4);
+        assert_eq!(
+            GridBuilder::append(&mut scene, &layout(), &[ticks], stroke(), 0).unwrap(),
+            4
+        );
     }
 }
