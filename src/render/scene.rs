@@ -98,29 +98,80 @@ impl Color {
     }
 }
 
-/// A solid stroke in logical pixels.
+/// A renderer-neutral line pattern.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum StrokePattern {
+    /// Continuous line with no gaps.
+    #[default]
+    Solid,
+    /// Equal short dashes and gaps, each one stroke width long.
+    Dotted,
+    /// Equal dashes and gaps, each two stroke widths long.
+    Dashed,
+    /// Equal dashes and gaps, each six stroke widths long.
+    LargeDashed,
+    /// Short dots separated by wider gaps.
+    SparseDotted,
+}
+
+/// A stroke in logical pixels with a renderer-neutral line pattern.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Stroke {
     color: Color,
     width: f64,
+    pattern: StrokePattern,
 }
 
 impl Stroke {
+    /// Creates a solid stroke.
     pub fn new(color: Color, width: f64) -> Result<Self, SceneError> {
+        Self::with_pattern(color, width, StrokePattern::Solid)
+    }
+
+    /// Creates a stroke with an explicit dash pattern.
+    pub fn with_pattern(
+        color: Color,
+        width: f64,
+        pattern: StrokePattern,
+    ) -> Result<Self, SceneError> {
         if !width.is_finite() {
             return Err(SceneError::NonFiniteStyle);
         }
         if width <= 0.0 {
             return Err(SceneError::NonPositiveStrokeWidth);
         }
-        Ok(Self { color, width })
+        Ok(Self {
+            color,
+            width,
+            pattern,
+        })
     }
 
     pub const fn color(self) -> Color {
         self.color
     }
+
     pub const fn width(self) -> f64 {
         self.width
+    }
+
+    pub const fn pattern(self) -> StrokePattern {
+        self.pattern
+    }
+
+    /// Returns the alternating dash and gap lengths in logical pixels.
+    ///
+    /// A solid stroke returns None; every patterned stroke returns one
+    /// dash/gap pair. Frontends can pass this pair to their native path API.
+    pub const fn dash_pattern(self) -> Option<[f64; 2]> {
+        let width = self.width;
+        match self.pattern {
+            StrokePattern::Solid => None,
+            StrokePattern::Dotted => Some([width, width]),
+            StrokePattern::Dashed => Some([2.0 * width, 2.0 * width]),
+            StrokePattern::LargeDashed => Some([6.0 * width, 6.0 * width]),
+            StrokePattern::SparseDotted => Some([width, 4.0 * width]),
+        }
     }
 }
 
@@ -410,6 +461,46 @@ mod tests {
         assert!(
             matches!(scene.commands()[2].primitive(), Primitive::Text { content, .. } if content == "also top")
         );
+    }
+
+
+    #[test]
+    fn stroke_patterns_expose_renderer_neutral_dash_and_gap_lengths() {
+        let color = Color::rgba(1, 2, 3, 255);
+        assert_eq!(Stroke::new(color, 2.0).unwrap().dash_pattern(), None);
+        assert_eq!(
+            Stroke::with_pattern(color, 2.0, StrokePattern::Dotted)
+                .unwrap()
+                .dash_pattern(),
+            Some([2.0, 2.0])
+        );
+        assert_eq!(
+            Stroke::with_pattern(color, 2.0, StrokePattern::Dashed)
+                .unwrap()
+                .dash_pattern(),
+            Some([4.0, 4.0])
+        );
+        assert_eq!(
+            Stroke::with_pattern(color, 2.0, StrokePattern::LargeDashed)
+                .unwrap()
+                .dash_pattern(),
+            Some([12.0, 12.0])
+        );
+        assert_eq!(
+            Stroke::with_pattern(color, 2.0, StrokePattern::SparseDotted)
+                .unwrap()
+                .dash_pattern(),
+            Some([2.0, 8.0])
+        );
+    }
+
+    #[test]
+    fn patterned_strokes_preserve_color_width_and_pattern() {
+        let color = Color::rgba(9, 8, 7, 255);
+        let stroke = Stroke::with_pattern(color, 3.0, StrokePattern::Dashed).unwrap();
+        assert_eq!(stroke.color(), color);
+        assert_eq!(stroke.width(), 3.0);
+        assert_eq!(stroke.pattern(), StrokePattern::Dashed);
     }
 
     #[test]

@@ -12,5 +12,7 @@ pub use price_axis_marker_scene::{
 pub use price_axis_scene::{
     PriceAxisSceneBuilder, PriceAxisSceneError, PriceAxisSceneInput, PriceAxisSceneStyle,
 };
-pub use scene::{Color, Point, Primitive, Rect, RenderScene, SceneCommand, SceneError, Stroke};
+pub use scene::{
+    Color, Point, Primitive, Rect, RenderScene, SceneCommand, SceneError, Stroke, StrokePattern,
+};
 pub use time_axis_scene::{TimeAxisSceneBuilder, TimeAxisSceneError, TimeAxisSceneStyle};
