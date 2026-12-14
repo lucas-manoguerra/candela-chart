@@ -275,18 +275,17 @@ mod tests {
             .collect::<Vec<_>>();
         let mut scene = RenderScene::new();
 
-        let count =
-            PriceAxisSceneBuilder::append(
-                &mut scene,
-                &pane(),
-                &ticks,
-                &labels,
-                &texts,
-                &[24.0; 2],
-                style(),
-                3,
-            )
-            .unwrap();
+        let count = PriceAxisSceneBuilder::append(
+            &mut scene,
+            &pane(),
+            &ticks,
+            &labels,
+            &texts,
+            &[24.0; 2],
+            style(),
+            3,
+        )
+        .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + labels.len());
         assert_eq!(scene.len(), 1 + ticks.len() + labels.len());
@@ -358,18 +357,17 @@ mod tests {
         let texts = vec!["outside".to_owned(), "inside".to_owned()];
         let mut scene = RenderScene::new();
 
-        let count =
-            PriceAxisSceneBuilder::append(
-                &mut scene,
-                &pane(),
-                &ticks,
-                &labels,
-                &texts,
-                &[20.0; 2],
-                style(),
-                0,
-            )
-            .unwrap();
+        let count = PriceAxisSceneBuilder::append(
+            &mut scene,
+            &pane(),
+            &ticks,
+            &labels,
+            &texts,
+            &[20.0; 2],
+            style(),
+            0,
+        )
+        .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + 1);
         assert!(!scene.commands().iter().any(|command| matches!(
