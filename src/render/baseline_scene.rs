@@ -110,7 +110,7 @@ impl BaselineSceneBuilder {
                         vec![
                             previous_point,
                             crossing,
-                            Point::new(crossing.x(), baseline_y)?,
+                            Point::new(previous_point.x(), baseline_y)?,
                         ],
                         if previous_raw >= baseline {
                             style.positive_fill
@@ -141,7 +141,7 @@ impl BaselineSceneBuilder {
                         bottom,
                     )?;
                 } else {
-                    let fill = if previous_raw >= baseline {
+                    let fill = if (previous_raw + raw) / 2.0 >= baseline {
                         style.positive_fill
                     } else {
                         style.negative_fill
