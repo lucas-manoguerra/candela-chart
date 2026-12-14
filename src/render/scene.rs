@@ -21,8 +21,12 @@ impl Point {
         Ok(Self { x, y })
     }
 
-    pub const fn x(self) -> f64 { self.x }
-    pub const fn y(self) -> f64 { self.y }
+    pub const fn x(self) -> f64 {
+        self.x
+    }
+    pub const fn y(self) -> f64 {
+        self.y
+    }
 }
 
 /// A finite axis-aligned rectangle in chart-local logical pixels.
@@ -44,12 +48,22 @@ impl Rect {
         if !(origin.x + width).is_finite() || !(origin.y + height).is_finite() {
             return Err(SceneError::NonFiniteGeometry);
         }
-        Ok(Self { origin, width, height })
+        Ok(Self {
+            origin,
+            width,
+            height,
+        })
     }
 
-    pub const fn origin(self) -> Point { self.origin }
-    pub const fn width(self) -> f64 { self.width }
-    pub const fn height(self) -> f64 { self.height }
+    pub const fn origin(self) -> Point {
+        self.origin
+    }
+    pub const fn width(self) -> f64 {
+        self.width
+    }
+    pub const fn height(self) -> f64 {
+        self.height
+    }
 }
 
 /// An 8-bit sRGBA color. Alpha is not premultiplied.
@@ -63,12 +77,25 @@ pub struct Color {
 
 impl Color {
     pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
-        Self { red, green, blue, alpha }
+        Self {
+            red,
+            green,
+            blue,
+            alpha,
+        }
     }
-    pub const fn red(self) -> u8 { self.red }
-    pub const fn green(self) -> u8 { self.green }
-    pub const fn blue(self) -> u8 { self.blue }
-    pub const fn alpha(self) -> u8 { self.alpha }
+    pub const fn red(self) -> u8 {
+        self.red
+    }
+    pub const fn green(self) -> u8 {
+        self.green
+    }
+    pub const fn blue(self) -> u8 {
+        self.blue
+    }
+    pub const fn alpha(self) -> u8 {
+        self.alpha
+    }
 }
 
 /// A solid stroke in logical pixels.
@@ -89,8 +116,12 @@ impl Stroke {
         Ok(Self { color, width })
     }
 
-    pub const fn color(self) -> Color { self.color }
-    pub const fn width(self) -> f64 { self.width }
+    pub const fn color(self) -> Color {
+        self.color
+    }
+    pub const fn width(self) -> f64 {
+        self.width
+    }
 }
 
 /// A renderer-independent primitive in painter's order.
@@ -139,7 +170,12 @@ impl Primitive {
                     return Err(SceneError::InsufficientPolylinePoints);
                 }
             }
-            Self::Circle { radius, fill, stroke, .. } => {
+            Self::Circle {
+                radius,
+                fill,
+                stroke,
+                ..
+            } => {
                 if !radius.is_finite() {
                     return Err(SceneError::NonFiniteGeometry);
                 }
@@ -184,8 +220,12 @@ pub struct SceneCommand {
 }
 
 impl SceneCommand {
-    pub const fn layer(&self) -> i32 { self.layer }
-    pub const fn primitive(&self) -> &Primitive { &self.primitive }
+    pub const fn layer(&self) -> i32 {
+        self.layer
+    }
+    pub const fn primitive(&self) -> &Primitive {
+        &self.primitive
+    }
 }
 
 /// A validated, renderer-neutral collection of drawing commands.
@@ -199,7 +239,9 @@ pub struct RenderScene {
 }
 
 impl RenderScene {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     pub fn push(&mut self, layer: i32, primitive: Primitive) -> Result<(), SceneError> {
         primitive.validate()?;
@@ -207,9 +249,15 @@ impl RenderScene {
         Ok(())
     }
 
-    pub fn commands(&self) -> &[SceneCommand] { &self.commands }
-    pub fn len(&self) -> usize { self.commands.len() }
-    pub fn is_empty(&self) -> bool { self.commands.is_empty() }
+    pub fn commands(&self) -> &[SceneCommand] {
+        &self.commands
+    }
+    pub fn len(&self) -> usize {
+        self.commands.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.commands.is_empty()
+    }
 
     /// Stable-sort commands by ascending layer, preserving same-layer order.
     pub fn sort_by_layer(&mut self) {
@@ -217,7 +265,9 @@ impl RenderScene {
     }
 
     /// Clears commands while retaining the scene's allocated capacity.
-    pub fn clear(&mut self) { self.commands.clear(); }
+    pub fn clear(&mut self) {
+        self.commands.clear();
+    }
 }
 
 /// Errors produced when constructing or adding scene primitives.
@@ -257,7 +307,10 @@ mod tests {
 
     #[test]
     fn rejects_non_finite_and_negative_geometry() {
-        assert_eq!(Point::new(f64::NAN, 0.0), Err(SceneError::NonFiniteGeometry));
+        assert_eq!(
+            Point::new(f64::NAN, 0.0),
+            Err(SceneError::NonFiniteGeometry)
+        );
         assert_eq!(
             Rect::new(point(0.0, 0.0), -1.0, 2.0),
             Err(SceneError::NegativeExtent)
@@ -280,13 +333,25 @@ mod tests {
         );
         let mut scene = RenderScene::new();
         assert_eq!(
-            scene.push(0, Primitive::Polyline { points: vec![point(0.0, 0.0)], stroke: stroke() }),
+            scene.push(
+                0,
+                Primitive::Polyline {
+                    points: vec![point(0.0, 0.0)],
+                    stroke: stroke()
+                }
+            ),
             Err(SceneError::InsufficientPolylinePoints)
         );
         assert_eq!(
-            scene.push(0, Primitive::Circle {
-                center: point(0.0, 0.0), radius: 0.0, fill: Some(Color::rgba(0, 0, 0, 255)), stroke: None
-            }),
+            scene.push(
+                0,
+                Primitive::Circle {
+                    center: point(0.0, 0.0),
+                    radius: 0.0,
+                    fill: Some(Color::rgba(0, 0, 0, 255)),
+                    stroke: None
+                }
+            ),
             Err(SceneError::NonPositiveRadius)
         );
     }
@@ -296,28 +361,70 @@ mod tests {
         let mut scene = RenderScene::new();
         let color_a = Color::rgba(1, 0, 0, 255);
         let color_b = Color::rgba(2, 0, 0, 255);
-        scene.push(2, Primitive::Text {
-            origin: point(0.0, 0.0), content: "top".into(), size: 12.0, color: color_a
-        }).unwrap();
-        scene.push(1, Primitive::Rectangle {
-            bounds: Rect::new(point(0.0, 0.0), 10.0, 10.0).unwrap(),
-            fill: Some(color_a), stroke: None
-        }).unwrap();
-        scene.push(2, Primitive::Text {
-            origin: point(1.0, 1.0), content: "also top".into(), size: 12.0, color: color_b
-        }).unwrap();
+        scene
+            .push(
+                2,
+                Primitive::Text {
+                    origin: point(0.0, 0.0),
+                    content: "top".into(),
+                    size: 12.0,
+                    color: color_a,
+                },
+            )
+            .unwrap();
+        scene
+            .push(
+                1,
+                Primitive::Rectangle {
+                    bounds: Rect::new(point(0.0, 0.0), 10.0, 10.0).unwrap(),
+                    fill: Some(color_a),
+                    stroke: None,
+                },
+            )
+            .unwrap();
+        scene
+            .push(
+                2,
+                Primitive::Text {
+                    origin: point(1.0, 1.0),
+                    content: "also top".into(),
+                    size: 12.0,
+                    color: color_b,
+                },
+            )
+            .unwrap();
 
         scene.sort_by_layer();
 
-        assert_eq!(scene.commands().iter().map(SceneCommand::layer).collect::<Vec<_>>(), [1, 2, 2]);
-        assert!(matches!(scene.commands()[1].primitive(), Primitive::Text { content, .. } if content == "top"));
-        assert!(matches!(scene.commands()[2].primitive(), Primitive::Text { content, .. } if content == "also top"));
+        assert_eq!(
+            scene
+                .commands()
+                .iter()
+                .map(SceneCommand::layer)
+                .collect::<Vec<_>>(),
+            [1, 2, 2]
+        );
+        assert!(
+            matches!(scene.commands()[1].primitive(), Primitive::Text { content, .. } if content == "top")
+        );
+        assert!(
+            matches!(scene.commands()[2].primitive(), Primitive::Text { content, .. } if content == "also top")
+        );
     }
 
     #[test]
     fn clear_retains_a_valid_empty_scene() {
         let mut scene = RenderScene::new();
-        scene.push(0, Primitive::Line { from: point(0.0, 0.0), to: point(1.0, 1.0), stroke: stroke() }).unwrap();
+        scene
+            .push(
+                0,
+                Primitive::Line {
+                    from: point(0.0, 0.0),
+                    to: point(1.0, 1.0),
+                    stroke: stroke(),
+                },
+            )
+            .unwrap();
         scene.clear();
         assert!(scene.is_empty());
         assert_eq!(scene.len(), 0);
