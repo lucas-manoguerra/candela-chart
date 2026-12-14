@@ -38,3 +38,16 @@ construction instead of silently defaulting to zero.
 Series ownership/lifecycle, API mutation notifications, price formatting,
 coordinate conversion, rendering, and hit testing are separate integration
 layers.
+
+
+## Fixed marker integration
+
+PriceLine::to_marker converts the resolved plot-local coordinate and renderer-
+measured text geometry into a PriceAxisMarker. It reuses the existing
+PriceAxisMarkerSceneBuilder rather than duplicating fixed marker rendering.
+
+The price line's stroke overrides the theme line style. Optional axis-label
+background and text colors override theme defaults independently. Line and
+axis-label visibility are independent: either may be rendered without the
+other, or both may be hidden. The fixed marker coordinate is never changed to
+avoid collisions; only the label background is clamped to the axis bounds.

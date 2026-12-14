@@ -1,7 +1,9 @@
 //! Renderer-independent custom price-line annotation contract.
 
 use crate::{
-    render::{Color, Stroke, StrokePattern},
+    render::{
+        Color, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, Stroke, StrokePattern,
+    },
     scale::{PriceCoordinate, PriceScale, PriceScaleError, PriceTransform},
 };
 
@@ -117,6 +119,34 @@ impl PriceLine {
         transform: &PriceTransform,
     ) -> Result<PriceCoordinate, PriceLineError> {
         Ok(scale.price_to_coordinate(self.price, transform)?)
+    }
+
+    /// Builds a fixed-axis marker using this line's independent visibility and style.
+    ///
+    /// The supplied marker style provides theme defaults. Explicit axis-label
+    /// colors on this price line override those defaults; the line's own stroke
+    /// always takes precedence over the theme line.
+    pub fn to_marker(
+        &self,
+        coordinate: PriceCoordinate,
+        text: impl Into<String>,
+        text_width: f64,
+        label_height: f64,
+        style: PriceAxisMarkerStyle,
+    ) -> Result<PriceAxisMarker, PriceAxisMarkerError> {
+        let line = self.line_visible.then_some(self.stroke);
+        let mut style = style.with_line(line);
+        if let Some(background) = self.axis_label_background {
+            style = style.with_label_fill(background);
+        }
+        if let Some(text_color) = self.axis_label_text_color {
+            style = style.with_text_color(text_color);
+        }
+
+        Ok(
+            PriceAxisMarker::new(coordinate, text, text_width, label_height, style)?
+                .with_label_visible(self.axis_label_visible),
+        )
     }
 
     pub const fn price(&self) -> f64 {
@@ -251,6 +281,87 @@ mod tests {
                 PriceScaleError::TransformModeMismatch
             ))
         );
+    }
+
+    #[test]
+    fn maps_independent_visibility_and_custom_colors_into_fixed_marker_scene() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::{PriceAxisMarkerSceneBuilder, Primitive, RenderScene},
+            scale::PriceCoordinate,
+        };
+
+        let pane = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0];
+        let theme = PriceAxisMarkerStyle::new(
+            None,
+            Color::rgba(20, 20, 20, 255),
+            None,
+            Color::rgba(255, 255, 255, 255),
+            12.0,
+            4.0,
+        )
+        .unwrap();
+        let coordinate = PriceCoordinate::new(80.0).unwrap();
+
+        let line_only = PriceLine::new(10.0)
+            .unwrap()
+            .with_axis_label_visible(false)
+            .to_marker(coordinate, "10.00", 30.0, 18.0, theme)
+            .unwrap();
+        let mut scene = RenderScene::new();
+        assert_eq!(
+            PriceAxisMarkerSceneBuilder::append(&mut scene, &pane, &[line_only], 0).unwrap(),
+            1
+        );
+        assert!(matches!(
+            scene.commands()[0].primitive(),
+            Primitive::Line { .. }
+        ));
+
+        scene.clear();
+        let label_only = PriceLine::new(10.0)
+            .unwrap()
+            .with_line_visible(false)
+            .with_axis_label_visible(true)
+            .with_axis_label_colors(
+                Some(Color::rgba(10, 90, 140, 255)),
+                Some(Color::rgba(255, 255, 255, 255)),
+            )
+            .to_marker(coordinate, "10.00", 30.0, 18.0, theme)
+            .unwrap();
+        assert_eq!(
+            PriceAxisMarkerSceneBuilder::append(&mut scene, &pane, &[label_only], 0).unwrap(),
+            2
+        );
+        assert!(matches!(
+            scene.commands()[0].primitive(),
+            Primitive::Rectangle { fill: Some(color), .. }
+                if *color == Color::rgba(10, 90, 140, 255)
+        ));
+        assert!(matches!(
+            scene.commands()[1].primitive(),
+            Primitive::Text { .. }
+        ));
+
+        scene.clear();
+        let hidden = PriceLine::new(10.0)
+            .unwrap()
+            .with_line_visible(false)
+            .with_axis_label_visible(false)
+            .to_marker(coordinate, "10.00", 30.0, 18.0, theme)
+            .unwrap();
+        assert_eq!(
+            PriceAxisMarkerSceneBuilder::append(&mut scene, &pane, &[hidden], 0).unwrap(),
+            0
+        );
+        assert!(scene.is_empty());
     }
 
     #[test]
