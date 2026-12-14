@@ -68,7 +68,13 @@ impl<'a> PriceAxisSceneInput<'a> {
         label_texts: &'a [String],
         label_widths: &'a [f64],
     ) -> Self {
-        Self { pane, ticks, labels, label_texts, label_widths }
+        Self {
+            pane,
+            ticks,
+            labels,
+            label_texts,
+            label_widths,
+        }
     }
 }
 
@@ -88,7 +94,13 @@ impl PriceAxisSceneBuilder {
         style: PriceAxisSceneStyle,
         layer: i32,
     ) -> Result<usize, PriceAxisSceneError> {
-        let PriceAxisSceneInput { pane, ticks, labels, label_texts, label_widths } = input;
+        let PriceAxisSceneInput {
+            pane,
+            ticks,
+            labels,
+            label_texts,
+            label_widths,
+        } = input;
         if labels.len() != label_texts.len() || labels.len() != label_widths.len() {
             return Err(PriceAxisSceneError::TextCountMismatch);
         }
