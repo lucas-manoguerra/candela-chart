@@ -173,13 +173,7 @@ mod tests {
     }
 
     fn title(coordinate: f64, text: &str) -> PriceLineTitle {
-        PriceLineTitle::new(
-            PriceCoordinate::new(coordinate).unwrap(),
-            text,
-            48.0,
-            18.0,
-        )
-        .unwrap()
+        PriceLineTitle::new(PriceCoordinate::new(coordinate).unwrap(), text, 48.0, 18.0).unwrap()
     }
 
     #[test]
@@ -215,7 +209,9 @@ mod tests {
             .commands()
             .iter()
             .filter_map(|command| match command.primitive() {
-                Primitive::Text { origin, content, .. } => Some((origin.y(), content.as_str())),
+                Primitive::Text {
+                    origin, content, ..
+                } => Some((origin.y(), content.as_str())),
                 _ => None,
             })
             .collect::<Vec<_>>();
@@ -238,13 +234,9 @@ mod tests {
                 },
             )
             .unwrap();
-        let too_wide = PriceLineTitle::new(
-            PriceCoordinate::new(80.0).unwrap(),
-            "too wide",
-            360.0,
-            18.0,
-        )
-        .unwrap();
+        let too_wide =
+            PriceLineTitle::new(PriceCoordinate::new(80.0).unwrap(), "too wide", 360.0, 18.0)
+                .unwrap();
 
         assert_eq!(
             PriceLineTitleSceneBuilder::append(&mut scene, &pane(), &[too_wide], style(), 1),
