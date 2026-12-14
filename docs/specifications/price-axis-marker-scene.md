@@ -22,6 +22,7 @@ order in which markers are supplied.
 - Draw a filled price-axis label background and its text.
 - Right-align text using the measured width and configured horizontal padding.
 - Omit markers whose source coordinates are outside the plot.
+- Keep label backgrounds inside the axis by clamping only their vertical box at pane edges; the price line remains at the exact source coordinate.
 - Preserve source coordinates and input order, even when markers overlap.
 - Append all primitives transactionally; invalid visible labels do not partially
   mutate the destination scene.
