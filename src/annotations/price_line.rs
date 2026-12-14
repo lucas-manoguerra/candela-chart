@@ -159,8 +159,7 @@ impl PriceLine {
         pointer_coordinate: PriceCoordinate,
     ) -> bool {
         self.line_visible
-            && (pointer_coordinate.get() - line_coordinate.get()).abs()
-                <= self.hit_test_tolerance
+            && (pointer_coordinate.get() - line_coordinate.get()).abs() <= self.hit_test_tolerance
     }
 
     pub const fn price(&self) -> f64 {
