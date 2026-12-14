@@ -128,7 +128,7 @@ fn assert_geometry_is_finite_and_clipped(
 }
 
 #[test]
-fn exact_baseline_and_consecutive_baseline_observations_emit_no_fill_or_line() {
+fn baseline_coincident_observations_emit_line_without_degenerate_fill() {
     let (pane, series, map, horizontal, scale) = fixture(
         &[Some(50.0), Some(50.0), Some(50.0)],
         (0.0, 100.0),
@@ -147,9 +147,12 @@ fn exact_baseline_and_consecutive_baseline_observations_emit_no_fill_or_line() {
             (&PriceTransform::normal(), 50.0)
         )
         .unwrap(),
-        0
+        2
     );
-    assert!(scene.is_empty());
+    assert_eq!(scene.commands().len(), 2);
+    assert!(scene.commands().iter().all(|command| {
+        matches!(command.primitive(), Primitive::Line { .. })
+    }));
 }
 
 #[test]
