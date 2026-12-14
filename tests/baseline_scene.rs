@@ -199,7 +199,13 @@ fn inverted_percentage_scale_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            (&transform, 50.0)
         )
         .unwrap(),
         6
@@ -311,7 +317,13 @@ fn indexed_to_100_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            (&transform, 50.0)
         )
         .unwrap(),
         6
@@ -334,7 +346,13 @@ fn logarithmic_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            (&transform, 50.0)
         )
         .unwrap(),
         6
