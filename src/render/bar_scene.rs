@@ -240,8 +240,8 @@ mod tests {
     use crate::{
         data::{LogicalIndex, Observation, SharedTimeDomain},
         layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
-        scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
         render::Color,
+        scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
         time::{CalendarDate, TimePoint},
     };
 
@@ -366,13 +366,8 @@ mod tests {
     fn clips_open_and_close_ticks_to_plot_edges() {
         let (pane, series, map, _, scale) = fixture();
         let horizontal =
-            HorizontalScaleTransform::new(
-                pane.plot().width(),
-                20.0,
-                17.5,
-                LogicalIndex::new(2),
-            )
-            .unwrap();
+            HorizontalScaleTransform::new(pane.plot().width(), 20.0, 17.5, LogicalIndex::new(2))
+                .unwrap();
         let mut scene = RenderScene::new();
 
         BarSceneBuilder::append(
