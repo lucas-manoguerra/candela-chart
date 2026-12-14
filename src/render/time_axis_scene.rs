@@ -350,15 +350,7 @@ mod tests {
         let labels = [label(0, 20.0, 30.0, true)];
         let mut scene = RenderScene::new();
         assert_eq!(
-            TimeAxisSceneBuilder::append(
-                &mut scene,
-                &layout(),
-                &ticks,
-                &labels,
-                &[],
-                style(),
-                0,
-            ),
+            TimeAxisSceneBuilder::append(&mut scene, &layout(), &ticks, &labels, &[], style(), 0,),
             Err(TimeAxisSceneError::TextCountMismatch)
         );
         assert!(scene.is_empty());
