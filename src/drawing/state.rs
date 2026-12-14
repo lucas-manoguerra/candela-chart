@@ -113,20 +113,23 @@ impl DrawingStateManager {
     ) -> Option<(DrawingId, usize)> {
         let mut topmost: Option<(i32, usize, DrawingId, usize, f64)> = None;
         for (drawing_index, drawing) in self.drawings.iter().enumerate() {
-            if !drawing.is_visible() || drawing.is_locked() { continue; }
-            let Some(handles) = project(drawing) else { continue; };
+            if !drawing.is_visible() || drawing.is_locked() {\n                continue;\n            }
+            let Some(handles) = project(drawing) else {\n                continue;\n            };
             for (anchor_index, center) in handles.into_iter().enumerate() {
-                if !super::hit_test_point(point, center, options) { continue; }
+                if !super::hit_test_point(point, center, options) {\n                    continue;\n                }
                 let dx = point.0 - center.0;
                 let dy = point.1 - center.1;
                 let distance = dx.mul_add(dx, dy * dy);
-                let candidate = (drawing.z_index(), drawing_index, drawing.id(), anchor_index, distance);
+                let candidate = (\n                    drawing.z_index(),\n                    drawing_index,\n                    drawing.id(),\n                    anchor_index,\n                    distance,\n                );
                 let replace = match topmost {
                     None => true,
-                    Some(current) => (candidate.0, candidate.1) > (current.0, current.1)
-                        || ((candidate.0, candidate.1) == (current.0, current.1) && candidate.4 < current.4),
+                    Some(current) => {
+                        (candidate.0, candidate.1) > (current.0, current.1)
+                            || ((candidate.0, candidate.1) == (current.0, current.1)
+                                && candidate.4 < current.4)
+                    },
                 };
-                if replace { topmost = Some(candidate); }
+                if replace {\n                    topmost = Some(candidate);\n                }
             }
         }
         topmost.map(|(_, _, id, anchor_index, _)| (id, anchor_index))
