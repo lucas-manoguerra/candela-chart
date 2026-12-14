@@ -538,11 +538,7 @@ mod tests {
         let line = PriceLine::new(10.0).unwrap();
         let pointer = Point::new(plot.x() + 20.0, plot.y()).unwrap();
 
-        assert!(!line.hit_test_in_plot(
-            plot,
-            PriceCoordinate::new(-2.0).unwrap(),
-            pointer
-        ));
+        assert!(!line.hit_test_in_plot(plot, PriceCoordinate::new(-2.0).unwrap(), pointer));
         assert!(!line.hit_test_in_plot(
             plot,
             PriceCoordinate::new(plot.height()).unwrap(),
