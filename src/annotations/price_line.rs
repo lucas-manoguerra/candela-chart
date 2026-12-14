@@ -156,7 +156,7 @@ mod tests {
         let line = PriceLine::new(42.5).unwrap();
 
         assert_eq!(line.price(), 42.5);
-        assert_eq!(line.stroke().color(), red());
+        assert_eq!(line.stroke().color(), Color::rgba(255, 0, 0, 255));
         assert_eq!(line.stroke().width(), 1.0);
         assert_eq!(line.stroke().pattern(), StrokePattern::Dashed);
         assert!(line.line_visible());
@@ -199,7 +199,7 @@ mod tests {
     #[test]
     fn rejects_non_finite_price_and_invalid_hit_test_tolerance() {
         assert_eq!(
-            PriceLine::new(f64::NAN, red()),
+            PriceLine::new(f64::NAN),
             Err(PriceLineError::NonFinitePrice)
         );
         let line = PriceLine::new(1.0).unwrap();
