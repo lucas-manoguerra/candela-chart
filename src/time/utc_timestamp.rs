@@ -3,6 +3,8 @@ use core::{fmt, str::FromStr};
 use jiff::Timestamp;
 use thiserror::Error;
 
+use super::CalendarKey;
+
 /// An absolute instant on the UTC timeline with nanosecond precision.
 ///
 /// Jiff performs timestamp validation, parsing and timezone conversion
@@ -42,6 +44,19 @@ impl UtcTimestamp {
             .in_tz(time_zone)
             .map(|zoned| zoned.to_string())
             .map_err(|_| TimeZoneError)
+    }
+
+    pub(crate) fn calendar_key(self, time_zone: &str) -> Result<CalendarKey, TimeZoneError> {
+        let zoned = self.0.in_tz(time_zone).map_err(|_| TimeZoneError)?;
+        let date = zoned.date();
+        let week = zoned.iso_week_date();
+        Ok(CalendarKey {
+            year: date.year(),
+            month: date.month(),
+            day: date.day(),
+            iso_week_year: week.year(),
+            iso_week: week.week(),
+        })
     }
 }
 
