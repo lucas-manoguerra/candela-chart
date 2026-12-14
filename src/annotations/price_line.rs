@@ -89,10 +89,7 @@ impl PriceLine {
     }
 
     /// Sets the extra pointer hit-test tolerance on each side of the line.
-    pub fn with_hit_test_tolerance(
-        mut self,
-        tolerance: f64,
-    ) -> Result<Self, PriceLineError> {
+    pub fn with_hit_test_tolerance(mut self, tolerance: f64) -> Result<Self, PriceLineError> {
         if !tolerance.is_finite() {
             return Err(PriceLineError::NonFiniteHitTestTolerance);
         }
@@ -177,12 +174,9 @@ mod tests {
 
     #[test]
     fn builder_options_preserve_independent_line_and_axis_visibility() {
-        let stroke = Stroke::with_pattern(
-            Color::rgba(20, 80, 180, 255),
-            3.0,
-            StrokePattern::Dotted,
-        )
-        .unwrap();
+        let stroke =
+            Stroke::with_pattern(Color::rgba(20, 80, 180, 255), 3.0, StrokePattern::Dotted)
+                .unwrap();
         let background = Color::rgba(20, 80, 180, 255);
         let text = Color::rgba(255, 255, 255, 255);
         let line = PriceLine::new(12.0, red())
