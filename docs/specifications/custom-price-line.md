@@ -10,7 +10,7 @@ needed to produce a fixed horizontal line and optional price-axis label.
 
 The price remains in the owning series' raw price domain. A frontend resolves
 its plot coordinate with the owning series' PriceTransform and PriceScale.
-The annotation itself does not cache pixels or depend on a particular scale.
+The annotation itself does not cache pixels or depend on a particular scale. PriceLine::coordinate accepts the owning PriceScale and PriceTransform and delegates to the shared scale mapping.
 
 The frontend can then build the fixed overlay with PriceAxisMarker. PriceLine
 and PriceAxisMarker are intentionally separate: one is the domain contract,
