@@ -121,8 +121,9 @@ impl PriceLineInputRouter {
             PriceLineInputEvent::PointerDown { pointer_id, handle } => {
                 self.pointer_down(collection, pointer_id, handle, PointerDownTarget::PlotLine)
             }
-            PriceLineInputEvent::PointerDownOnAxisLabel { pointer_id, handle } => self
-                .pointer_down(collection, pointer_id, handle, PointerDownTarget::AxisLabel),
+            PriceLineInputEvent::PointerDownOnAxisLabel { pointer_id, handle } => {
+                self.pointer_down(collection, pointer_id, handle, PointerDownTarget::AxisLabel)
+            }
             PriceLineInputEvent::PointerDownAt {
                 pointer_id,
                 plot,
