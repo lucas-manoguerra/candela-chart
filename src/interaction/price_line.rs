@@ -1,5 +1,5 @@
 use crate::{
-    annotations::{PriceLineCollection, PriceLineHandle, PriceLineError},
+    annotations::{PriceLineCollection, PriceLineError, PriceLineHandle},
     scale::{PriceCoordinate, PriceScale, PriceTransform},
 };
 
