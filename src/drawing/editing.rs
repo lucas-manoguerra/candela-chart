@@ -148,8 +148,13 @@ impl DrawingEditController {
     }
 
     fn check_pointer(gesture: &EditGesture, pointer_id: u64) -> Result<(), DrawingEditError> {
-        if gesture.pointer_id == pointer_id { Ok(()) } else {
-            Err(DrawingEditError::PointerMismatch { expected: gesture.pointer_id, actual: pointer_id })
+        if gesture.pointer_id == pointer_id {
+            Ok(())
+        } else {
+            Err(DrawingEditError::PointerMismatch {
+                expected: gesture.pointer_id,
+                actual: pointer_id,
+            })
         }
     }
 }
@@ -170,8 +175,14 @@ mod tests {
         .unwrap()
     }
     fn drawing(locked: bool, visible: bool) -> Drawing {
-        let mut drawing = Drawing::new(DrawingId::new(42), "BTC-USD", DrawingTool::TrendLine,
-            vec![anchor(1, 100.0), anchor(2, 110.0)], DrawingStyle::default()).unwrap();
+        let mut drawing = Drawing::new(
+            DrawingId::new(42),
+            "BTC-USD",
+            DrawingTool::TrendLine,
+            vec![anchor(1, 100.0), anchor(2, 110.0)],
+            DrawingStyle::default(),
+        )
+        .unwrap();
         drawing.set_locked(locked);
         drawing.set_visible(visible);
         drawing
