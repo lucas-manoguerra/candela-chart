@@ -13,10 +13,18 @@ pub struct DrawingEditDraft {
 }
 
 impl DrawingEditDraft {
-    pub const fn drawing_id(&self) -> DrawingId { self.drawing_id }
-    pub fn original_anchors(&self) -> &[DrawingAnchor] { &self.original_anchors }
-    pub fn proposed_anchors(&self) -> &[DrawingAnchor] { &self.proposed_anchors }
-    pub const fn changed_anchor_index(&self) -> usize { self.changed_anchor_index }
+    pub const fn drawing_id(&self) -> DrawingId {
+        self.drawing_id
+    }
+    pub fn original_anchors(&self) -> &[DrawingAnchor] {
+        &self.original_anchors
+    }
+    pub fn proposed_anchors(&self) -> &[DrawingAnchor] {
+        &self.proposed_anchors
+    }
+    pub const fn changed_anchor_index(&self) -> usize {
+        self.changed_anchor_index
+    }
 }
 
 /// Pointer-captured, framework-independent anchor editor.
@@ -64,7 +72,10 @@ impl DrawingEditController {
         self.gesture.is_some()
     }
     pub const fn captured_pointer(&self) -> Option<u64> {
-        match self.gesture { Some(ref gesture) => Some(gesture.pointer_id), None => None }
+        match self.gesture {
+            Some(ref gesture) => Some(gesture.pointer_id),
+            None => None,
+        }
     }
     pub fn preview(&self) -> Option<&[DrawingAnchor]> {
         self.gesture
