@@ -78,7 +78,12 @@ impl BaselineSceneBuilder {
         let right = left + plot.width();
         let top = plot.y();
         let bottom = top + plot.height();
-        let bounds = PlotBounds { left, right, top, bottom };
+        let bounds = PlotBounds {
+            left,
+            right,
+            top,
+            bottom,
+        };
         let baseline_y = top
             + value_scale
                 .price_to_coordinate(baseline, value_transform)?
