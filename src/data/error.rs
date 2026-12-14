@@ -5,6 +5,8 @@ use thiserror::Error;
 pub enum DataError {
     #[error("chart values must be finite")]
     NonFiniteValue,
+    #[error("volume values must not be negative")]
+    NegativeVolume,
     #[error("OHLC high/low values are inconsistent")]
     InvalidOhlc,
     #[error("a series or shared chart domain cannot mix timestamp and calendar-date coordinates")]

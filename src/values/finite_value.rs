@@ -1,6 +1,6 @@
 use crate::data::DataError;
 
-use super::ChartValue;
+use super::{ChartValue, ScalarValue};
 
 /// A finite floating-point value suitable for chart coordinates.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -16,6 +16,12 @@ impl FiniteValue {
     }
 
     pub const fn get(self) -> f64 {
+        self.0
+    }
+}
+
+impl ScalarValue for FiniteValue {
+    fn scalar_value(&self) -> f64 {
         self.0
     }
 }
