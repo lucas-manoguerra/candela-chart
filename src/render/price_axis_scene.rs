@@ -49,6 +49,29 @@ impl PriceAxisSceneStyle {
     }
 }
 
+/// Borrowed inputs for building one pane's price-axis scene.
+#[derive(Clone, Copy, Debug)]
+pub struct PriceAxisSceneInput<'a> {
+    pane: &'a PaneLayout,
+    ticks: &'a [PriceTickMark],
+    labels: &'a [PriceAxisLabel],
+    label_texts: &'a [String],
+    label_widths: &'a [f64],
+}
+
+impl<'a> PriceAxisSceneInput<'a> {
+    /// Creates an input bundle. Text and measured widths must match the labels.
+    pub const fn new(
+        pane: &'a PaneLayout,
+        ticks: &'a [PriceTickMark],
+        labels: &'a [PriceAxisLabel],
+        label_texts: &'a [String],
+        label_widths: &'a [f64],
+    ) -> Self {
+        Self { pane, ticks, labels, label_texts, label_widths }
+    }
+}
+
 /// Appends one pane's price-axis baseline, ticks, and visible non-fixed labels.
 ///
 /// Fixed price markers remain a separate overlay and are not collision-adjusted
@@ -61,14 +84,11 @@ impl PriceAxisSceneBuilder {
     /// Label widths are measured by the renderer and used for right alignment.
     pub fn append(
         scene: &mut RenderScene,
-        pane: &PaneLayout,
-        ticks: &[PriceTickMark],
-        labels: &[PriceAxisLabel],
-        label_texts: &[String],
-        label_widths: &[f64],
+        input: PriceAxisSceneInput<'_>,
         style: PriceAxisSceneStyle,
         layer: i32,
     ) -> Result<usize, PriceAxisSceneError> {
+        let PriceAxisSceneInput { pane, ticks, labels, label_texts, label_widths } = input;
         if labels.len() != label_texts.len() || labels.len() != label_widths.len() {
             return Err(PriceAxisSceneError::TextCountMismatch);
         }
@@ -275,17 +295,10 @@ mod tests {
             .collect::<Vec<_>>();
         let mut scene = RenderScene::new();
 
-        let count = PriceAxisSceneBuilder::append(
-            &mut scene,
-            &pane(),
-            &ticks,
-            &labels,
-            &texts,
-            &[24.0; 2],
-            style(),
-            3,
-        )
-        .unwrap();
+        let pane = pane();
+        let widths = [24.0; 2];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &texts, &widths);
+        let count = PriceAxisSceneBuilder::append(&mut scene, input, style(), 3).unwrap();
 
         assert_eq!(count, 1 + ticks.len() + labels.len());
         assert_eq!(scene.len(), 1 + ticks.len() + labels.len());
@@ -311,32 +324,21 @@ mod tests {
             [PriceAxisLabel::new(PriceCoordinate::new(50.0).unwrap(), 12.0, 12.0).unwrap()];
         let mut scene = RenderScene::new();
 
+        let pane = pane();
+        let empty_texts = [];
+        let empty_widths = [];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &empty_texts, &empty_widths);
         assert_eq!(
-            PriceAxisSceneBuilder::append(
-                &mut scene,
-                &pane(),
-                &ticks,
-                &labels,
-                &[],
-                &[],
-                style(),
-                0,
-            ),
+            PriceAxisSceneBuilder::append(&mut scene, input, style(), 0),
             Err(PriceAxisSceneError::TextCountMismatch)
         );
         assert!(scene.is_empty());
 
+        let unmapped_texts = ["unmapped".to_owned()];
+        let widths = [20.0];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &unmapped_texts, &widths);
         assert_eq!(
-            PriceAxisSceneBuilder::append(
-                &mut scene,
-                &pane(),
-                &ticks,
-                &labels,
-                &["unmapped".to_owned()],
-                &[20.0],
-                style(),
-                0,
-            ),
+            PriceAxisSceneBuilder::append(&mut scene, input, style(), 0),
             Err(PriceAxisSceneError::LabelWithoutTick)
         );
         assert!(scene.is_empty());
@@ -357,17 +359,10 @@ mod tests {
         let texts = vec!["outside".to_owned(), "inside".to_owned()];
         let mut scene = RenderScene::new();
 
-        let count = PriceAxisSceneBuilder::append(
-            &mut scene,
-            &pane(),
-            &ticks,
-            &labels,
-            &texts,
-            &[20.0; 2],
-            style(),
-            0,
-        )
-        .unwrap();
+        let pane = pane();
+        let widths = [20.0; 2];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &texts, &widths);
+        let count = PriceAxisSceneBuilder::append(&mut scene, input, style(), 0).unwrap();
 
         assert_eq!(count, 1 + ticks.len() + 1);
         assert!(!scene.commands().iter().any(|command| matches!(
