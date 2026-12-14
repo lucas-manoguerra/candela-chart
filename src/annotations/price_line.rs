@@ -1,6 +1,9 @@
 //! Renderer-independent custom price-line annotation contract.
 
-use crate::render::{Color, Stroke, StrokePattern};
+use crate::{
+    render::{Color, Stroke, StrokePattern},
+    scale::{PriceCoordinate, PriceScale, PriceScaleError, PriceTransform},
+};
 
 /// A custom horizontal price line attached to a series or chart pane.
 ///
@@ -104,6 +107,18 @@ impl PriceLine {
         self.id.as_deref()
     }
 
+    /// Resolves the source price into plot-local pixels using its owning scale.
+    ///
+    /// The transform is supplied by the owning series, so percentage, indexed,
+    /// logarithmic, and normal series can share a price scale safely.
+    pub fn coordinate(
+        &self,
+        scale: &PriceScale,
+        transform: &PriceTransform,
+    ) -> Result<PriceCoordinate, PriceLineError> {
+        Ok(scale.price_to_coordinate(self.price, transform)?)
+    }
+
     pub const fn price(&self) -> f64 {
         self.price
     }
@@ -145,6 +160,8 @@ pub enum PriceLineError {
     NonFiniteHitTestTolerance,
     #[error("price-line hit-test tolerance must be non-negative")]
     NegativeHitTestTolerance,
+    #[error(transparent)]
+    PriceScale(#[from] PriceScaleError),
 }
 
 #[cfg(test)]
@@ -194,6 +211,46 @@ mod tests {
         assert_eq!(line.axis_label_background(), Some(background));
         assert_eq!(line.axis_label_text_color(), Some(text));
         assert_eq!(line.hit_test_tolerance(), 2.5);
+    }
+
+    #[test]
+    fn resolves_price_through_the_owning_series_transform() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(-100.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Percentage),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+        let line = PriceLine::new(110.0).unwrap();
+
+        assert_eq!(
+            line.coordinate(&scale, &transform).unwrap(),
+            scale.price_to_coordinate(110.0, &transform).unwrap()
+        );
+    }
+
+    #[test]
+    fn rejects_a_series_transform_that_does_not_match_the_shared_scale() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(0.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+        let line = PriceLine::new(50.0).unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+
+        assert_eq!(
+            line.coordinate(&scale, &transform),
+            Err(PriceLineError::PriceScale(
+                PriceScaleError::TransformModeMismatch
+            ))
+        );
     }
 
     #[test]
