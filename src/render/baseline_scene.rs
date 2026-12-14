@@ -16,6 +16,14 @@ use super::{Color, Point, Primitive, RenderScene, SceneError, Stroke};
 
 const GEOMETRY_EPSILON: f64 = 1.0e-6;
 
+#[derive(Clone, Copy)]
+struct PlotBounds {
+    left: f64,
+    right: f64,
+    top: f64,
+    bottom: f64,
+}
+
 /// Positive/negative fills and the series outline for a baseline series.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct BaselineStyle {
@@ -70,6 +78,7 @@ impl BaselineSceneBuilder {
         let right = left + plot.width();
         let top = plot.y();
         let bottom = top + plot.height();
+        let bounds = PlotBounds { left, right, top, bottom };
         let baseline_y = top
             + value_scale
                 .price_to_coordinate(baseline, value_transform)?
@@ -119,10 +128,7 @@ impl BaselineSceneBuilder {
                         } else {
                             style.negative_fill
                         },
-                        left,
-                        right,
-                        top,
-                        bottom,
+                        bounds,
                     )?;
                     push_fill(
                         &mut fills,
@@ -133,10 +139,7 @@ impl BaselineSceneBuilder {
                         } else {
                             style.negative_fill
                         },
-                        left,
-                        right,
-                        top,
-                        bottom,
+                        bounds,
                     )?;
                 } else {
                     let fill = if previous_raw >= baseline && raw >= baseline {
@@ -154,10 +157,7 @@ impl BaselineSceneBuilder {
                             Point::new(previous_point.x(), baseline_y)?,
                         ],
                         fill,
-                        left,
-                        right,
-                        top,
-                        bottom,
+                        bounds,
                     )?;
                 }
 
@@ -193,12 +193,15 @@ fn push_fill(
     layer: i32,
     polygon: Vec<Point>,
     fill: Color,
-    left: f64,
-    right: f64,
-    top: f64,
-    bottom: f64,
+    bounds: PlotBounds,
 ) -> Result<(), BaselineSceneError> {
-    let clipped = clip_polygon(polygon, left, right, top, bottom)?;
+    let clipped = clip_polygon(
+        polygon,
+        bounds.left,
+        bounds.right,
+        bounds.top,
+        bounds.bottom,
+    )?;
     if clipped.len() < 3 || polygon_area(&clipped).abs() <= GEOMETRY_EPSILON {
         return Ok(());
     }
