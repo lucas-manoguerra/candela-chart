@@ -80,7 +80,10 @@ impl HistogramSceneBuilder {
             return Err(HistogramSceneError::IndexMapMismatch);
         }
 
-        let baseline_y = plot.y() + value_scale.price_to_coordinate(baseline, value_transform)?.get();
+        let baseline_y = plot.y()
+            + value_scale
+                .price_to_coordinate(baseline, value_transform)?
+                .get();
         let right = plot.x() + plot.width();
         let bottom = plot.y() + plot.height();
         let bar_width = (horizontal.bar_spacing() * style.bar_width_ratio).min(plot.width());
@@ -102,7 +105,10 @@ impl HistogramSceneBuilder {
                 continue;
             }
 
-            let value_y = plot.y() + value_scale.price_to_coordinate(value.get(), value_transform)?.get();
+            let value_y = plot.y()
+                + value_scale
+                    .price_to_coordinate(value.get(), value_transform)?
+                    .get();
             let top = value_y.min(baseline_y).max(plot.y());
             let bar_bottom = value_y.max(baseline_y).min(bottom);
             if bar_bottom <= top {
@@ -117,11 +123,7 @@ impl HistogramSceneBuilder {
             pending.push(
                 layer,
                 Primitive::Rectangle {
-                    bounds: Rect::new(
-                        Point::new(left, top)?,
-                        right_edge - left,
-                        bar_bottom - top,
-                    )?,
+                    bounds: Rect::new(Point::new(left, top)?, right_edge - left, bar_bottom - top)?,
                     fill: Some(fill),
                     stroke: style.border,
                 },
@@ -290,8 +292,7 @@ mod tests {
                 .unwrap(),
             ])
             .unwrap();
-        let domain =
-            SharedTimeDomain::from_time_points([TimePoint::CalendarDate(date)]).unwrap();
+        let domain = SharedTimeDomain::from_time_points([TimePoint::CalendarDate(date)]).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
             pane.plot().width(),
