@@ -218,3 +218,98 @@ pub enum DrawingError {
     #[error(transparent)]
     Scene(#[from] SceneError),
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time::CalendarDate;
+
+    fn anchor(day: u8, price: f64) -> DrawingAnchor {
+        DrawingAnchor::new(
+            TimePoint::CalendarDate(CalendarDate::new(2026, 1, day).unwrap()),
+            price,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn constructs_domain_anchored_trend_line_with_safe_defaults() {
+        let drawing = Drawing::new(
+            DrawingId::new(42),
+            "BTC-USD",
+            DrawingTool::TrendLine,
+            vec![anchor(1, 100.0), anchor(2, 110.0)],
+            DrawingStyle::default(),
+        )
+        .unwrap();
+
+        assert_eq!(drawing.id().get(), 42);
+        assert_eq!(drawing.asset_id(), "BTC-USD");
+        assert!(drawing.is_visible());
+        assert!(!drawing.is_locked());
+        assert_eq!(drawing.z_index(), 0);
+        assert_eq!(drawing.anchors().len(), 2);
+    }
+
+    #[test]
+    fn rejects_invalid_asset_anchor_count_and_anchor_values() {
+        assert!(matches!(
+            DrawingAnchor::new(
+                TimePoint::CalendarDate(CalendarDate::new(2026, 1, 1).unwrap()),
+                f64::NAN
+            ),
+            Err(DrawingError::NonFinitePrice)
+        ));
+
+        assert!(matches!(
+            Drawing::new(
+                DrawingId::new(1),
+                "BTC-USD",
+                DrawingTool::TrendLine,
+                vec![anchor(1, 100.0)],
+                DrawingStyle::default()
+            ),
+            Err(DrawingError::InvalidAnchorCount { expected: 2, actual: 1 })
+        ));
+
+        assert!(matches!(
+            Drawing::new(
+                DrawingId::new(1),
+                " ",
+                DrawingTool::TrendLine,
+                vec![anchor(1, 100.0), anchor(2, 101.0)],
+                DrawingStyle::default()
+            ),
+            Err(DrawingError::EmptyAssetId)
+        ));
+    }
+
+    #[test]
+    fn updates_anchor_and_management_state_without_changing_identity() {
+        let mut drawing = Drawing::new(
+            DrawingId::new(7),
+            "ETH-USD",
+            DrawingTool::TrendLine,
+            vec![anchor(1, 100.0), anchor(2, 110.0)],
+            DrawingStyle::default(),
+        )
+        .unwrap();
+
+        drawing.set_anchor(1, anchor(3, 120.0)).unwrap();
+        drawing.set_visible(false);
+        drawing.set_locked(true);
+        drawing.set_group_id(Some(9));
+        drawing.set_z_index(4);
+
+        assert_eq!(drawing.id(), DrawingId::new(7));
+        assert_eq!(drawing.anchors()[1].price(), 120.0);
+        assert!(!drawing.is_visible());
+        assert!(drawing.is_locked());
+        assert_eq!(drawing.group_id(), Some(9));
+        assert_eq!(drawing.z_index(), 4);
+        assert!(matches!(
+            drawing.set_anchor(2, anchor(2, 1.0)),
+            Err(DrawingError::AnchorIndexOutOfRange(2))
+        ));
+    }
+}
