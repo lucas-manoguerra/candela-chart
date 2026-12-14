@@ -1,6 +1,7 @@
 //! Renderer-neutral scene and chart drawing helpers.
 mod area_scene;
 mod bar_scene;
+mod baseline_scene;
 mod candlestick_scene;
 mod grid;
 mod histogram_scene;
@@ -13,6 +14,7 @@ mod time_axis_scene;
 
 pub use area_scene::{AreaSceneBuilder, AreaSceneError, AreaStyle};
 pub use bar_scene::{BarSceneBuilder, BarSceneError, BarStyle};
+pub use baseline_scene::{BaselineSceneBuilder, BaselineSceneError, BaselineStyle};
 pub use candlestick_scene::{
     CandlePaint, CandlestickSceneBuilder, CandlestickSceneError, CandlestickStyle,
 };
