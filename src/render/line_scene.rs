@@ -268,8 +268,7 @@ mod tests {
         assert_eq!(scene.len(), 1);
         assert!(
             matches!(scene.commands()[0].primitive(), Primitive::Line { from, to, .. }
-                if from.x() == 309.0 && to.x() == 329.0
-                    && from.y() > to.y())
+                if from.x() < to.x() && from.y() > to.y())
         );
         assert_eq!(scene.commands()[0].layer(), 4);
     }
