@@ -154,7 +154,7 @@ mod tests {
         ));
         assert_eq!(
             state.drawings().iter().map(Drawing::id).collect::<Vec<_>>(),
-            vec![DrawingId(1), DrawingId(2)]
+            vec![DrawingId::new(1), DrawingId::new(2)]
         );
     }
 
@@ -178,7 +178,7 @@ mod tests {
         state.get_mut(DrawingId::new(1)).unwrap().set_visible(false);
         assert!(matches!(
             state.set_hovered(Some(DrawingId::new(1))),
-            Err(DrawingStateError::NotVisible(DrawingId(1)))
+            Err(DrawingStateError::NotVisible(id)) if id == DrawingId::new(1)
         ));
     }
 
