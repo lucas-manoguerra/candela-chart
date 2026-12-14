@@ -52,14 +52,8 @@ mod tests {
 
     #[test]
     fn rejects_negative_and_non_finite_volume() {
-        assert_eq!(
-            VolumeValue::new(-0.01),
-            Err(DataError::NegativeVolume)
-        );
-        assert_eq!(
-            VolumeValue::new(f64::NAN),
-            Err(DataError::NonFiniteValue)
-        );
+        assert_eq!(VolumeValue::new(-0.01), Err(DataError::NegativeVolume));
+        assert_eq!(VolumeValue::new(f64::NAN), Err(DataError::NonFiniteValue));
         assert_eq!(
             VolumeValue::new(f64::INFINITY),
             Err(DataError::NonFiniteValue)
