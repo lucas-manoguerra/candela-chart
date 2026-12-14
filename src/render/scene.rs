@@ -227,7 +227,11 @@ impl Primitive {
                     return Err(SceneError::InsufficientPolylinePoints);
                 }
             }
-            Self::Polygon {\n                points,\n                fill,\n                stroke,\n            } => {
+            Self::Polygon {
+                points,
+                fill,
+                stroke,
+            } => {
                 if points.len() < 3 {
                     return Err(SceneError::InsufficientPolygonPoints);
                 }
