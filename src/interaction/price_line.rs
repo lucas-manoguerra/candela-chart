@@ -16,6 +16,11 @@ pub enum PriceLineInputEvent {
         pointer_id: u64,
         handle: PriceLineHandle,
     },
+    /// Captures a line selected through its fixed price-axis label.
+    PointerDownOnAxisLabel {
+        pointer_id: u64,
+        handle: PriceLineHandle,
+    },
     /// Hit-tests the plot and captures its topmost visible price line.
     PointerDownAt {
         pointer_id: u64,
@@ -74,6 +79,12 @@ impl PriceLineInputOutcome {
 }
 
 #[derive(Clone, Copy, Debug)]
+enum PointerDownTarget {
+    PlotLine,
+    AxisLabel,
+}
+
+#[derive(Clone, Copy, Debug)]
 struct PointerCapture {
     pointer_id: u64,
     handle: PriceLineHandle,
@@ -108,8 +119,10 @@ impl PriceLineInputRouter {
     ) -> Result<PriceLineInputOutcome, PriceLineError> {
         match event {
             PriceLineInputEvent::PointerDown { pointer_id, handle } => {
-                self.pointer_down(collection, pointer_id, handle)
+                self.pointer_down(collection, pointer_id, handle, PointerDownTarget::PlotLine)
             }
+            PriceLineInputEvent::PointerDownOnAxisLabel { pointer_id, handle } => self
+                .pointer_down(collection, pointer_id, handle, PointerDownTarget::AxisLabel),
             PriceLineInputEvent::PointerDownAt {
                 pointer_id,
                 plot,
@@ -119,7 +132,7 @@ impl PriceLineInputRouter {
                 else {
                     return Ok(PriceLineInputOutcome::ignored());
                 };
-                self.pointer_down(collection, pointer_id, handle)
+                self.pointer_down(collection, pointer_id, handle, PointerDownTarget::PlotLine)
             }
             PriceLineInputEvent::PointerMove {
                 pointer_id,
@@ -151,6 +164,7 @@ impl PriceLineInputRouter {
         collection: &PriceLineCollection,
         pointer_id: u64,
         handle: PriceLineHandle,
+        target: PointerDownTarget,
     ) -> Result<PriceLineInputOutcome, PriceLineError> {
         if self.capture.is_some() {
             return Ok(PriceLineInputOutcome::ignored());
@@ -159,7 +173,11 @@ impl PriceLineInputRouter {
         let Some(line) = collection.get(handle) else {
             return Ok(PriceLineInputOutcome::ignored());
         };
-        if !line.line_visible() {
+        let visible = match target {
+            PointerDownTarget::PlotLine => line.line_visible(),
+            PointerDownTarget::AxisLabel => line.axis_label_visible(),
+        };
+        if !visible {
             return Ok(PriceLineInputOutcome::ignored());
         }
 
@@ -471,6 +489,67 @@ mod tests {
                     pointer_id: 5,
                     plot: pane.plot(),
                     pointer: outside,
+                },
+            )
+            .unwrap();
+
+        assert!(!outcome.is_consumed());
+        assert!(!router.has_pointer_capture());
+    }
+
+    #[test]
+    fn axis_label_pointer_down_can_capture_a_line_without_a_visible_plot_line() {
+        let mut collection = PriceLineCollection::new();
+        let handle = collection
+            .insert(
+                PriceLine::new(110.0)
+                    .unwrap()
+                    .with_line_visible(false)
+                    .with_axis_label_visible(true),
+            )
+            .unwrap();
+        let (scale, transform) = scale();
+        let mut router = PriceLineInputRouter::new();
+
+        let outcome = router
+            .route(
+                &mut collection,
+                &scale,
+                &transform,
+                PriceLineInputEvent::PointerDownOnAxisLabel {
+                    pointer_id: 12,
+                    handle,
+                },
+            )
+            .unwrap();
+
+        assert!(outcome.is_consumed());
+        assert_eq!(outcome.handle(), Some(handle));
+        assert!(router.has_pointer_capture());
+    }
+
+    #[test]
+    fn hidden_axis_label_cannot_start_a_label_drag() {
+        let mut collection = PriceLineCollection::new();
+        let handle = collection
+            .insert(
+                PriceLine::new(110.0)
+                    .unwrap()
+                    .with_line_visible(false)
+                    .with_axis_label_visible(false),
+            )
+            .unwrap();
+        let (scale, transform) = scale();
+        let mut router = PriceLineInputRouter::new();
+
+        let outcome = router
+            .route(
+                &mut collection,
+                &scale,
+                &transform,
+                PriceLineInputEvent::PointerDownOnAxisLabel {
+                    pointer_id: 12,
+                    handle,
                 },
             )
             .unwrap();

@@ -111,6 +111,61 @@ impl PriceAxisMarker {
         self.label_visible
     }
 
+    /// Returns the exact fixed-label rectangle used by scene generation.
+    ///
+    /// Labels outside the pane or explicitly hidden have no hit area. Invalid
+    /// visible geometry returns the same width/height errors as scene building.
+    pub fn label_bounds(
+        &self,
+        pane: &PaneLayout,
+    ) -> Result<Option<Rect>, PriceAxisMarkerError> {
+        if !self.label_visible {
+            return Ok(None);
+        }
+
+        let plot = pane.plot();
+        let axis = pane.price_axis();
+        let coordinate = self.coordinate.get();
+        if !(0.0..=plot.height()).contains(&coordinate) {
+            return Ok(None);
+        }
+        if self.label_height > axis.height() {
+            return Err(PriceAxisMarkerError::LabelTooTall);
+        }
+
+        let available_width = axis.width() - self.style.horizontal_padding * 2.0;
+        if available_width < 0.0 || self.text_width > available_width {
+            return Err(PriceAxisMarkerError::LabelTooWide);
+        }
+
+        let chart_y = plot.y() + coordinate;
+        let label_y = (chart_y - self.label_height / 2.0)
+            .clamp(axis.y(), axis.y() + axis.height() - self.label_height);
+        Ok(Some(Rect::new(
+            Point::new(axis.x(), label_y)?,
+            axis.width(),
+            self.label_height,
+        )?))
+    }
+
+    /// Tests a chart-local pointer against the fixed price-axis label.
+    pub fn hit_test_label(
+        &self,
+        pane: &PaneLayout,
+        pointer: Point,
+    ) -> Result<bool, PriceAxisMarkerError> {
+        let Some(bounds) = self.label_bounds(pane)? else {
+            return Ok(false);
+        };
+        let origin = bounds.origin();
+        let local_x = pointer.x() - origin.x();
+        let local_y = pointer.y() - origin.y();
+        Ok(local_x >= 0.0
+            && local_x < bounds.width()
+            && local_y >= 0.0
+            && local_y < bounds.height())
+    }
+
     pub const fn coordinate(&self) -> PriceCoordinate {
         self.coordinate
     }
@@ -137,23 +192,6 @@ impl PriceAxisMarkerSceneBuilder {
         let plot = pane.plot();
         let axis = pane.price_axis();
 
-        for marker in markers {
-            if !marker.label_visible {
-                continue;
-            }
-            if marker.label_height > axis.height()
-                && (0.0..=plot.height()).contains(&marker.coordinate.get())
-            {
-                return Err(PriceAxisMarkerError::LabelTooTall);
-            }
-            let available_width = axis.width() - marker.style.horizontal_padding * 2.0;
-            if (available_width < 0.0 || marker.text_width > available_width)
-                && (0.0..=plot.height()).contains(&marker.coordinate.get())
-            {
-                return Err(PriceAxisMarkerError::LabelTooWide);
-            }
-        }
-
         let mut pending = RenderScene::new();
         for marker in markers {
             let y = marker.coordinate.get();
@@ -173,17 +211,12 @@ impl PriceAxisMarkerSceneBuilder {
                 )?;
             }
 
-            if marker.label_visible {
-                let label_y = (chart_y - marker.label_height / 2.0)
-                    .clamp(axis.y(), axis.y() + axis.height() - marker.label_height);
+            if let Some(bounds) = marker.label_bounds(pane)? {
+                let label_y = bounds.origin().y();
                 pending.push(
                     layer,
                     Primitive::Rectangle {
-                        bounds: Rect::new(
-                            Point::new(axis.x(), label_y)?,
-                            axis.width(),
-                            marker.label_height,
-                        )?,
+                        bounds,
                         fill: Some(marker.style.label_fill),
                         stroke: marker.style.label_border,
                     },
@@ -295,6 +328,33 @@ mod tests {
                 if origin.x() == 366.0 && origin.y() == 71.0 && content == "125.50"
         ));
         assert!(scene.commands().iter().all(|command| command.layer() == 9));
+    }
+
+    #[test]
+    fn label_hit_testing_uses_the_rendered_bounds_and_respects_visibility() {
+        let pane = pane();
+        let marker = marker(80.0, "125.50");
+        let bounds = marker.label_bounds(&pane).unwrap().unwrap();
+        assert_eq!(bounds.origin().x(), 360.0);
+        assert_eq!(bounds.origin().y(), 71.0);
+        assert_eq!(bounds.width(), 40.0);
+        assert_eq!(bounds.height(), 18.0);
+
+        assert!(marker
+            .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
+            .unwrap());
+        assert!(!marker
+            .hit_test_label(&pane, Point::new(359.0, 80.0).unwrap())
+            .unwrap());
+        assert!(!marker
+            .hit_test_label(&pane, Point::new(370.0, 70.0).unwrap())
+            .unwrap());
+
+        let hidden = marker.with_label_visible(false);
+        assert_eq!(hidden.label_bounds(&pane).unwrap(), None);
+        assert!(!hidden
+            .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
+            .unwrap());
     }
 
     #[test]
