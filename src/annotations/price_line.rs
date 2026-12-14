@@ -1,8 +1,10 @@
 //! Renderer-independent custom price-line annotation contract.
 
 use crate::{
+    layout::LayoutRect,
     render::{
-        Color, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, Stroke, StrokePattern,
+        Color, Point, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, Stroke,
+        StrokePattern,
     },
     scale::{PriceCoordinate, PriceScale, PriceScaleError, PriceTransform},
 };
@@ -160,6 +162,31 @@ impl PriceLine {
     ) -> bool {
         self.line_visible
             && (pointer_coordinate.get() - line_coordinate.get()).abs() <= self.hit_test_tolerance
+    }
+
+    /// Tests a chart-local pointer against the line within its owning plot.
+    ///
+    /// The plot rectangle constrains both axes. The line coordinate remains
+    /// plot-local, while the pointer is chart-local; the plot origin is removed
+    /// before comparing vertical distance. The right and bottom plot edges are
+    /// exclusive so axis gutters do not count as plot hits.
+    pub fn hit_test_in_plot(
+        &self,
+        plot: LayoutRect,
+        line_coordinate: PriceCoordinate,
+        pointer: Point,
+    ) -> bool {
+        if !self.line_visible {
+            return false;
+        }
+
+        let local_x = pointer.x() - plot.x();
+        let local_y = pointer.y() - plot.y();
+        local_x >= 0.0
+            && local_x < plot.width()
+            && local_y >= 0.0
+            && local_y < plot.height()
+            && (local_y - line_coordinate.get()).abs() <= self.hit_test_tolerance
     }
 
     pub const fn price(&self) -> f64 {
@@ -395,6 +422,65 @@ mod tests {
 
         let hidden = line.with_line_visible(false);
         assert!(!hidden.hit_test(source, source));
+    }
+
+    #[test]
+    fn plot_hit_testing_constrains_pointer_to_the_owning_plot() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+            scale::PriceCoordinate,
+        };
+
+        let layout = ChartLayout::compute(
+            400.0,
+            300.0,
+            &[
+                PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap(),
+                PaneSpec::new(PaneId::new(2), 1.0, 0.0).unwrap(),
+            ],
+            LayoutOptions::new(40.0, 32.0, 8.0).unwrap(),
+        )
+        .unwrap();
+        let plot = layout.panes()[1].plot();
+        let line = PriceLine::new(10.0)
+            .unwrap()
+            .with_hit_test_tolerance(4.0)
+            .unwrap();
+        let line_y = 60.0;
+
+        assert!(line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() + 20.0, plot.y() + line_y + 4.0).unwrap(),
+        ));
+        assert!(!line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() + plot.width(), plot.y() + line_y).unwrap(),
+        ));
+        assert!(!line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() - 0.01, plot.y() + line_y).unwrap(),
+        ));
+        assert!(!line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() + 20.0, plot.y() - 0.01).unwrap(),
+        ));
+        assert!(!line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() + 20.0, plot.y() + plot.height()).unwrap(),
+        ));
+
+        let hidden = line.with_line_visible(false);
+        assert!(!hidden.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(line_y).unwrap(),
+            Point::new(plot.x() + 20.0, plot.y() + line_y).unwrap(),
+        ));
     }
 
     #[test]

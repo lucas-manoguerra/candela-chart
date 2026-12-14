@@ -59,3 +59,14 @@ PriceLine::hit_test compares the pointer's plot-local vertical coordinate with
 the original, unadjusted line coordinate. The configured tolerance extends
 symmetrically above and below the line. A hidden line is not hit-testable;
 axis-label hit testing remains a separate frontend concern.
+
+
+### Plot-bounded pointer hit testing
+
+PriceLine::hit_test_in_plot accepts a chart-local pointer and its owning
+LayoutRect. It rejects points outside the plot on either axis, translates the
+pointer's y coordinate into plot-local space, then applies the configured
+symmetric tolerance. The right and bottom plot edges are exclusive, preventing
+the adjacent price/time axes from being treated as plot hits. The existing
+vertical-only hit_test remains a lower-level helper when the caller has
+already constrained the pointer to the plot.
