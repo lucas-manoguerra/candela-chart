@@ -4,8 +4,7 @@ use crate::{
     layout::LayoutRect,
     render::{
         Color, Point, PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerStyle, PriceLineTitle,
-        PriceLineTitleError, Stroke,
-        StrokePattern,
+        PriceLineTitleError, Stroke, StrokePattern,
     },
     scale::{PriceCoordinate, PriceScale, PriceScaleError, PriceTransform},
 };
