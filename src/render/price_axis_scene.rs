@@ -357,6 +357,36 @@ mod tests {
     }
 
     #[test]
+    fn rejects_invalid_or_overwide_measured_labels_transactionally() {
+        let scale = scale();
+        let mut builder = PriceTickMarkBuilder::new();
+        let ticks = builder
+            .rebuild(&scale, &PriceTransform::normal(), 1.0, 40.0)
+            .unwrap()
+            .to_vec();
+        let labels = [PriceAxisLabel::new(ticks[0].coordinate(), 12.0, 12.0).unwrap()];
+        let texts = ["price".to_owned()];
+        let pane = pane();
+        let mut scene = RenderScene::new();
+
+        let invalid_widths = [f64::NAN];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &texts, &invalid_widths);
+        assert_eq!(
+            PriceAxisSceneBuilder::append(&mut scene, input, style(), 0),
+            Err(PriceAxisSceneError::InvalidLabelWidth)
+        );
+        assert!(scene.is_empty());
+
+        let overwide_widths = [33.0];
+        let input = PriceAxisSceneInput::new(&pane, &ticks, &labels, &texts, &overwide_widths);
+        assert_eq!(
+            PriceAxisSceneBuilder::append(&mut scene, input, style(), 0),
+            Err(PriceAxisSceneError::LabelTooWide)
+        );
+        assert!(scene.is_empty());
+    }
+
+    #[test]
     fn clips_ticks_and_labels_outside_the_axis() {
         let scale = scale();
         let mut builder = PriceTickMarkBuilder::new();
