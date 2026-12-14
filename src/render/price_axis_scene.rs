@@ -17,7 +17,7 @@ pub struct PriceAxisSceneStyle {
     text_color: Color,
     font_size: f64,
     tick_length: f64,
-    label_left_padding: f64,
+    label_right_padding: f64,
 }
 
 impl PriceAxisSceneStyle {
@@ -27,7 +27,7 @@ impl PriceAxisSceneStyle {
         text_color: Color,
         font_size: f64,
         tick_length: f64,
-        label_left_padding: f64,
+        label_right_padding: f64,
     ) -> Result<Self, PriceAxisSceneError> {
         if !font_size.is_finite() || font_size <= 0.0 {
             return Err(PriceAxisSceneError::InvalidFontSize);
@@ -35,7 +35,7 @@ impl PriceAxisSceneStyle {
         if !tick_length.is_finite() || tick_length <= 0.0 {
             return Err(PriceAxisSceneError::InvalidTickLength);
         }
-        if !label_left_padding.is_finite() || label_left_padding < 0.0 {
+        if !label_right_padding.is_finite() || label_right_padding < 0.0 {
             return Err(PriceAxisSceneError::InvalidLabelPadding);
         }
         Ok(Self {
@@ -44,7 +44,7 @@ impl PriceAxisSceneStyle {
             text_color,
             font_size,
             tick_length,
-            label_left_padding,
+            label_right_padding,
         })
     }
 }
@@ -57,24 +57,26 @@ pub struct PriceAxisSceneBuilder;
 
 impl PriceAxisSceneBuilder {
     /// Appends the scene transactionally. Labels and formatted strings are
-    /// parallel slices; every in-range label must refer to a supplied tick.
+    /// parallel slices; every in-range label must refer to a supplied tick, and label widths must be measured.
     pub fn append(
         scene: &mut RenderScene,
         pane: &PaneLayout,
         ticks: &[PriceTickMark],
         labels: &[PriceAxisLabel],
         label_texts: &[String],
+        label_widths: &[f64],
         style: PriceAxisSceneStyle,
         layer: i32,
     ) -> Result<usize, PriceAxisSceneError> {
-        if labels.len() != label_texts.len() {
+        if labels.len() != label_texts.len() || labels.len() != label_widths.len() {
             return Err(PriceAxisSceneError::TextCountMismatch);
         }
         validate_ticks(ticks)?;
 
         let axis = pane.price_axis();
         validate_labels(ticks, labels, axis.height())?;
-        if style.tick_length + style.label_left_padding > axis.width() {
+        validate_label_widths(labels, label_widths, axis.width() - style.tick_length - style.label_right_padding)?;
+        if style.tick_length + style.label_right_padding > axis.width() {
             return Err(PriceAxisSceneError::AxisTooNarrow);
         }
 
@@ -107,11 +109,11 @@ impl PriceAxisSceneBuilder {
             )?;
         }
 
-        for (label, content) in labels.iter().zip(label_texts) {
+        for ((label, content), width) in labels.iter().zip(label_texts).zip(label_widths) {
             if !(0.0..=axis.height()).contains(&label.coordinate().get()) {
                 continue;
             }
-            let text_x = left + style.tick_length + style.label_left_padding;
+            let text_x = left + axis.width() - style.label_right_padding - width;
             let text_y = top + label.render_coordinate().get() - label.height() / 2.0;
             pending.push(
                 layer,
@@ -136,6 +138,22 @@ fn validate_ticks(ticks: &[PriceTickMark]) -> Result<(), PriceAxisSceneError> {
     for pair in ticks.windows(2) {
         if pair[0].logical() >= pair[1].logical() {
             return Err(PriceAxisSceneError::UnorderedTicks);
+        }
+    }
+    Ok(())
+}
+
+fn validate_label_widths(
+    labels: &[PriceAxisLabel],
+    widths: &[f64],
+    available_width: f64,
+) -> Result<(), PriceAxisSceneError> {
+    for (label, width) in labels.iter().zip(widths) {
+        if !width.is_finite() || *width <= 0.0 {
+            return Err(PriceAxisSceneError::InvalidLabelWidth);
+        }
+        if (0.0..=f64::MAX).contains(&label.coordinate().get()) && *width > available_width {
+            return Err(PriceAxisSceneError::LabelTooWide);
         }
     }
     Ok(())
@@ -170,8 +188,12 @@ pub enum PriceAxisSceneError {
     InvalidLabelPadding,
     #[error("price-axis rectangle is too narrow for ticks and label padding")]
     AxisTooNarrow,
-    #[error("price-axis labels and formatted text must have matching lengths")]
+    #[error("price-axis labels, formatted text, and measured widths must have matching lengths")]
     TextCountMismatch,
+    #[error("price-axis label widths must be finite and greater than zero")]
+    InvalidLabelWidth,
+    #[error("a price-axis label is wider than the available axis content area")]
+    LabelTooWide,
     #[error("price-axis tick marks must be strictly ordered by logical value")]
     UnorderedTicks,
     #[error("a price-axis label does not reference a supplied tick")]
@@ -247,7 +269,7 @@ mod tests {
         let mut scene = RenderScene::new();
 
         let count =
-            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, style(), 3)
+            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, &[24.0; 2], style(), 3)
                 .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + labels.len());
@@ -257,7 +279,7 @@ mod tests {
         );
         assert!(scene.commands().iter().any(|command| matches!(
             command.primitive(),
-            Primitive::Text { origin, .. } if origin.x() == 368.0
+            Primitive::Text { origin, .. } if origin.x() == 372.0
         )));
         assert!(scene.commands().iter().all(|command| command.layer() == 3));
     }
@@ -287,6 +309,7 @@ mod tests {
                 &ticks,
                 &labels,
                 &["unmapped".to_owned()],
+                &[20.0],
                 style(),
                 0,
             ),
@@ -311,7 +334,7 @@ mod tests {
         let mut scene = RenderScene::new();
 
         let count =
-            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, style(), 0)
+            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, &[20.0; 2], style(), 0)
                 .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + 1);
