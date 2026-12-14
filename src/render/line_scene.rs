@@ -206,13 +206,26 @@ mod tests {
         let mut series = SeriesBuffer::new();
         series
             .replace_all(vec![
-                Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
-                Observation::value(TimePoint::CalendarDate(dates[1]), FiniteValue::new(80.0).unwrap()).unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[0]),
+                    FiniteValue::new(20.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[1]),
+                    FiniteValue::new(80.0).unwrap(),
+                )
+                .unwrap(),
                 Observation::whitespace(TimePoint::CalendarDate(dates[2])),
-                Observation::value(TimePoint::CalendarDate(dates[3]), FiniteValue::new(50.0).unwrap()).unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[3]),
+                    FiniteValue::new(50.0).unwrap(),
+                )
+                .unwrap(),
             ])
             .unwrap();
-        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let domain =
+            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
             pane.plot().width(),
@@ -239,15 +252,25 @@ mod tests {
         let (pane, series, map, horizontal, scale) = fixture();
         let mut scene = RenderScene::new();
         let count = LineSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), style(), 4,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            style(),
+            4,
+        )
+        .unwrap();
 
         assert_eq!(count, 1);
         assert_eq!(scene.len(), 1);
-        assert!(matches!(scene.commands()[0].primitive(), Primitive::Line { from, to, .. }
-            if from.x() == 309.0 && to.x() == 329.0
-                && from.y() > to.y()));
+        assert!(
+            matches!(scene.commands()[0].primitive(), Primitive::Line { from, to, .. }
+                if from.x() == 309.0 && to.x() == 329.0
+                    && from.y() > to.y())
+        );
         assert_eq!(scene.commands()[0].layer(), 4);
     }
 
@@ -255,21 +278,42 @@ mod tests {
     fn clips_segments_at_plot_edges() {
         let (pane, series, map, _, scale) = fixture();
         let horizontal = HorizontalScaleTransform::new(
-            pane.plot().width(), 20.0, 18.0, crate::data::LogicalIndex::new(3),
-        ).unwrap();
+            pane.plot().width(),
+            20.0,
+            18.0,
+            crate::data::LogicalIndex::new(3),
+        )
+        .unwrap();
         let mut scene = RenderScene::new();
         LineSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), style(), 0,
-        ).unwrap();
-        assert!(scene.commands().iter().all(|command| match command.primitive() {
-            Primitive::Line { from, to, .. } =>
-                from.x() >= pane.plot().x() && from.x() <= pane.plot().x() + pane.plot().width()
-                && to.x() >= pane.plot().x() && to.x() <= pane.plot().x() + pane.plot().width()
-                && from.y() >= pane.plot().y() && from.y() <= pane.plot().y() + pane.plot().height()
-                && to.y() >= pane.plot().y() && to.y() <= pane.plot().y() + pane.plot().height(),
-            _ => false,
-        }));
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            style(),
+            0,
+        )
+        .unwrap();
+        assert!(
+            scene
+                .commands()
+                .iter()
+                .all(|command| match command.primitive() {
+                    Primitive::Line { from, to, .. } =>
+                        from.x() >= pane.plot().x()
+                            && from.x() <= pane.plot().x() + pane.plot().width()
+                            && to.x() >= pane.plot().x()
+                            && to.x() <= pane.plot().x() + pane.plot().width()
+                            && from.y() >= pane.plot().y()
+                            && from.y() <= pane.plot().y() + pane.plot().height()
+                            && to.y() >= pane.plot().y()
+                            && to.y() <= pane.plot().y() + pane.plot().height(),
+                    _ => false,
+                })
+        );
     }
 
     #[test]
@@ -278,10 +322,19 @@ mod tests {
         let mut scene = RenderScene::new();
         assert!(matches!(
             LineSceneBuilder::append(
-                &mut scene, &pane, &series, &map, horizontal, &scale,
-                &PriceTransform::percentage(100.0).unwrap(), style(), 0,
+                &mut scene,
+                &pane,
+                &series,
+                &map,
+                horizontal,
+                &scale,
+                &PriceTransform::percentage(100.0).unwrap(),
+                style(),
+                0,
             ),
-            Err(LineSceneError::ValueScale(PriceScaleError::TransformModeMismatch))
+            Err(LineSceneError::ValueScale(
+                PriceScaleError::TransformModeMismatch
+            ))
         ));
         assert!(scene.is_empty());
     }
