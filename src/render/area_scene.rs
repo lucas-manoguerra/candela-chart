@@ -71,6 +71,7 @@ impl AreaSceneBuilder {
                 .get();
         let mut pending = RenderScene::new();
         let mut run = Vec::new();
+        let mut previous_above_baseline: Option<bool> = None;
 
         let flush = |run: &mut Vec<Point>, pending: &mut RenderScene| -> Result<(), AreaSceneError> {
             if run.len() < 2 {
@@ -99,6 +100,7 @@ impl AreaSceneBuilder {
         for (observation_index, observation) in series.observations().iter().enumerate() {
             let Some(value) = observation.value_ref() else {
                 flush(&mut run, &mut pending)?;
+                previous_above_baseline = None;
                 continue;
             };
             let logical_index = index_map
@@ -110,7 +112,30 @@ impl AreaSceneBuilder {
                 + value_scale
                     .price_to_coordinate(value.scalar_value(), value_transform)?
                     .get();
-            run.push(Point::new(x, y)?);
+            let current = Point::new(x, y)?;
+            let current_above_baseline = current.y() <= baseline_y;
+
+            if let (Some(previous), Some(previous_above)) =
+                (run.last().copied(), previous_above_baseline)
+            {
+                if previous_above != current_above_baseline {
+                    let denominator = current.y() - previous.y();
+                    let ratio = if denominator.abs() <= f64::EPSILON {
+                        0.0
+                    } else {
+                        (baseline_y - previous.y()) / denominator
+                    };
+                    let crossing = Point::new(
+                        previous.x() + ratio * (current.x() - previous.x()),
+                        baseline_y,
+                    )?;
+                    run.push(crossing);
+                    flush(&mut run, &mut pending)?;
+                    run.push(crossing);
+                }
+            }
+            run.push(current);
+            previous_above_baseline = Some(current_above_baseline);
         }
         flush(&mut run, &mut pending)?;
 
@@ -274,6 +299,20 @@ mod tests {
         assert_eq!(count, 1);
         assert!(matches!(scene.commands()[0].primitive(), Primitive::Polygon { points, fill: Some(_), .. } if points.len() >= 3));
         assert_eq!(scene.commands()[0].layer(), 2);
+    }
+
+    #[test]
+    fn splits_area_when_series_crosses_the_baseline() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mut scene = RenderScene::new();
+        let count = AreaSceneBuilder::append(
+            &mut scene, &pane, &series, &map, horizontal, &scale,
+            &PriceTransform::normal(), 50.0, style(), 0,
+        ).unwrap();
+        assert_eq!(count, 2);
+        assert!(scene.commands().iter().all(|command|
+            matches!(command.primitive(), Primitive::Polygon { points, .. } if points.len() >= 3)
+        ));
     }
 
     #[test]
