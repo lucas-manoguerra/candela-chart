@@ -15,8 +15,8 @@ each pane's independent price axis.
 
 Add PriceAxisSceneBuilder and PriceAxisSceneStyle. The builder draws the
 vertical axis baseline, in-range tick marks, and visible non-fixed labels.
-It consumes PriceTickMark and PriceAxisLabel values plus formatted strings
-provided by the caller.
+It consumes PriceTickMark and PriceAxisLabel values plus formatted strings and measured widths bundled in PriceAxisSceneInput.
+Text is right-aligned using those measured widths and the configured right padding.
 
 The builder verifies strictly increasing logical tick order and requires each
 label's source coordinate to match a supplied tick. It uses the label's
