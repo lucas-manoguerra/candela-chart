@@ -108,8 +108,7 @@ impl BaselineSceneBuilder {
             let current = Point::new(x, y)?;
 
             if let Some((previous_raw, previous_point)) = previous {
-                if (previous_raw - baseline).abs() <= f64::EPSILON
-                    && (raw - baseline).abs() <= f64::EPSILON
+                if previous_raw == baseline && raw == baseline
                 {
                     // A baseline-coincident segment has no fill area.
                 } else if (previous_raw < baseline && raw > baseline)
