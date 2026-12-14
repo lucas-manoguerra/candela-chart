@@ -115,10 +115,7 @@ impl PriceAxisMarker {
     ///
     /// Labels outside the pane or explicitly hidden have no hit area. Invalid
     /// visible geometry returns the same width/height errors as scene building.
-    pub fn label_bounds(
-        &self,
-        pane: &PaneLayout,
-    ) -> Result<Option<Rect>, PriceAxisMarkerError> {
+    pub fn label_bounds(&self, pane: &PaneLayout) -> Result<Option<Rect>, PriceAxisMarkerError> {
         if !self.label_visible {
             return Ok(None);
         }
@@ -340,21 +337,29 @@ mod tests {
         assert_eq!(bounds.width(), 40.0);
         assert_eq!(bounds.height(), 18.0);
 
-        assert!(marker
-            .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
-            .unwrap());
-        assert!(!marker
-            .hit_test_label(&pane, Point::new(359.0, 80.0).unwrap())
-            .unwrap());
-        assert!(!marker
-            .hit_test_label(&pane, Point::new(370.0, 70.0).unwrap())
-            .unwrap());
+        assert!(
+            marker
+                .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
+                .unwrap()
+        );
+        assert!(
+            !marker
+                .hit_test_label(&pane, Point::new(359.0, 80.0).unwrap())
+                .unwrap()
+        );
+        assert!(
+            !marker
+                .hit_test_label(&pane, Point::new(370.0, 70.0).unwrap())
+                .unwrap()
+        );
 
         let hidden = marker.with_label_visible(false);
         assert_eq!(hidden.label_bounds(&pane).unwrap(), None);
-        assert!(!hidden
-            .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
-            .unwrap());
+        assert!(
+            !hidden
+                .hit_test_label(&pane, Point::new(370.0, 80.0).unwrap())
+                .unwrap()
+        );
     }
 
     #[test]
