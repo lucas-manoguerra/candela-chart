@@ -56,6 +56,7 @@ impl UtcTimestamp {
             day: date.day(),
             iso_week_year: week.year(),
             iso_week: week.week(),
+            hour: Some(zoned.hour()),
         })
     }
 }

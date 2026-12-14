@@ -20,7 +20,7 @@ IANA timezone conversion and ISO week calculations.
 UTC timestamps require an explicit timezone. CalendarDate values remain civil
 dates and do not use timezone conversion. Classification compares local
 calendar fields and prioritizes Gregorian year, Gregorian month, ISO week,
-day, then intraday marks. The generator filters output to an inclusive visible
+day, then intraday marks when the local hour changes. The generator filters output to an inclusive visible
 pixel range while allowing off-screen input points to provide boundary
 context.
 

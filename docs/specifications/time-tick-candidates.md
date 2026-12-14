@@ -26,7 +26,7 @@ Classification priority is:
 2. Gregorian month changed: Month.
 3. ISO week-year or ISO week changed: Week.
 4. Gregorian day changed: Day.
-5. Same local day in a timestamp domain: Intraday.
+5. Same local date but a different local hour in a timestamp domain: Intraday.
 
 The ISO week-year is compared independently of the Gregorian year, so
 week-year boundaries are detected correctly. Gregorian year/month boundaries

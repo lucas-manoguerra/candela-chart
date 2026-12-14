@@ -46,6 +46,7 @@ impl CalendarDate {
             day: self.0.day(),
             iso_week_year: week.year(),
             iso_week: week.week(),
+            hour: None,
         }
     }
 }

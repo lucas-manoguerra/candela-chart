@@ -13,4 +13,5 @@ pub(crate) struct CalendarKey {
     pub(crate) day: i8,
     pub(crate) iso_week_year: i16,
     pub(crate) iso_week: i8,
+    pub(crate) hour: Option<i8>,
 }

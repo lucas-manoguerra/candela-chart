@@ -182,7 +182,7 @@ fn classify_boundary(
         Some(TimeTickWeight::Week)
     } else if previous.day != current.day {
         Some(TimeTickWeight::Day)
-    } else if domain == TimeDomain::UtcTimestamp {
+    } else if domain == TimeDomain::UtcTimestamp && previous.hour != current.hour {
         Some(TimeTickWeight::Intraday)
     } else {
         None
