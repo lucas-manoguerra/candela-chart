@@ -1,0 +1,325 @@
+//! Renderer-neutral drawing primitives and ordered scene commands.
+//!
+//! This module deliberately knows nothing about GPUI, windows, GPU resources,
+//! fonts, or platform surfaces. Frontends translate a validated scene into
+//! their native drawing API.
+
+use thiserror::Error;
+
+/// A finite point in chart-local logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Point {
+    x: f64,
+    y: f64,
+}
+
+impl Point {
+    pub fn new(x: f64, y: f64) -> Result<Self, SceneError> {
+        if !x.is_finite() || !y.is_finite() {
+            return Err(SceneError::NonFiniteGeometry);
+        }
+        Ok(Self { x, y })
+    }
+
+    pub const fn x(self) -> f64 { self.x }
+    pub const fn y(self) -> f64 { self.y }
+}
+
+/// A finite axis-aligned rectangle in chart-local logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Rect {
+    origin: Point,
+    width: f64,
+    height: f64,
+}
+
+impl Rect {
+    pub fn new(origin: Point, width: f64, height: f64) -> Result<Self, SceneError> {
+        if !width.is_finite() || !height.is_finite() {
+            return Err(SceneError::NonFiniteGeometry);
+        }
+        if width < 0.0 || height < 0.0 {
+            return Err(SceneError::NegativeExtent);
+        }
+        if !(origin.x + width).is_finite() || !(origin.y + height).is_finite() {
+            return Err(SceneError::NonFiniteGeometry);
+        }
+        Ok(Self { origin, width, height })
+    }
+
+    pub const fn origin(self) -> Point { self.origin }
+    pub const fn width(self) -> f64 { self.width }
+    pub const fn height(self) -> f64 { self.height }
+}
+
+/// An 8-bit sRGBA color. Alpha is not premultiplied.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct Color {
+    red: u8,
+    green: u8,
+    blue: u8,
+    alpha: u8,
+}
+
+impl Color {
+    pub const fn rgba(red: u8, green: u8, blue: u8, alpha: u8) -> Self {
+        Self { red, green, blue, alpha }
+    }
+    pub const fn red(self) -> u8 { self.red }
+    pub const fn green(self) -> u8 { self.green }
+    pub const fn blue(self) -> u8 { self.blue }
+    pub const fn alpha(self) -> u8 { self.alpha }
+}
+
+/// A solid stroke in logical pixels.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Stroke {
+    color: Color,
+    width: f64,
+}
+
+impl Stroke {
+    pub fn new(color: Color, width: f64) -> Result<Self, SceneError> {
+        if !width.is_finite() {
+            return Err(SceneError::NonFiniteStyle);
+        }
+        if width <= 0.0 {
+            return Err(SceneError::NonPositiveStrokeWidth);
+        }
+        Ok(Self { color, width })
+    }
+
+    pub const fn color(self) -> Color { self.color }
+    pub const fn width(self) -> f64 { self.width }
+}
+
+/// A renderer-independent primitive in painter's order.
+#[derive(Clone, Debug, PartialEq)]
+pub enum Primitive {
+    Rectangle {
+        bounds: Rect,
+        fill: Option<Color>,
+        stroke: Option<Stroke>,
+    },
+    Line {
+        from: Point,
+        to: Point,
+        stroke: Stroke,
+    },
+    Polyline {
+        points: Vec<Point>,
+        stroke: Stroke,
+    },
+    Circle {
+        center: Point,
+        radius: f64,
+        fill: Option<Color>,
+        stroke: Option<Stroke>,
+    },
+    Text {
+        origin: Point,
+        content: String,
+        size: f64,
+        color: Color,
+    },
+}
+
+impl Primitive {
+    fn validate(&self) -> Result<(), SceneError> {
+        match self {
+            Self::Rectangle { fill, stroke, .. } => {
+                if fill.is_none() && stroke.is_none() {
+                    return Err(SceneError::InvisiblePrimitive);
+                }
+            }
+            Self::Line { stroke, .. } => validate_stroke(*stroke)?,
+            Self::Polyline { points, stroke } => {
+                validate_stroke(*stroke)?;
+                if points.len() < 2 {
+                    return Err(SceneError::InsufficientPolylinePoints);
+                }
+            }
+            Self::Circle { radius, fill, stroke, .. } => {
+                if !radius.is_finite() {
+                    return Err(SceneError::NonFiniteGeometry);
+                }
+                if *radius <= 0.0 {
+                    return Err(SceneError::NonPositiveRadius);
+                }
+                if fill.is_none() && stroke.is_none() {
+                    return Err(SceneError::InvisiblePrimitive);
+                }
+            }
+            Self::Text { size, content, .. } => {
+                if !size.is_finite() {
+                    return Err(SceneError::NonFiniteStyle);
+                }
+                if *size <= 0.0 {
+                    return Err(SceneError::NonPositiveTextSize);
+                }
+                if content.is_empty() {
+                    return Err(SceneError::EmptyText);
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+fn validate_stroke(stroke: Stroke) -> Result<(), SceneError> {
+    if !stroke.width.is_finite() {
+        return Err(SceneError::NonFiniteStyle);
+    }
+    if stroke.width <= 0.0 {
+        return Err(SceneError::NonPositiveStrokeWidth);
+    }
+    Ok(())
+}
+
+/// One primitive tagged with a stable, caller-defined drawing layer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SceneCommand {
+    layer: i32,
+    primitive: Primitive,
+}
+
+impl SceneCommand {
+    pub const fn layer(&self) -> i32 { self.layer }
+    pub const fn primitive(&self) -> &Primitive { &self.primitive }
+}
+
+/// A validated, renderer-neutral collection of drawing commands.
+///
+/// Commands retain insertion order until `sort_by_layer` is requested.
+/// Sorting is stable, so commands within the same layer preserve painter's
+/// order. The scene does not own GPU resources or perform text shaping.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct RenderScene {
+    commands: Vec<SceneCommand>,
+}
+
+impl RenderScene {
+    pub fn new() -> Self { Self::default() }
+
+    pub fn push(&mut self, layer: i32, primitive: Primitive) -> Result<(), SceneError> {
+        primitive.validate()?;
+        self.commands.push(SceneCommand { layer, primitive });
+        Ok(())
+    }
+
+    pub fn commands(&self) -> &[SceneCommand] { &self.commands }
+    pub fn len(&self) -> usize { self.commands.len() }
+    pub fn is_empty(&self) -> bool { self.commands.is_empty() }
+
+    /// Stable-sort commands by ascending layer, preserving same-layer order.
+    pub fn sort_by_layer(&mut self) {
+        self.commands.sort_by_key(SceneCommand::layer);
+    }
+
+    /// Clears commands while retaining the scene's allocated capacity.
+    pub fn clear(&mut self) { self.commands.clear(); }
+}
+
+/// Errors produced when constructing or adding scene primitives.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum SceneError {
+    #[error("geometry must contain only finite coordinates and extents")]
+    NonFiniteGeometry,
+    #[error("rectangle extents must not be negative")]
+    NegativeExtent,
+    #[error("style values must be finite")]
+    NonFiniteStyle,
+    #[error("stroke width must be greater than zero")]
+    NonPositiveStrokeWidth,
+    #[error("circle radius must be greater than zero")]
+    NonPositiveRadius,
+    #[error("text size must be greater than zero")]
+    NonPositiveTextSize,
+    #[error("text content must not be empty")]
+    EmptyText,
+    #[error("a polyline must contain at least two points")]
+    InsufficientPolylinePoints,
+    #[error("a primitive must have a fill or stroke")]
+    InvisiblePrimitive,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn point(x: f64, y: f64) -> Point {
+        Point::new(x, y).unwrap()
+    }
+
+    fn stroke() -> Stroke {
+        Stroke::new(Color::rgba(10, 20, 30, 255), 1.0).unwrap()
+    }
+
+    #[test]
+    fn rejects_non_finite_and_negative_geometry() {
+        assert_eq!(Point::new(f64::NAN, 0.0), Err(SceneError::NonFiniteGeometry));
+        assert_eq!(
+            Rect::new(point(0.0, 0.0), -1.0, 2.0),
+            Err(SceneError::NegativeExtent)
+        );
+        assert_eq!(
+            Rect::new(point(f64::MAX, 0.0), f64::MAX, 1.0),
+            Err(SceneError::NonFiniteGeometry)
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_primitive_styles_and_shapes() {
+        assert_eq!(
+            Stroke::new(Color::rgba(0, 0, 0, 255), 0.0),
+            Err(SceneError::NonPositiveStrokeWidth)
+        );
+        assert_eq!(
+            Stroke::new(Color::rgba(0, 0, 0, 255), f64::INFINITY),
+            Err(SceneError::NonFiniteStyle)
+        );
+        let mut scene = RenderScene::new();
+        assert_eq!(
+            scene.push(0, Primitive::Polyline { points: vec![point(0.0, 0.0)], stroke: stroke() }),
+            Err(SceneError::InsufficientPolylinePoints)
+        );
+        assert_eq!(
+            scene.push(0, Primitive::Circle {
+                center: point(0.0, 0.0), radius: 0.0, fill: Some(Color::rgba(0, 0, 0, 255)), stroke: None
+            }),
+            Err(SceneError::NonPositiveRadius)
+        );
+    }
+
+    #[test]
+    fn stable_layer_sort_preserves_order_within_each_layer() {
+        let mut scene = RenderScene::new();
+        let color_a = Color::rgba(1, 0, 0, 255);
+        let color_b = Color::rgba(2, 0, 0, 255);
+        scene.push(2, Primitive::Text {
+            origin: point(0.0, 0.0), content: "top".into(), size: 12.0, color: color_a
+        }).unwrap();
+        scene.push(1, Primitive::Rectangle {
+            bounds: Rect::new(point(0.0, 0.0), 10.0, 10.0),
+            fill: Some(color_a), stroke: None
+        }).unwrap();
+        scene.push(2, Primitive::Text {
+            origin: point(1.0, 1.0), content: "also top".into(), size: 12.0, color: color_b
+        }).unwrap();
+
+        scene.sort_by_layer();
+
+        assert_eq!(scene.commands().iter().map(SceneCommand::layer).collect::<Vec<_>>(), [1, 2, 2]);
+        assert!(matches!(scene.commands()[1].primitive(), Primitive::Text { content, .. } if content == "top"));
+        assert!(matches!(scene.commands()[2].primitive(), Primitive::Text { content, .. } if content == "also top"));
+    }
+
+    #[test]
+    fn clear_retains_a_valid_empty_scene() {
+        let mut scene = RenderScene::new();
+        scene.push(0, Primitive::Line { from: point(0.0, 0.0), to: point(1.0, 1.0), stroke: stroke() }).unwrap();
+        scene.clear();
+        assert!(scene.is_empty());
+        assert_eq!(scene.len(), 0);
+    }
+}
