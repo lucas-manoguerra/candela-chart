@@ -35,13 +35,26 @@ impl TimeTickCandidate {
         if index.get() < 0 {
             return Err(TimeTickMarkError::NegativeLogicalIndex);
         }
-        Ok(Self { index, time, coordinate, weight })
+        Ok(Self {
+            index,
+            time,
+            coordinate,
+            weight,
+        })
     }
 
-    pub const fn index(self) -> LogicalIndex { self.index }
-    pub const fn time(self) -> TimePoint { self.time }
-    pub const fn coordinate(self) -> ScreenCoordinate { self.coordinate }
-    pub const fn weight(self) -> TimeTickWeight { self.weight }
+    pub const fn index(self) -> LogicalIndex {
+        self.index
+    }
+    pub const fn time(self) -> TimePoint {
+        self.time
+    }
+    pub const fn coordinate(self) -> ScreenCoordinate {
+        self.coordinate
+    }
+    pub const fn weight(self) -> TimeTickWeight {
+        self.weight
+    }
 }
 
 /// Accepted time-axis tick in shared-domain and plot-local coordinates.
@@ -99,7 +112,9 @@ pub struct TimeTickMarkBuilder {
 }
 
 impl TimeTickMarkBuilder {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Selects marks separated by at least the requested horizontal pixel gap.
     ///
@@ -136,12 +151,21 @@ impl TimeTickMarkBuilder {
             let group_start = self.scratch.len();
             let mut group_fits = true;
 
-            for candidate in candidates.iter().copied().filter(|item| item.weight == weight) {
+            for candidate in candidates
+                .iter()
+                .copied()
+                .filter(|item| item.weight == weight)
+            {
                 let coordinate = candidate.coordinate.get();
-                if has_spacing(&self.selected_coordinates, coordinate, minimum_pixel_spacing)
-                    && has_spacing(&self.group_coordinates, coordinate, minimum_pixel_spacing)
+                if has_spacing(
+                    &self.selected_coordinates,
+                    coordinate,
+                    minimum_pixel_spacing,
+                ) && has_spacing(&self.group_coordinates, coordinate, minimum_pixel_spacing)
                 {
-                    let insertion = self.group_coordinates.partition_point(|item| *item < coordinate);
+                    let insertion = self
+                        .group_coordinates
+                        .partition_point(|item| *item < coordinate);
                     self.group_coordinates.insert(insertion, coordinate);
                     self.scratch.push(TimeTickMark::from_candidate(candidate));
                 } else {
@@ -158,7 +182,9 @@ impl TimeTickMarkBuilder {
             }
 
             for coordinate in self.group_coordinates.iter().copied() {
-                let insertion = self.selected_coordinates.partition_point(|item| *item < coordinate);
+                let insertion = self
+                    .selected_coordinates
+                    .partition_point(|item| *item < coordinate);
                 self.selected_coordinates.insert(insertion, coordinate);
             }
         }
@@ -171,7 +197,9 @@ impl TimeTickMarkBuilder {
         Ok(&self.marks)
     }
 
-    pub fn marks(&self) -> &[TimeTickMark] { &self.marks }
+    pub fn marks(&self) -> &[TimeTickMark] {
+        &self.marks
+    }
 
     /// Clears published marks while retaining allocated capacity.
     pub fn reset(&mut self) {
@@ -196,10 +224,9 @@ fn validate_candidates(candidates: &[TimeTickCandidate]) -> Result<(), TimeTickM
 
 fn has_spacing(selected: &[f64], candidate: f64, minimum_spacing: f64) -> bool {
     let insertion = selected.partition_point(|coordinate| *coordinate < candidate);
-    let left_fits = insertion == 0
-        || candidate - selected[insertion - 1] >= minimum_spacing;
-    let right_fits = insertion == selected.len()
-        || selected[insertion] - candidate >= minimum_spacing;
+    let left_fits = insertion == 0 || candidate - selected[insertion - 1] >= minimum_spacing;
+    let right_fits =
+        insertion == selected.len() || selected[insertion] - candidate >= minimum_spacing;
     left_fits && right_fits
 }
 
@@ -215,7 +242,8 @@ mod tests {
             TimePoint::CalendarDate(date),
             ScreenCoordinate::new(x).unwrap(),
             weight,
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     #[test]
@@ -228,7 +256,10 @@ mod tests {
         ];
         let mut builder = TimeTickMarkBuilder::new();
         let marks = builder.rebuild(&input, 15.0, false).unwrap();
-        assert_eq!(marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(), vec![1, 3]);
+        assert_eq!(
+            marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(),
+            vec![1, 3]
+        );
     }
 
     #[test]
@@ -240,7 +271,10 @@ mod tests {
         ];
         let mut builder = TimeTickMarkBuilder::new();
         let marks = builder.rebuild(&input, 15.0, false).unwrap();
-        assert_eq!(marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(), vec![0, 2]);
+        assert_eq!(
+            marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(),
+            vec![0, 2]
+        );
     }
 
     #[test]
@@ -265,7 +299,10 @@ mod tests {
         ];
         let mut builder = TimeTickMarkBuilder::new();
         let marks = builder.rebuild(&input, 10.0, false).unwrap();
-        assert_eq!(marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(), vec![0, 1, 2]);
+        assert_eq!(
+            marks.iter().map(|m| m.index().get()).collect::<Vec<_>>(),
+            vec![0, 1, 2]
+        );
     }
 
     #[test]
@@ -302,7 +339,8 @@ mod tests {
             TimePoint::UtcTimestamp(timestamp),
             ScreenCoordinate::new(12.0).unwrap(),
             TimeTickWeight::Day,
-        ).unwrap();
+        )
+        .unwrap();
         assert_eq!(candidate.time(), TimePoint::UtcTimestamp(timestamp));
     }
 }

@@ -72,7 +72,9 @@ pub use price_tick_span::PriceTickSpanCalculator;
 pub use price_tick_span_error::PriceTickSpanError;
 pub use price_transform::{LogarithmicFormula, PriceTransform};
 pub use time_scale::{TimePointRange, TimeScale, TimeScaleError};
-pub use time_tick_mark::{TimeTickCandidate, TimeTickMark, TimeTickMarkBuilder, TimeTickMarkError, TimeTickWeight};
+pub use time_tick_mark::{
+    TimeTickCandidate, TimeTickMark, TimeTickMarkBuilder, TimeTickMarkError, TimeTickWeight,
+};
 pub use viewport::{
     HorizontalDataDomainChange, HorizontalScrollBounds, HorizontalViewport, RightOffsetMode,
 };
