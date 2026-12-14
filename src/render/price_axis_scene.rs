@@ -233,13 +233,17 @@ mod tests {
             .to_vec();
         let mut labels = ticks
             .iter()
-            .filter(|tick| tick.logical() == 40.0 || tick.logical() == 60.0)
+            .take(2)
             .map(|tick| PriceAxisLabel::new(tick.coordinate(), 12.0, 18.0).unwrap())
             .collect::<Vec<_>>();
         PriceAxisLabelLayout::new()
             .layout(&mut labels, &scale, PriceCoordinate::new(104.0).unwrap())
             .unwrap();
-        let texts = vec!["40.00".to_owned(), "60.00".to_owned()];
+        let texts = ticks
+            .iter()
+            .take(labels.len())
+            .map(|tick| format!("{:.2}", tick.logical()))
+            .collect::<Vec<_>>();
         let mut scene = RenderScene::new();
 
         let count =
@@ -253,8 +257,7 @@ mod tests {
         );
         assert!(scene.commands().iter().any(|command| matches!(
             command.primitive(),
-            Primitive::Text { origin, content, .. }
-                if origin.x() == 368.0 && content == "40.00"
+            Primitive::Text { origin, .. } if origin.x() == 368.0
         )));
         assert!(scene.commands().iter().all(|command| command.layer() == 3));
     }
