@@ -73,29 +73,33 @@ impl AreaSceneBuilder {
         let mut run = Vec::new();
         let mut previous_above_baseline: Option<bool> = None;
 
-        let flush = |run: &mut Vec<Point>, pending: &mut RenderScene| -> Result<(), AreaSceneError> {
-            if run.len() < 2 {
+        let flush =
+            |run: &mut Vec<Point>, pending: &mut RenderScene| -> Result<(), AreaSceneError> {
+                if run.len() < 2 {
+                    run.clear();
+                    return Ok(());
+                }
+                let mut polygon = Vec::with_capacity(run.len() + 2);
+                polygon.extend(run.iter().copied());
+                polygon.push(Point::new(
+                    run.last().expect("run has at least two points").x(),
+                    baseline_y,
+                )?);
+                polygon.push(Point::new(run[0].x(), baseline_y)?);
+                let clipped = clip_polygon(polygon, plot.x(), right, plot.y(), bottom)?;
+                if clipped.len() >= 3 {
+                    pending.push(
+                        layer,
+                        Primitive::Polygon {
+                            points: clipped,
+                            fill: Some(style.fill),
+                            stroke: style.outline,
+                        },
+                    )?;
+                }
                 run.clear();
-                return Ok(());
-            }
-            let mut polygon = Vec::with_capacity(run.len() + 2);
-            polygon.extend(run.iter().copied());
-            polygon.push(Point::new(run.last().expect("run has at least two points").x(), baseline_y)?);
-            polygon.push(Point::new(run[0].x(), baseline_y)?);
-            let clipped = clip_polygon(polygon, plot.x(), right, plot.y(), bottom)?;
-            if clipped.len() >= 3 {
-                pending.push(
-                    layer,
-                    Primitive::Polygon {
-                        points: clipped,
-                        fill: Some(style.fill),
-                        stroke: style.outline,
-                    },
-                )?;
-            }
-            run.clear();
-            Ok(())
-        };
+                Ok(())
+            };
 
         for (observation_index, observation) in series.observations().iter().enumerate() {
             let Some(value) = observation.value_ref() else {
@@ -165,7 +169,7 @@ fn clip_polygon(
         for current in input {
             let current_inside = inside(current, edge, left, right, top, bottom);
             if current_inside != previous_inside {
-                points.push(intersection(previous, current, edge, left, right, top, bottom)?);
+                points.push(intersection(\n                    previous, current, edge, left, right, top, bottom,\n                )?);
             }
             if current_inside {
                 points.push(current);
@@ -199,13 +203,13 @@ fn intersection(
         0 | 1 => {
             let x = if edge == 0 { left } else { right };
             let dx = to.x() - from.x();
-            let t = if dx.abs() <= f64::EPSILON { 0.0 } else { (x - from.x()) / dx };
+            let t = if dx.abs() <= f64::EPSILON {\n                0.0\n            } else {\n                (x - from.x()) / dx\n            };
             (x, from.y() + t * (to.y() - from.y()))
         }
         _ => {
             let y = if edge == 2 { top } else { bottom };
             let dy = to.y() - from.y();
-            let t = if dy.abs() <= f64::EPSILON { 0.0 } else { (y - from.y()) / dy };
+            let t = if dy.abs() <= f64::EPSILON {\n                0.0\n            } else {\n                (y - from.y()) / dy\n            };
             (from.x() + t * (to.x() - from.x()), y)
         }
     };
@@ -265,22 +269,27 @@ mod tests {
         let mut series = SeriesBuffer::new();
         series
             .replace_all(vec![
-                Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
-                Observation::value(TimePoint::CalendarDate(dates[1]), FiniteValue::new(80.0).unwrap()).unwrap(),
+                Observation::value(\n                    TimePoint::CalendarDate(dates[0]),\n                    FiniteValue::new(20.0).unwrap(),\n                )\n                .unwrap(),
+                Observation::value(\n                    TimePoint::CalendarDate(dates[1]),\n                    FiniteValue::new(80.0).unwrap(),\n                )\n                .unwrap(),
                 Observation::whitespace(TimePoint::CalendarDate(dates[2])),
-                Observation::value(TimePoint::CalendarDate(dates[3]), FiniteValue::new(50.0).unwrap()).unwrap(),
+                Observation::value(\n                    TimePoint::CalendarDate(dates[3]),\n                    FiniteValue::new(50.0).unwrap(),\n                )\n                .unwrap(),
             ])
             .unwrap();
-        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let domain =\n            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
-            pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap(),
-        ).unwrap();
+            pane.plot().width(),
+            20.0,
+            0.0,
+            domain.last_index().unwrap(),
+        )
+        .unwrap();
         let scale = PriceScale::new(
             pane.plot().height(),
             PriceScaleRange::new(0.0, 100.0).unwrap(),
             PriceScaleOptions::new(PriceScaleMode::Normal),
-        ).unwrap();
+        )
+        .unwrap();
         (pane, series, map, horizontal, scale)
     }
 
@@ -293,11 +302,22 @@ mod tests {
         let (pane, series, map, horizontal, scale) = fixture();
         let mut scene = RenderScene::new();
         let count = AreaSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), 0.0, style(), 2,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            0.0,
+            style(),
+            2,
+        )
+        .unwrap();
         assert_eq!(count, 1);
-        assert!(matches!(scene.commands()[0].primitive(), Primitive::Polygon { points, fill: Some(_), .. } if points.len() >= 3));
+        assert!(
+            matches!(scene.commands()[0].primitive(), Primitive::Polygon { points, fill: Some(_), .. } if points.len() >= 3)
+        );
         assert_eq!(scene.commands()[0].layer(), 2);
     }
 
@@ -306,9 +326,18 @@ mod tests {
         let (pane, series, map, horizontal, scale) = fixture();
         let mut scene = RenderScene::new();
         let count = AreaSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), 50.0, style(), 0,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0,
+            style(),
+            0,
+        )
+        .unwrap();
         assert_eq!(count, 2);
         assert!(scene.commands().iter().all(|command|
             matches!(command.primitive(), Primitive::Polygon { points, .. } if points.len() >= 3)
@@ -321,8 +350,16 @@ mod tests {
         let mut scene = RenderScene::new();
         assert_eq!(
             AreaSceneBuilder::append(
-                &mut scene, &pane, &series, &map, horizontal, &scale,
-                &PriceTransform::normal(), f64::NAN, style(), 0,
+                &mut scene,
+                &pane,
+                &series,
+                &map,
+                horizontal,
+                &scale,
+                &PriceTransform::normal(),
+                f64::NAN,
+                style(),
+                0,
             ),
             Err(AreaSceneError::NonFiniteBaseline),
         );
@@ -334,16 +371,25 @@ mod tests {
         let (pane, series, map, horizontal, scale) = fixture();
         let mut scene = RenderScene::new();
         AreaSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), 0.0, style(), 0,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            0.0,
+            style(),
+            0,
+        )
+        .unwrap();
         let plot = pane.plot();
         for command in scene.commands() {
             if let Primitive::Polygon { points, .. } = command.primitive() {
-                assert!(points.iter().all(|point|
-                    point.x() >= plot.x() && point.x() <= plot.x() + plot.width()
-                    && point.y() >= plot.y() && point.y() <= plot.y() + plot.height()
-                ));
+                assert!(points.iter().all(|point| point.x() >= plot.x()
+                    && point.x() <= plot.x() + plot.width()
+                    && point.y() >= plot.y()
+                    && point.y() <= plot.y() + plot.height()));
             }
         }
     }
