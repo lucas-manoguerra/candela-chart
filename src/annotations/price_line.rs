@@ -143,8 +143,10 @@ impl PriceLine {
             style = style.with_text_color(text_color);
         }
 
-        Ok(PriceAxisMarker::new(coordinate, text, text_width, label_height, style)?
-            .with_label_visible(self.axis_label_visible))
+        Ok(
+            PriceAxisMarker::new(coordinate, text, text_width, label_height, style)?
+                .with_label_visible(self.axis_label_visible),
+        )
     }
 
     pub const fn price(&self) -> f64 {
@@ -318,7 +320,10 @@ mod tests {
             PriceAxisMarkerSceneBuilder::append(&mut scene, &pane, &[line_only], 0).unwrap(),
             1
         );
-        assert!(matches!(scene.commands()[0].primitive(), Primitive::Line { .. }));
+        assert!(matches!(
+            scene.commands()[0].primitive(),
+            Primitive::Line { .. }
+        ));
 
         scene.clear();
         let label_only = PriceLine::new(10.0)
@@ -340,7 +345,10 @@ mod tests {
             Primitive::Rectangle { fill: Some(color), .. }
                 if *color == Color::rgba(10, 90, 140, 255)
         ));
-        assert!(matches!(scene.commands()[1].primitive(), Primitive::Text { .. }));
+        assert!(matches!(
+            scene.commands()[1].primitive(),
+            Primitive::Text { .. }
+        ));
 
         scene.clear();
         let hidden = PriceLine::new(10.0)
