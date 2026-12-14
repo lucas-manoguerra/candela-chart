@@ -139,7 +139,7 @@ impl DrawingStateManager {
                         (candidate.0, candidate.1) > (current.0, current.1)
                             || ((candidate.0, candidate.1) == (current.0, current.1)
                                 && candidate.4 < current.4)
-                    },
+                    }
                 };
                 if replace {
                     topmost = Some(candidate);
