@@ -479,7 +479,7 @@ mod tests {
         )
         .unwrap()
         .panes()[0]
-        .plot();
+            .plot();
         let scale = PriceScale::new(
             plot.height(),
             PriceScaleRange::new(-100.0, 100.0).unwrap(),
