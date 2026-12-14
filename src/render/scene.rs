@@ -192,6 +192,12 @@ pub enum Primitive {
         points: Vec<Point>,
         stroke: Stroke,
     },
+    /// A closed polygon with an optional fill and outline.
+    Polygon {
+        points: Vec<Point>,
+        fill: Option<Color>,
+        stroke: Option<Stroke>,
+    },
     Circle {
         center: Point,
         radius: f64,
@@ -219,6 +225,17 @@ impl Primitive {
                 validate_stroke(*stroke)?;
                 if points.len() < 2 {
                     return Err(SceneError::InsufficientPolylinePoints);
+                }
+            }
+            Self::Polygon { points, fill, stroke } => {
+                if points.len() < 3 {
+                    return Err(SceneError::InsufficientPolygonPoints);
+                }
+                if fill.is_none() && stroke.is_none() {
+                    return Err(SceneError::InvisiblePrimitive);
+                }
+                if let Some(stroke) = stroke {
+                    validate_stroke(*stroke)?;
                 }
             }
             Self::Circle {
@@ -340,6 +357,8 @@ pub enum SceneError {
     EmptyText,
     #[error("a polyline must contain at least two points")]
     InsufficientPolylinePoints,
+    #[error("a polygon must contain at least three points")]
+    InsufficientPolygonPoints,
     #[error("a primitive must have a fill or stroke")]
     InvisiblePrimitive,
 }
@@ -392,6 +411,17 @@ mod tests {
                 }
             ),
             Err(SceneError::InsufficientPolylinePoints)
+        );
+        assert_eq!(
+            scene.push(
+                0,
+                Primitive::Polygon {
+                    points: vec![point(0.0, 0.0), point(1.0, 0.0)],
+                    fill: Some(Color::rgba(0, 0, 0, 255)),
+                    stroke: None,
+                }
+            ),
+            Err(SceneError::InsufficientPolygonPoints)
         );
         assert_eq!(
             scene.push(
