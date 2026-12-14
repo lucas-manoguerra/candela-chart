@@ -57,13 +57,19 @@ pub enum DrawingEditUpdate {
 }
 
 impl DrawingEditController {
-    pub const fn new() -> Self {\n        Self { gesture: None }\n    }
-    pub const fn is_pointer_captured(&self) -> bool {\n        self.gesture.is_some()\n    }
+    pub const fn new() -> Self {
+        Self { gesture: None }
+    }
+    pub const fn is_pointer_captured(&self) -> bool {
+        self.gesture.is_some()
+    }
     pub const fn captured_pointer(&self) -> Option<u64> {
         match self.gesture { Some(ref gesture) => Some(gesture.pointer_id), None => None }
     }
     pub fn preview(&self) -> Option<&[DrawingAnchor]> {
-        self.gesture\n            .as_ref()\n            .map(|gesture| gesture.proposed_anchors.as_slice())
+        self.gesture
+            .as_ref()
+            .map(|gesture| gesture.proposed_anchors.as_slice())
     }
 
     /// Starts editing one existing anchor without mutating the drawing.
@@ -73,8 +79,12 @@ impl DrawingEditController {
         drawing: &Drawing,
         anchor_index: usize,
     ) -> Result<DrawingEditUpdate, DrawingEditError> {
-        if self.gesture.is_some() {\n            return Err(DrawingEditError::PointerAlreadyCaptured);\n        }
-        if !drawing.is_visible() || drawing.is_locked() {\n            return Err(DrawingEditError::NotEditable);\n        }
+        if self.gesture.is_some() {
+            return Err(DrawingEditError::PointerAlreadyCaptured);
+        }
+        if !drawing.is_visible() || drawing.is_locked() {
+            return Err(DrawingEditError::NotEditable);
+        }
         if anchor_index >= drawing.anchors().len() {
             return Err(DrawingEditError::AnchorIndexOutOfRange(anchor_index));
         }
@@ -94,7 +104,10 @@ impl DrawingEditController {
         pointer_id: u64,
         anchor: DrawingAnchor,
     ) -> Result<DrawingEditUpdate, DrawingEditError> {
-        let gesture = self\n            .gesture\n            .as_mut()\n            .ok_or(DrawingEditError::NoPointerCapture)?;
+        let gesture = self
+            .gesture
+            .as_mut()
+            .ok_or(DrawingEditError::NoPointerCapture)?;
         Self::check_pointer(gesture, pointer_id)?;
         gesture.proposed_anchors[gesture.changed_anchor_index] = anchor;
         Ok(DrawingEditUpdate::PointerMoved)
@@ -107,7 +120,10 @@ impl DrawingEditController {
         anchor: DrawingAnchor,
     ) -> Result<DrawingEditUpdate, DrawingEditError> {
         self.pointer_move(pointer_id, anchor)?;
-        let gesture = self\n            .gesture\n            .take()\n            .ok_or(DrawingEditError::NoPointerCapture)?;
+        let gesture = self
+            .gesture
+            .take()
+            .ok_or(DrawingEditError::NoPointerCapture)?;
         Ok(DrawingEditUpdate::Completed(DrawingEditDraft {
             drawing_id: gesture.drawing_id,
             original_anchors: gesture.original_anchors,
@@ -117,14 +133,19 @@ impl DrawingEditController {
     }
 
     pub fn cancel(&mut self, pointer_id: u64) -> Result<DrawingEditUpdate, DrawingEditError> {
-        let gesture = self\n            .gesture\n            .as_ref()\n            .ok_or(DrawingEditError::NoPointerCapture)?;
+        let gesture = self
+            .gesture
+            .as_ref()
+            .ok_or(DrawingEditError::NoPointerCapture)?;
         Self::check_pointer(gesture, pointer_id)?;
         self.gesture = None;
         Ok(DrawingEditUpdate::Cancelled)
     }
 
     /// Drops the preview on focus loss or host-side pointer cancellation.
-    pub fn focus_lost(&mut self) {\n        self.gesture = None;\n    }
+    pub fn focus_lost(&mut self) {
+        self.gesture = None;
+    }
 
     fn check_pointer(gesture: &EditGesture, pointer_id: u64) -> Result<(), DrawingEditError> {
         if gesture.pointer_id == pointer_id { Ok(()) } else {
@@ -136,10 +157,17 @@ impl DrawingEditController {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{\n        drawing::{DrawingStyle, DrawingTool},\n        time::{CalendarDate, TimePoint},\n    };
+    use crate::{
+        drawing::{DrawingStyle, DrawingTool},
+        time::{CalendarDate, TimePoint},
+    };
 
     fn anchor(day: u8, price: f64) -> DrawingAnchor {
-        DrawingAnchor::new(\n            TimePoint::CalendarDate(CalendarDate::new(2026, 1, day).unwrap()),\n            price,\n        )\n        .unwrap()
+        DrawingAnchor::new(
+            TimePoint::CalendarDate(CalendarDate::new(2026, 1, day).unwrap()),
+            price,
+        )
+        .unwrap()
     }
     fn drawing(locked: bool, visible: bool) -> Drawing {
         let mut drawing = Drawing::new(DrawingId::new(42), "BTC-USD", DrawingTool::TrendLine,
@@ -155,9 +183,14 @@ mod tests {
         let mut editor = DrawingEditController::new();
         editor.begin(7, &drawing, 1).unwrap();
         let moved = anchor(3, 125.0);
-        assert_eq!(\n            editor.pointer_move(7, moved).unwrap(),\n            DrawingEditUpdate::PointerMoved\n        );
+        assert_eq!(
+            editor.pointer_move(7, moved).unwrap(),
+            DrawingEditUpdate::PointerMoved
+        );
         assert_eq!(editor.preview().unwrap()[1], moved);
-        let DrawingEditUpdate::Completed(draft) = editor.pointer_up(7, moved).unwrap() else {\n            panic!("expected edit draft");\n        };
+        let DrawingEditUpdate::Completed(draft) = editor.pointer_up(7, moved).unwrap() else {
+            panic!("expected edit draft");
+        };
         assert_eq!(draft.drawing_id(), DrawingId::new(42));
         assert_eq!(draft.changed_anchor_index(), 1);
         assert_eq!(draft.original_anchors()[1], anchor(2, 110.0));
@@ -169,12 +202,27 @@ mod tests {
     #[test]
     fn rejects_locked_hidden_invalid_and_wrong_pointer_edits() {
         let mut editor = DrawingEditController::new();
-        assert_eq!(\n            editor.begin(1, &drawing(true, true), 0),\n            Err(DrawingEditError::NotEditable)\n        );
-        assert_eq!(\n            editor.begin(1, &drawing(false, false), 0),\n            Err(DrawingEditError::NotEditable)\n        );
-        assert_eq!(\n            editor.begin(1, &drawing(false, true), 2),\n            Err(DrawingEditError::AnchorIndexOutOfRange(2))\n        );
+        assert_eq!(
+            editor.begin(1, &drawing(true, true), 0),
+            Err(DrawingEditError::NotEditable)
+        );
+        assert_eq!(
+            editor.begin(1, &drawing(false, false), 0),
+            Err(DrawingEditError::NotEditable)
+        );
+        assert_eq!(
+            editor.begin(1, &drawing(false, true), 2),
+            Err(DrawingEditError::AnchorIndexOutOfRange(2))
+        );
         let item = drawing(false, true);
         editor.begin(9, &item, 0).unwrap();
-        assert_eq!(\n            editor.pointer_move(8, anchor(3, 120.0)),\n            Err(DrawingEditError::PointerMismatch {\n                expected: 9,\n                actual: 8\n            })\n        );
+        assert_eq!(
+            editor.pointer_move(8, anchor(3, 120.0)),
+            Err(DrawingEditError::PointerMismatch {
+                expected: 9,
+                actual: 8
+            })
+        );
         assert_eq!(editor.captured_pointer(), Some(9));
     }
 
