@@ -79,9 +79,9 @@ fn append(
     map: &SeriesIndexMap,
     horizontal: HorizontalScaleTransform,
     scale: &PriceScale,
-    transform: &PriceTransform,
-    baseline: f64,
+    transform_and_baseline: (&PriceTransform, f64),
 ) -> Result<usize, candela_chart::render::BaselineSceneError> {
+    let (transform, baseline) = transform_and_baseline;
     BaselineSceneBuilder::append(
         scene,
         pane,
@@ -144,8 +144,7 @@ fn exact_baseline_and_consecutive_baseline_observations_emit_no_fill_or_line() {
             &map,
             horizontal,
             &scale,
-            &PriceTransform::normal(),
-            50.0
+            (&PriceTransform::normal(), 50.0)
         )
         .unwrap(),
         0
@@ -170,8 +169,7 @@ fn multiple_crossings_keep_fills_behind_lines_and_clip_every_vertex() {
             &map,
             horizontal,
             &scale,
-            &PriceTransform::normal(),
-            50.0
+            (&PriceTransform::normal(), 50.0)
         )
         .unwrap(),
         6
@@ -201,7 +199,7 @@ fn inverted_percentage_scale_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
+            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
         )
         .unwrap(),
         6
@@ -225,8 +223,7 @@ fn baseline_outside_visible_range_is_clipped_to_plot_bounds() {
         &map,
         horizontal,
         &scale,
-        &PriceTransform::normal(),
-        200.0,
+        (&PriceTransform::normal(), 200.0),
     )
     .unwrap();
     assert_geometry_is_finite_and_clipped(&scene, &pane);
@@ -265,8 +262,7 @@ fn mismatched_index_map_does_not_partially_mutate_destination_scene() {
         &short_map,
         horizontal,
         &scale,
-        &PriceTransform::normal(),
-        50.0,
+        (&PriceTransform::normal(), 50.0),
     )
     .unwrap_err();
 
@@ -295,8 +291,7 @@ fn whitespace_breaks_fill_and_line_continuity() {
             &map,
             horizontal,
             &scale,
-            &PriceTransform::normal(),
-            50.0
+            (&PriceTransform::normal(), 50.0)
         )
         .unwrap(),
         0
@@ -316,7 +311,7 @@ fn indexed_to_100_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
+            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
         )
         .unwrap(),
         6
@@ -339,7 +334,7 @@ fn logarithmic_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
+            &mut scene, &pane, &series, &map, horizontal, &scale, (&transform, 50.0)
         )
         .unwrap(),
         6
