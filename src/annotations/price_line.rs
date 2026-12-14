@@ -149,6 +149,20 @@ impl PriceLine {
         )
     }
 
+    /// Tests whether a pointer is within this visible line's vertical hit area.
+    ///
+    /// The tolerance extends equally above and below the original plot-local
+    /// line coordinate. Axis-label hit testing is a separate frontend concern.
+    pub fn hit_test(
+        &self,
+        line_coordinate: PriceCoordinate,
+        pointer_coordinate: PriceCoordinate,
+    ) -> bool {
+        self.line_visible
+            && (pointer_coordinate.get() - line_coordinate.get()).abs()
+                <= self.hit_test_tolerance
+    }
+
     pub const fn price(&self) -> f64 {
         self.price
     }
@@ -362,6 +376,26 @@ mod tests {
             0
         );
         assert!(scene.is_empty());
+    }
+
+    #[test]
+    fn hit_testing_uses_symmetric_tolerance_and_respects_line_visibility() {
+        use crate::scale::PriceCoordinate;
+
+        let line = PriceLine::new(10.0)
+            .unwrap()
+            .with_hit_test_tolerance(3.5)
+            .unwrap();
+        let source = PriceCoordinate::new(80.0).unwrap();
+
+        assert!(line.hit_test(source, PriceCoordinate::new(76.5).unwrap()));
+        assert!(line.hit_test(source, PriceCoordinate::new(83.5).unwrap()));
+        assert!(line.hit_test(source, PriceCoordinate::new(80.0).unwrap()));
+        assert!(!line.hit_test(source, PriceCoordinate::new(83.5001).unwrap()));
+        assert!(!line.hit_test(source, PriceCoordinate::new(76.4999).unwrap()));
+
+        let hidden = line.with_line_visible(false);
+        assert!(!hidden.hit_test(source, source));
     }
 
     #[test]

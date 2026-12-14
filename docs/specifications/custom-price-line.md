@@ -51,3 +51,11 @@ background and text colors override theme defaults independently. Line and
 axis-label visibility are independent: either may be rendered without the
 other, or both may be hidden. The fixed marker coordinate is never changed to
 avoid collisions; only the label background is clamped to the axis bounds.
+
+
+## Plot-line hit testing
+
+PriceLine::hit_test compares the pointer's plot-local vertical coordinate with
+the original, unadjusted line coordinate. The configured tolerance extends
+symmetrically above and below the line. A hidden line is not hit-testable;
+axis-label hit testing remains a separate frontend concern.
