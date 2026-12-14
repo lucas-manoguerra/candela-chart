@@ -53,7 +53,10 @@ impl DrawingStateManager {
 
     /// Removes a drawing and clears transient references to it.
     pub fn remove(&mut self, id: DrawingId) -> Option<Drawing> {
-        let index = self.drawings.iter().position(|drawing| drawing.id() == id)?;
+        let index = self
+            .drawings
+            .iter()
+            .position(|drawing| drawing.id() == id)?;
         if self.selected == Some(id) {
             self.selected = None;
         }
