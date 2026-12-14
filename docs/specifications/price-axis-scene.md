@@ -10,13 +10,15 @@ labels into RenderScene primitives for one pane's right-side price axis.
 - A PaneLayout identifying the pane and its price-axis rectangle.
 - Ordered PriceTickMark values in transformed logical-value order.
 - PriceAxisLabel values produced by PriceAxisLabelLayout.
-- One formatted string per label, in the same order.
+- One formatted string and one measured width per label, in the same order.
 - PriceAxisSceneStyle with baseline/tick strokes, text color, font size, tick
   length, and label left padding.
 - A caller-selected painter layer.
 
 The frontend remains responsible for raw-price formatting and font metrics.
-PriceAxisLabelLayout receives actual label heights and preserves each source
+Measured widths are used to right-align text against the axis's right padding;
+labels wider than the available content area are rejected. PriceAxisLabelLayout
+receives actual label heights and preserves each source
 coordinate while assigning a collision-adjusted render coordinate.
 
 ## Behavior
@@ -24,7 +26,7 @@ coordinate while assigning a collision-adjusted render coordinate.
 - Draw one vertical baseline at the left edge of the price-axis rectangle.
 - Draw horizontal tick marks extending into the axis.
 - Draw labels at the collision-adjusted vertical coordinate, centered by their
-  measured height.
+  measured height and right-aligned using their measured width.
 - Require every label's source coordinate to match a supplied tick.
 - Translate plot-local vertical coordinates into chart-local scene coordinates.
 - Clip tick marks and labels whose source coordinates fall outside the axis.
