@@ -84,7 +84,7 @@ impl Default for DrawingStyle {
     }
 }
 
-/// Persistable drawing domain object. Selection and hover are deliberately
+/// Drawing domain object. Selection and hover are deliberately
 /// transient interaction state and are not stored here.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Drawing {
