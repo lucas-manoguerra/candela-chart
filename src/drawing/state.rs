@@ -30,8 +30,36 @@ impl DrawingStateManager {
         self.drawings.iter().find(|drawing| drawing.id() == id)
     }
 
-    pub fn get_mut(&mut self, id: DrawingId) -> Option<&mut Drawing> {
-        self.drawings.iter_mut().find(|drawing| drawing.id() == id)
+    /// Updates a drawing and then reconciles selection/hover with its new state.
+    ///
+    /// This prevents callers from hiding or locking a drawing while leaving
+    /// stale transient references in the manager.
+    pub fn update<R>(
+        &mut self,
+        id: DrawingId,
+        update: impl FnOnce(&mut Drawing) -> R,
+    ) -> Option<R> {
+        let drawing = self.drawings.iter_mut().find(|drawing| drawing.id() == id)?;
+        let result = update(drawing);
+
+        if let Some(selected) = self.selected {
+            if self
+                .get(selected)
+                .is_some_and(|drawing| !drawing.is_visible() || drawing.is_locked())
+            {
+                self.selected = None;
+            }
+        }
+        if let Some(hovered) = self.hovered {
+            if self
+                .get(hovered)
+                .is_some_and(|drawing| !drawing.is_visible())
+            {
+                self.hovered = None;
+            }
+        }
+
+        Some(result)
     }
 
     pub const fn selected(&self) -> Option<DrawingId> {
@@ -168,14 +196,20 @@ mod tests {
         assert_eq!(state.selected(), Some(DrawingId::new(1)));
         assert_eq!(state.hovered(), Some(DrawingId::new(1)));
 
-        state.get_mut(DrawingId::new(1)).unwrap().set_locked(true);
+        state
+            .update(DrawingId::new(1), |drawing| drawing.set_locked(true))
+            .unwrap();
+        assert_eq!(state.selected(), None);
         assert!(matches!(
             state.select(Some(DrawingId::new(1))),
             Err(DrawingStateError::NotSelectable(id)) if id == DrawingId::new(1)
         ));
         assert!(state.set_hovered(Some(DrawingId::new(1))).is_ok());
 
-        state.get_mut(DrawingId::new(1)).unwrap().set_visible(false);
+        state
+            .update(DrawingId::new(1), |drawing| drawing.set_visible(false))
+            .unwrap();
+        assert_eq!(state.hovered(), None);
         assert!(matches!(
             state.set_hovered(Some(DrawingId::new(1))),
             Err(DrawingStateError::NotVisible(id)) if id == DrawingId::new(1)
