@@ -3,8 +3,8 @@ use candela_chart::{
     layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
     render::{BaselineSceneBuilder, BaselineStyle, Color, Primitive, RenderScene, Stroke},
     scale::{
-        HorizontalScaleTransform, PriceScale, PriceScaleMode, PriceScaleOptions, PriceScaleRange,
-        PriceTransform,
+        HorizontalScaleTransform, LogarithmicFormula, PriceRangeBounds, PriceScale, PriceScaleMode,
+        PriceScaleOptions, PriceScaleRange, PriceTransform,
     },
     time::{CalendarDate, TimePoint},
     values::FiniteValue,
@@ -163,8 +163,17 @@ fn multiple_crossings_keep_fills_behind_lines_and_clip_every_vertex() {
     let mut scene = RenderScene::new();
 
     assert_eq!(
-        append(&mut scene, &pane, &series, &map, horizontal, &scale, &PriceTransform::normal(), 50.0)
-            .unwrap(),
+        append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0
+        )
+        .unwrap(),
         6
     );
     assert!(
@@ -267,4 +276,88 @@ fn mismatched_index_map_does_not_partially_mutate_destination_scene() {
     );
     assert_eq!(scene, before);
     assert_eq!(short_series.len(), 2);
+}
+
+
+#[test]
+fn whitespace_breaks_fill_and_line_continuity() {
+    let (pane, series, map, horizontal, scale) = fixture(
+        &[Some(40.0), None, Some(60.0)],
+        (0.0, 100.0),
+        PriceScaleOptions::new(PriceScaleMode::Normal),
+    );
+    let mut scene = RenderScene::new();
+
+    assert_eq!(
+        append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0
+        )
+        .unwrap(),
+        0
+    );
+    assert!(scene.is_empty());
+}
+
+#[test]
+fn indexed_to_100_transform_preserves_crossing_geometry() {
+    let transform = PriceTransform::indexed_to_100(50.0).unwrap();
+    let (pane, series, map, horizontal, scale) = fixture(
+        &[Some(40.0), Some(60.0), Some(40.0)],
+        (60.0, 140.0),
+        PriceScaleOptions::new(PriceScaleMode::IndexedTo100),
+    );
+    let mut scene = RenderScene::new();
+
+    assert_eq!(
+        append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &transform,
+            50.0
+        )
+        .unwrap(),
+        6
+    );
+    assert_geometry_is_finite_and_clipped(&scene, &pane);
+}
+
+#[test]
+fn logarithmic_transform_preserves_crossing_geometry() {
+    let formula = LogarithmicFormula::for_range(PriceRangeBounds::new(10.0, 100.0).unwrap());
+    let transform = PriceTransform::logarithmic(formula);
+    let min = transform.to_logical(10.0).unwrap();
+    let max = transform.to_logical(100.0).unwrap();
+    let (pane, series, map, horizontal, scale) = fixture(
+        &[Some(40.0), Some(60.0), Some(40.0)],
+        (min, max),
+        PriceScaleOptions::new(PriceScaleMode::Logarithmic).with_logarithmic_formula(formula),
+    );
+    let mut scene = RenderScene::new();
+
+    assert_eq!(
+        append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &transform,
+            50.0
+        )
+        .unwrap(),
+        6
+    );
+    assert_geometry_is_finite_and_clipped(&scene, &pane);
 }
