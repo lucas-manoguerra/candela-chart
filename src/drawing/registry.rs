@@ -36,7 +36,9 @@ pub struct DrawingToolDescriptor {
 pub struct DrawingToolRegistry;
 
 impl DrawingToolRegistry {
-    pub const fn new() -> Self { Self }
+    pub const fn new() -> Self {
+        Self
+    }
 
     pub fn descriptors(&self) -> &'static [DrawingToolDescriptor] {
         const TOOLS: &[DrawingToolDescriptor] = &[DrawingToolDescriptor {
@@ -51,6 +53,24 @@ impl DrawingToolRegistry {
     }
 
     pub fn get(&self, tool: DrawingTool) -> Option<&'static DrawingToolDescriptor> {
-        self.descriptors().iter().find(|descriptor| descriptor.tool == tool)
+        self.descriptors()
+            .iter()
+            .find(|descriptor| descriptor.tool == tool)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registry_only_advertises_implemented_tools() {
+        let registry = DrawingToolRegistry::new();
+        let descriptor = registry.get(DrawingTool::TrendLine).unwrap();
+
+        assert_eq!(descriptor.name, "Trend line");
+        assert_eq!(descriptor.category, ToolCategory::Lines);
+        assert_eq!(descriptor.required_anchors, 2);
+        assert_eq!(registry.descriptors().len(), 1);
     }
 }
