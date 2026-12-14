@@ -117,7 +117,20 @@ impl AreaSceneBuilder {
                     .price_to_coordinate(value.scalar_value(), value_transform)?
                     .get();
             let current = Point::new(x, y)?;
-            let current_above_baseline = current.y() <= baseline_y;
+
+            // An observation on the baseline is already the exact end/start
+            // of both neighboring filled regions. Flush at that point rather
+            // than treating equality as a side change and emitting a
+            // zero-area duplicate segment.
+            if (current.y() - baseline_y).abs() <= GEOMETRY_EPSILON {
+                run.push(current);
+                flush(&mut run, &mut pending)?;
+                run.push(current);
+                previous_above_baseline = None;
+                continue;
+            }
+
+            let current_above_baseline = current.y() < baseline_y;
 
             if let (Some(previous), Some(previous_above)) =
                 (run.last().copied(), previous_above_baseline)
@@ -362,6 +375,30 @@ mod tests {
         )
         .unwrap();
         assert_eq!(count, 2);
+        assert!(scene.commands().iter().all(|command|
+            matches!(command.primitive(), Primitive::Polygon { points, .. } if points.len() >= 3)
+        ));
+    }
+
+    #[test]
+    fn observation_on_baseline_terminates_without_degenerate_polygon() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mut scene = RenderScene::new();
+        let count = AreaSceneBuilder::append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            80.0,
+            style(),
+            0,
+        )
+        .unwrap();
+
+        assert_eq!(count, 1);
         assert!(scene.commands().iter().all(|command|
             matches!(command.primitive(), Primitive::Polygon { points, .. } if points.len() >= 3)
         ));
