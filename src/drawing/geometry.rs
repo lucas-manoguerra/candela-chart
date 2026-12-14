@@ -38,8 +38,7 @@ pub fn hit_test_segment(
     let t = if length_squared <= f64::EPSILON {
         0.0
     } else {
-        (((point.0 - start.0) * dx + (point.1 - start.1) * dy) / length_squared)
-            .clamp(0.0, 1.0)
+        (((point.0 - start.0) * dx + (point.1 - start.1) * dy) / length_squared).clamp(0.0, 1.0)
     };
     let nearest_x = start.0 + t * dx;
     let nearest_y = start.1 + t * dy;
