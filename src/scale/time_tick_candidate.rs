@@ -29,12 +29,24 @@ impl TimeTickPoint {
         if index.get() < 0 {
             return Err(TimeTickCandidateGenerationError::NegativeLogicalIndex);
         }
-        Ok(Self { index, time, coordinate })
+        Ok(Self {
+            index,
+            time,
+            coordinate,
+        })
     }
 
-    pub const fn index(self) -> LogicalIndex { self.index }
-    pub const fn time(self) -> TimePoint { self.time }
-    pub const fn coordinate(self) -> ScreenCoordinate { self.coordinate }
+    pub const fn index(self) -> LogicalIndex {
+        self.index
+    }
+
+    pub const fn time(self) -> TimePoint {
+        self.time
+    }
+
+    pub const fn coordinate(self) -> ScreenCoordinate {
+        self.coordinate
+    }
 }
 
 /// Renderer-neutral calendar boundary generator for the time-axis selector.
@@ -48,7 +60,9 @@ pub struct TimeTickCandidateGenerator {
 }
 
 impl TimeTickCandidateGenerator {
-    pub fn new() -> Self { Self::default() }
+    pub fn new() -> Self {
+        Self::default()
+    }
 
     /// Generates calendar-aware candidates inside the inclusive visible pixel
     /// range. Input may include off-screen context points on either side.
@@ -91,13 +105,17 @@ impl TimeTickCandidateGenerator {
                 }
             }
             TimeDomain::UtcTimestamp => {
-                let time_zone = time_zone.ok_or(TimeTickCandidateGenerationError::MissingTimeZone)?;
+                let time_zone =
+                    time_zone.ok_or(TimeTickCandidateGenerationError::MissingTimeZone)?;
                 for point in points {
                     let TimePoint::UtcTimestamp(timestamp) = point.time else {
                         unreachable!("time domain was validated");
                     };
-                    keys.push(timestamp.calendar_key(time_zone)
-                        .map_err(|_| TimeTickCandidateGenerationError::InvalidTimeZone)?);
+                    keys.push(
+                        timestamp
+                            .calendar_key(time_zone)
+                            .map_err(|_| TimeTickCandidateGenerationError::InvalidTimeZone)?,
+                    );
                 }
             }
         }
@@ -114,7 +132,10 @@ impl TimeTickCandidateGenerator {
                 continue;
             }
             self.scratch.push(TimeTickCandidate::new(
-                point.index, point.time, point.coordinate, weight,
+                point.index,
+                point.time,
+                point.coordinate,
+                weight,
             )?);
         }
 
@@ -123,7 +144,9 @@ impl TimeTickCandidateGenerator {
         Ok(&self.candidates)
     }
 
-    pub fn candidates(&self) -> &[TimeTickCandidate] { &self.candidates }
+    pub fn candidates(&self) -> &[TimeTickCandidate] {
+        &self.candidates
+    }
 
     /// Clears published candidates while retaining allocated capacity.
     pub fn reset(&mut self) {
@@ -193,14 +216,17 @@ mod tests {
     use super::*;
     use crate::time::CalendarDate;
 
-    fn pixel(value: f64) -> ScreenCoordinate { ScreenCoordinate::new(value).unwrap() }
+    fn pixel(value: f64) -> ScreenCoordinate {
+        ScreenCoordinate::new(value).unwrap()
+    }
 
     fn date_point(index: i64, date: &str, x: f64) -> TimeTickPoint {
         TimeTickPoint::new(
             LogicalIndex::new(index),
             TimePoint::CalendarDate(date.parse::<CalendarDate>().unwrap()),
             pixel(x),
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     fn timestamp_point(index: i64, timestamp: &str, x: f64) -> TimeTickPoint {
@@ -208,7 +234,8 @@ mod tests {
             LogicalIndex::new(index),
             TimePoint::UtcTimestamp(timestamp.parse::<UtcTimestamp>().unwrap()),
             pixel(x),
-        ).unwrap()
+        )
+        .unwrap()
     }
 
     #[test]
@@ -221,18 +248,33 @@ mod tests {
             date_point(4, "2024-02-06", 40.0),
         ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(&points, None, pixel(0.0), pixel(40.0)).unwrap();
+        let candidates = generator
+            .rebuild(&points, None, pixel(0.0), pixel(40.0))
+            .unwrap();
         assert_eq!(
-            candidates.iter().map(|candidate| candidate.weight()).collect::<Vec<_>>(),
-            vec![TimeTickWeight::Year, TimeTickWeight::Month, TimeTickWeight::Week, TimeTickWeight::Day]
+            candidates
+                .iter()
+                .map(|candidate| candidate.weight())
+                .collect::<Vec<_>>(),
+            vec![
+                TimeTickWeight::Year,
+                TimeTickWeight::Month,
+                TimeTickWeight::Week,
+                TimeTickWeight::Day
+            ]
         );
     }
 
     #[test]
     fn uses_iso_week_year_when_classifying_week_boundaries() {
-        let points = [date_point(0, "2019-12-29", 0.0), date_point(1, "2019-12-30", 10.0)];
+        let points = [
+            date_point(0, "2019-12-29", 0.0),
+            date_point(1, "2019-12-30", 10.0),
+        ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(&points, None, pixel(0.0), pixel(10.0)).unwrap();
+        let candidates = generator
+            .rebuild(&points, None, pixel(0.0), pixel(10.0))
+            .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Week);
     }
 
@@ -244,7 +286,9 @@ mod tests {
             date_point(2, "2024-05-02", 20.0),
         ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(&points, None, pixel(10.0), pixel(20.0)).unwrap();
+        let candidates = generator
+            .rebuild(&points, None, pixel(10.0), pixel(20.0))
+            .unwrap();
         assert_eq!(candidates.len(), 1);
         assert_eq!(candidates[0].index().get(), 1);
         assert_eq!(candidates[0].weight(), TimeTickWeight::Month);
@@ -257,9 +301,14 @@ mod tests {
             timestamp_point(1, "2024-06-19T14:00:00Z", 10.0),
         ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(
-            &points, Some("America/New_York"), pixel(0.0), pixel(10.0),
-        ).unwrap();
+        let candidates = generator
+            .rebuild(
+                &points,
+                Some("America/New_York"),
+                pixel(0.0),
+                pixel(10.0),
+            )
+            .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Intraday);
     }
 
@@ -275,7 +324,12 @@ mod tests {
             Err(TimeTickCandidateGenerationError::MissingTimeZone)
         );
         assert_eq!(
-            generator.rebuild(&points, Some("Not/A_Real_Zone"), pixel(0.0), pixel(10.0)),
+            generator.rebuild(
+                &points,
+                Some("Not/A_Real_Zone"),
+                pixel(0.0),
+                pixel(10.0)
+            ),
             Err(TimeTickCandidateGenerationError::InvalidTimeZone)
         );
     }
@@ -284,15 +338,23 @@ mod tests {
     fn handles_spring_dst_day_as_twenty_three_hours() {
         let before: UtcTimestamp = "2024-03-10T05:00:00Z".parse().unwrap();
         let after: UtcTimestamp = "2024-03-11T04:00:00Z".parse().unwrap();
-        assert_eq!(after.as_unix_nanoseconds() - before.as_unix_nanoseconds(), 23 * 60 * 60 * 1_000_000_000);
+        assert_eq!(
+            after.as_unix_nanoseconds() - before.as_unix_nanoseconds(),
+            23 * 60 * 60 * 1_000_000_000
+        );
         let points = [
             timestamp_point(0, "2024-03-10T05:00:00Z", 0.0),
             timestamp_point(1, "2024-03-11T04:00:00Z", 10.0),
         ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(
-            &points, Some("America/New_York"), pixel(0.0), pixel(10.0),
-        ).unwrap();
+        let candidates = generator
+            .rebuild(
+                &points,
+                Some("America/New_York"),
+                pixel(0.0),
+                pixel(10.0),
+            )
+            .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Day);
     }
 
@@ -300,15 +362,23 @@ mod tests {
     fn handles_fall_dst_day_as_twenty_five_hours() {
         let before: UtcTimestamp = "2024-11-03T04:00:00Z".parse().unwrap();
         let after: UtcTimestamp = "2024-11-04T05:00:00Z".parse().unwrap();
-        assert_eq!(after.as_unix_nanoseconds() - before.as_unix_nanoseconds(), 25 * 60 * 60 * 1_000_000_000);
+        assert_eq!(
+            after.as_unix_nanoseconds() - before.as_unix_nanoseconds(),
+            25 * 60 * 60 * 1_000_000_000
+        );
         let points = [
             timestamp_point(0, "2024-11-03T04:00:00Z", 0.0),
             timestamp_point(1, "2024-11-04T05:00:00Z", 10.0),
         ];
         let mut generator = TimeTickCandidateGenerator::new();
-        let candidates = generator.rebuild(
-            &points, Some("America/New_York"), pixel(0.0), pixel(10.0),
-        ).unwrap();
+        let candidates = generator
+            .rebuild(
+                &points,
+                Some("America/New_York"),
+                pixel(0.0),
+                pixel(10.0),
+            )
+            .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Day);
     }
 
@@ -323,7 +393,10 @@ mod tests {
             generator.rebuild(&mixed, Some("UTC"), pixel(0.0), pixel(10.0)),
             Err(TimeTickCandidateGenerationError::MixedTimeDomains)
         );
-        let unordered = [date_point(1, "2024-01-01", 0.0), date_point(0, "2024-01-02", 10.0)];
+        let unordered = [
+            date_point(1, "2024-01-01", 0.0),
+            date_point(0, "2024-01-02", 10.0),
+        ];
         assert_eq!(
             generator.rebuild(&unordered, None, pixel(0.0), pixel(10.0)),
             Err(TimeTickCandidateGenerationError::UnorderedLogicalIndices)
@@ -332,9 +405,14 @@ mod tests {
 
     #[test]
     fn failed_rebuild_preserves_previous_candidates() {
-        let points = [date_point(0, "2024-01-01", 0.0), date_point(1, "2024-01-02", 10.0)];
+        let points = [
+            date_point(0, "2024-01-01", 0.0),
+            date_point(1, "2024-01-02", 10.0),
+        ];
         let mut generator = TimeTickCandidateGenerator::new();
-        generator.rebuild(&points, None, pixel(0.0), pixel(10.0)).unwrap();
+        generator
+            .rebuild(&points, None, pixel(0.0), pixel(10.0))
+            .unwrap();
         let previous = generator.candidates().to_vec();
         assert_eq!(
             generator.rebuild(&points, None, pixel(20.0), pixel(10.0)),
