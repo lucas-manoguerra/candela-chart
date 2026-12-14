@@ -108,3 +108,16 @@ PriceTransform before committing the update. A missing handle is a no-op; a
 failed scale conversion or non-finite price leaves the stored line unchanged.
 This is the domain update primitive for future drag interactions; pointer
 capture, gesture lifecycle, and renderer invalidation remain frontend work.
+
+
+## Drag interaction
+
+PriceLineInputRouter owns one pointer capture at a time. The frontend performs
+plot-bounded hit testing and sends the selected PriceLineHandle on pointer-down.
+Matching pointer moves update the raw price through the owning PriceScale and
+PriceTransform. Unrelated pointer IDs are ignored.
+
+Pointer-up commits the current price. Pointer cancellation or an explicit
+router cancel restores the initial raw price. Hidden or missing lines cannot
+start a drag. Pointer capture, cancellation, and price updates are renderer-
+independent; the frontend remains responsible for hit testing and invalidation.
