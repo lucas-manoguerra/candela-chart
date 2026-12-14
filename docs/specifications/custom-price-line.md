@@ -70,3 +70,17 @@ symmetric tolerance. The right and bottom plot edges are exclusive, preventing
 the adjacent price/time axes from being treated as plot hits. The existing
 vertical-only hit_test remains a lower-level helper when the caller has
 already constrained the pointer to the plot.
+
+
+## Collection and lifecycle
+
+PriceLineCollection represents the ordered set of custom price lines owned by
+one series or pane. It supports insertion, lookup by stable collection-local
+handle or optional user ID, replacement, removal, iteration, and clearing.
+Insertion order is retained for deterministic scene generation.
+
+Collection handles are monotonically allocated and are not reused after
+removal or clearing. Optional user IDs must be unique within a collection.
+Duplicate IDs are rejected transactionally. The collection does not own the
+series data, resolve coordinates, or emit rendering notifications; those
+responsibilities remain with the series/frontend integration layer.
