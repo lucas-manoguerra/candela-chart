@@ -5,6 +5,7 @@
 //! The initial public API exposes validated time-series domain primitives.
 //! Rendering, UI integration, and provider connectivity remain separate layers.
 
+pub mod annotations;
 pub mod data;
 pub mod formatting;
 pub mod interaction;
