@@ -39,7 +39,10 @@ impl DrawingStateManager {
         id: DrawingId,
         update: impl FnOnce(&mut Drawing) -> R,
     ) -> Option<R> {
-        let drawing = self.drawings.iter_mut().find(|drawing| drawing.id() == id)?;
+        let drawing = self
+            .drawings
+            .iter_mut()
+            .find(|drawing| drawing.id() == id)?;
         let result = update(drawing);
 
         if let Some(selected) = self.selected {
