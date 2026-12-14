@@ -34,17 +34,17 @@ fn clamps_render_coordinates_without_moving_original_ticks() {
 #[test]
 fn higher_priority_labels_win_and_equal_priority_selection_starts_at_center() {
     let mut labels = [
-        label(0, 50.0, 40.0, TimeTickWeight::Day),
-        label(1, 55.0, 40.0, TimeTickWeight::Year),
-        label(2, 10.0, 20.0, TimeTickWeight::Day),
+        label(0, 10.0, 20.0, TimeTickWeight::Day),
+        label(1, 50.0, 40.0, TimeTickWeight::Day),
+        label(2, 55.0, 40.0, TimeTickWeight::Year),
         label(3, 90.0, 20.0, TimeTickWeight::Day),
     ];
     let mut layout = TimeAxisLabelLayout::new();
 
     layout.layout(&mut labels, 100.0, 0.0).unwrap();
 
-    assert!(!labels[0].is_visible());
-    assert!(labels[1].is_visible());
+    assert!(labels[0].is_visible());
+    assert!(!labels[1].is_visible());
     assert!(labels[2].is_visible());
     assert!(labels[3].is_visible());
 }
@@ -52,7 +52,7 @@ fn higher_priority_labels_win_and_equal_priority_selection_starts_at_center() {
 #[test]
 fn hides_oversized_labels_and_enforces_minimum_gap() {
     let mut labels = [
-        label(0, 50.0, 120.0, TimeTickWeight::Year),
+        label(0, 5.0, 120.0, TimeTickWeight::Year),
         label(1, 20.0, 20.0, TimeTickWeight::Day),
         label(2, 45.0, 20.0, TimeTickWeight::Day),
         label(3, 80.0, 20.0, TimeTickWeight::Day),
