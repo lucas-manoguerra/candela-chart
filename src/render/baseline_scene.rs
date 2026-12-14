@@ -425,9 +425,9 @@ mod tests {
 
         assert_eq!(count, 6);
         assert!(matches!(scene.commands()[0].primitive(),
-            Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
-        assert!(matches!(scene.commands()[1].primitive(),
             Primitive::Polygon { fill: Some(color), .. } if *color == style().negative_fill));
+        assert!(matches!(scene.commands()[1].primitive(),
+            Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
         assert!(scene.commands()[2..].iter().all(|command|
             matches!(command.primitive(), Primitive::Line { .. })));
         assert!(scene.commands().iter().all(|command| command.layer() == 7));
