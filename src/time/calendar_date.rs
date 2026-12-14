@@ -38,6 +38,10 @@ impl CalendarDate {
         self.0.day() as u8
     }
 
+    pub(crate) fn format_with_pattern(self, pattern: &str) -> String {
+        self.0.strftime(pattern).to_string()
+    }
+
     pub(crate) fn calendar_key(self) -> CalendarKey {
         let week = self.0.iso_week_date();
         CalendarKey {
