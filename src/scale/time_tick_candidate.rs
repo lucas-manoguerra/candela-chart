@@ -302,12 +302,7 @@ mod tests {
         ];
         let mut generator = TimeTickCandidateGenerator::new();
         let candidates = generator
-            .rebuild(
-                &points,
-                Some("America/New_York"),
-                pixel(0.0),
-                pixel(10.0),
-            )
+            .rebuild(&points, Some("America/New_York"), pixel(0.0), pixel(10.0))
             .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Intraday);
     }
@@ -324,12 +319,7 @@ mod tests {
             Err(TimeTickCandidateGenerationError::MissingTimeZone)
         );
         assert_eq!(
-            generator.rebuild(
-                &points,
-                Some("Not/A_Real_Zone"),
-                pixel(0.0),
-                pixel(10.0)
-            ),
+            generator.rebuild(&points, Some("Not/A_Real_Zone"), pixel(0.0), pixel(10.0)),
             Err(TimeTickCandidateGenerationError::InvalidTimeZone)
         );
     }
@@ -348,12 +338,7 @@ mod tests {
         ];
         let mut generator = TimeTickCandidateGenerator::new();
         let candidates = generator
-            .rebuild(
-                &points,
-                Some("America/New_York"),
-                pixel(0.0),
-                pixel(10.0),
-            )
+            .rebuild(&points, Some("America/New_York"), pixel(0.0), pixel(10.0))
             .unwrap();
         assert_eq!(candidates[0].weight(), TimeTickWeight::Day);
     }
