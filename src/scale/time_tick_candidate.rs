@@ -3,7 +3,7 @@ use thiserror::Error;
 use crate::{
     data::LogicalIndex,
     scale::{ScreenCoordinate, TimeTickCandidate, TimeTickMarkError, TimeTickWeight},
-    time::{CalendarKey, TimeDomain, TimePoint, UtcTimestamp},
+    time::{CalendarKey, TimeDomain, TimePoint},
 };
 
 const MAX_TIME_TICK_POINTS: usize = 100_000;
@@ -214,7 +214,7 @@ pub enum TimeTickCandidateGenerationError {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::time::CalendarDate;
+    use crate::time::{CalendarDate, UtcTimestamp};
 
     fn pixel(value: f64) -> ScreenCoordinate {
         ScreenCoordinate::new(value).unwrap()
