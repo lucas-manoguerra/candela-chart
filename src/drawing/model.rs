@@ -260,7 +260,10 @@ mod tests {
                 vec![anchor(1, 100.0)],
                 DrawingStyle::default()
             ),
-            Err(DrawingError::InvalidAnchorCount { expected: 2, actual: 1 })
+            Err(DrawingError::InvalidAnchorCount {
+                expected: 2,
+                actual: 1
+            })
         ));
 
         assert!(matches!(
