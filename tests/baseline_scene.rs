@@ -278,7 +278,6 @@ fn mismatched_index_map_does_not_partially_mutate_destination_scene() {
     assert_eq!(short_series.len(), 2);
 }
 
-
 #[test]
 fn whitespace_breaks_fill_and_line_continuity() {
     let (pane, series, map, horizontal, scale) = fixture(
@@ -317,14 +316,7 @@ fn indexed_to_100_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene,
-            &pane,
-            &series,
-            &map,
-            horizontal,
-            &scale,
-            &transform,
-            50.0
+            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
         )
         .unwrap(),
         6
@@ -347,14 +339,7 @@ fn logarithmic_transform_preserves_crossing_geometry() {
 
     assert_eq!(
         append(
-            &mut scene,
-            &pane,
-            &series,
-            &map,
-            horizontal,
-            &scale,
-            &transform,
-            50.0
+            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
         )
         .unwrap(),
         6
