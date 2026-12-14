@@ -2,7 +2,7 @@ use thiserror::Error;
 
 use crate::data::LogicalIndex;
 
-use super::{ScreenCoordinate, TimeTickWeight};
+use super::{ScaleError, ScreenCoordinate, TimeTickWeight};
 
 const MAX_TIME_AXIS_LABELS: usize = 10_000;
 
@@ -217,6 +217,8 @@ pub enum TimeAxisLabelLayoutError {
     InvalidMinimumGap,
     #[error("time-axis label count exceeds the supported limit")]
     TooManyLabels,
+    #[error(transparent)]
+    Scale(#[from] ScaleError),
 }
 
 #[cfg(test)]
