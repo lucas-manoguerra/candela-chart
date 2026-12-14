@@ -65,6 +65,42 @@ impl DrawingStateManager {
         Some(result)
     }
 
+    /// Finds the topmost visible drawing under a chart-local screen point.
+    ///
+    /// The projection callback converts each drawing's domain anchors into
+    /// chart-local logical pixels using the caller's current scale snapshots.
+    /// Returning None skips drawings whose anchors cannot currently be projected.
+    /// Higher z-index wins; equal z-index is resolved by insertion order, with
+    /// the most recently inserted drawing treated as topmost. Locked drawings
+    /// remain hit-testable so the caller can provide hover/lock feedback.
+    pub fn hit_test_topmost(
+        &self,
+        point: (f64, f64),
+        options: super::HitTestOptions,
+        mut project: impl FnMut(&Drawing) -> Option<((f64, f64), (f64, f64))>,
+    ) -> Option<DrawingId> {
+        let mut topmost: Option<(i32, usize, DrawingId)> = None;
+
+        for (index, drawing) in self.drawings.iter().enumerate() {
+            if !drawing.is_visible() {
+                continue;
+            }
+            let Some((start, end)) = project(drawing) else {
+                continue;
+            };
+            if !super::hit_test_segment(point, start, end, options) {
+                continue;
+            }
+
+            let candidate = (drawing.z_index(), index, drawing.id());
+            if topmost.is_none_or(|current| (candidate.0, candidate.1) > (current.0, current.1)) {
+                topmost = Some(candidate);
+            }
+        }
+
+        topmost.map(|(_, _, id)| id)
+    }
+
     pub const fn selected(&self) -> Option<DrawingId> {
         self.selected
     }
@@ -230,5 +266,66 @@ mod tests {
         assert_eq!(state.selected(), None);
         assert_eq!(state.hovered(), None);
         assert!(state.remove(DrawingId::new(1)).is_none());
+    }
+
+    #[test]
+    fn hit_testing_chooses_highest_z_index_and_latest_insertion_on_ties() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.insert(drawing(3)).unwrap();
+        state.update(DrawingId::new(1), |item| item.set_z_index(4));
+        state.update(DrawingId::new(2), |item| item.set_z_index(8));
+        state.update(DrawingId::new(3), |item| item.set_z_index(8));
+
+        let hit = state.hit_test_topmost(
+            (5.0, 1.0),
+            super::super::HitTestOptions::new(2.0).unwrap(),
+            |_| Some(((0.0, 0.0), (10.0, 0.0))),
+        );
+        assert_eq!(hit, Some(DrawingId::new(3)));
+    }
+
+    #[test]
+    fn hit_testing_skips_hidden_and_unprojectable_drawings_but_includes_locked() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.insert(drawing(3)).unwrap();
+        state.update(DrawingId::new(1), |item| item.set_visible(false));
+        state.update(DrawingId::new(2), |item| item.set_locked(true));
+        state.update(DrawingId::new(2), |item| item.set_z_index(5));
+        state.update(DrawingId::new(3), |item| item.set_z_index(10));
+
+        let hit = state.hit_test_topmost(
+            (5.0, 0.0),
+            super::super::HitTestOptions::new(1.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(3) {
+                    None
+                } else {
+                    Some(((0.0, 0.0), (10.0, 0.0)))
+                }
+            },
+        );
+        assert_eq!(hit, Some(DrawingId::new(2)));
+    }
+
+    #[test]
+    fn hit_testing_returns_none_outside_tolerance_or_for_invalid_pointer_coordinates() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        let options = super::super::HitTestOptions::new(2.0).unwrap();
+
+        assert_eq!(
+            state.hit_test_topmost((5.0, 3.0), options, |_| Some(((0.0, 0.0), (10.0, 0.0)))),
+            None
+        );
+        assert_eq!(
+            state.hit_test_topmost((f64::NAN, 0.0), options, |_| {
+                Some(((0.0, 0.0), (10.0, 0.0)))
+            }),
+            None
+        );
     }
 }
