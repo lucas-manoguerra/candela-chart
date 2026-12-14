@@ -1,0 +1,40 @@
+# Custom price-line annotation
+
+## Purpose
+
+PriceLine is a renderer-independent annotation attached by a future series or
+pane API. It stores the raw source price and the visual/interaction options
+needed to produce a fixed horizontal line and optional price-axis label.
+
+## Domain and coordinate ownership
+
+The price remains in the owning series' raw price domain. A frontend resolves
+its plot coordinate with the owning series' PriceTransform and PriceScale.
+The annotation itself does not cache pixels or depend on a particular scale.
+
+The frontend can then build the fixed overlay with PriceAxisMarker. PriceLine
+and PriceAxisMarker are intentionally separate: one is the domain contract,
+the other is renderer-neutral scene input.
+
+## Options
+
+- Optional stable identifier.
+- Required finite price.
+- Stroke color, width, and pattern.
+- Independent line and axis-label visibility.
+- Optional pane title.
+- Optional axis-label background and text colors.
+- Non-negative pointer hit-test tolerance.
+
+## Defaults
+
+Defaults follow the custom price-line semantics of Lightweight Charts 5.3.0:
+a red dashed 1px line, visible line and axis label, empty title, inherited
+axis-label colors, and 7px hit-test tolerance. The price is required at
+construction instead of silently defaulting to zero.
+
+## Non-goals
+
+Series ownership/lifecycle, API mutation notifications, price formatting,
+coordinate conversion, rendering, and hit testing are separate integration
+layers.
