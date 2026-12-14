@@ -308,6 +308,19 @@ mod tests {
     }
 
     #[test]
+    fn does_not_emit_intraday_marks_within_the_same_local_hour() {
+        let points = [
+            timestamp_point(0, "2024-06-19T13:00:00Z", 0.0),
+            timestamp_point(1, "2024-06-19T13:30:00Z", 10.0),
+        ];
+        let mut generator = TimeTickCandidateGenerator::new();
+        let candidates = generator
+            .rebuild(&points, Some("America/New_York"), pixel(0.0), pixel(10.0))
+            .unwrap();
+        assert!(candidates.is_empty());
+    }
+
+    #[test]
     fn requires_and_validates_timezone_for_absolute_timestamps() {
         let points = [
             timestamp_point(0, "2024-06-19T13:00:00Z", 0.0),
