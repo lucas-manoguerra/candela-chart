@@ -84,3 +84,13 @@ removal or clearing. Optional user IDs must be unique within a collection.
 Duplicate IDs are rejected transactionally. The collection does not own the
 series data, resolve coordinates, or emit rendering notifications; those
 responsibilities remain with the series/frontend integration layer.
+
+
+### Bulk coordinate resolution
+
+PriceLineCollection::resolve maps all entries using one owning PriceScale and
+PriceTransform, returning borrowed ResolvedPriceLine values in insertion
+order. Each result carries the stable handle, source PriceLine reference, and
+plot-local PriceCoordinate. Resolution is all-or-error: a transform/scale
+mismatch does not expose a partial result. Coordinates are recomputed and never
+persisted in annotation state.
