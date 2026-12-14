@@ -22,7 +22,9 @@ impl DrawingRenderer {
         price_transform: &PriceTransform,
         scene: &mut RenderScene,
     ) -> Result<(), DrawingRenderError> {
-        if !drawing.is_visible() { return Ok(()); }
+        if !drawing.is_visible() {
+            return Ok(());
+        }
 
         match drawing.tool() {
             DrawingTool::TrendLine => {
@@ -31,10 +33,15 @@ impl DrawingRenderer {
                 let second = project(anchors[1], time_scale, price_scale, price_transform)?;
                 scene.push(
                     drawing.z_index(),
-                    Primitive::Line { from: first, to: second, stroke: drawing.style().stroke() },
+                    Primitive::Line {
+                        from: first,
+                        to: second,
+                        stroke: drawing.style().stroke(),
+                    },
                 )?;
             }
         }
+
         Ok(())
     }
 }
@@ -45,7 +52,8 @@ fn project(
     price_scale: &PriceScale,
     transform: &PriceTransform,
 ) -> Result<Point, DrawingRenderError> {
-    let x = time_scale.time_to_coordinate(anchor.time())?
+    let x = time_scale
+        .time_to_coordinate(anchor.time())?
         .ok_or(DrawingRenderError::AnchorTimeNotLoaded)?;
     let y = price_scale.price_to_coordinate(anchor.price(), transform)?;
     Ok(Point::new(x.get(), y.get())?)
