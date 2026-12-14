@@ -144,3 +144,13 @@ inputs; the builder does not measure fonts or alter price coordinates.
 For axis-label colors, an unspecified background or text color inherits the
 corresponding value from PriceAxisMarkerStyle. It is not implicitly derived
 from the line stroke.
+
+
+### Integrated pointer-down hit testing
+
+PriceLineInputEvent::PointerDownAt lets the router perform collection hit testing
+using the owning plot rectangle and chart-local pointer. It captures the
+topmost visible line selected by PriceLineCollection::hit_test_in_plot. Pointer
+positions in adjacent axes or empty plot space are ignored. The explicit
+PointerDown-with-handle variant remains available when a frontend has already
+performed equivalent hit testing.

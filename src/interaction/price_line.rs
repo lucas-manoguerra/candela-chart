@@ -1,5 +1,7 @@
 use crate::{
     annotations::{PriceLineCollection, PriceLineError, PriceLineHandle},
+    layout::LayoutRect,
+    render::Point,
     scale::{PriceCoordinate, PriceScale, PriceTransform},
 };
 
@@ -13,6 +15,12 @@ pub enum PriceLineInputEvent {
     PointerDown {
         pointer_id: u64,
         handle: PriceLineHandle,
+    },
+    /// Hit-tests the plot and captures its topmost visible price line.
+    PointerDownAt {
+        pointer_id: u64,
+        plot: LayoutRect,
+        pointer: Point,
     },
     PointerMove {
         pointer_id: u64,
@@ -100,6 +108,17 @@ impl PriceLineInputRouter {
     ) -> Result<PriceLineInputOutcome, PriceLineError> {
         match event {
             PriceLineInputEvent::PointerDown { pointer_id, handle } => {
+                self.pointer_down(collection, pointer_id, handle)
+            }
+            PriceLineInputEvent::PointerDownAt {
+                pointer_id,
+                plot,
+                pointer,
+            } => {
+                let Some(handle) = collection.hit_test_in_plot(plot, pointer, scale, transform)?
+                else {
+                    return Ok(PriceLineInputOutcome::ignored());
+                };
                 self.pointer_down(collection, pointer_id, handle)
             }
             PriceLineInputEvent::PointerMove {
@@ -363,6 +382,100 @@ mod tests {
                 .unwrap();
             assert!(!outcome.is_consumed());
         }
+        assert!(!router.has_pointer_capture());
+    }
+
+    #[test]
+    fn pointer_down_at_hit_tests_and_captures_the_topmost_line() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+        };
+
+        let mut collection = PriceLineCollection::new();
+        let first = collection.insert(PriceLine::new(110.0).unwrap()).unwrap();
+        let second = collection.insert(PriceLine::new(110.0).unwrap()).unwrap();
+        let (scale, transform) = scale();
+        let pane = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0];
+        let coordinate = scale.price_to_coordinate(110.0, &transform).unwrap();
+        let pointer =
+            Point::new(pane.plot().x() + 20.0, pane.plot().y() + coordinate.get()).unwrap();
+        let mut router = PriceLineInputRouter::new();
+
+        let down = router
+            .route(
+                &mut collection,
+                &scale,
+                &transform,
+                PriceLineInputEvent::PointerDownAt {
+                    pointer_id: 4,
+                    plot: pane.plot(),
+                    pointer,
+                },
+            )
+            .unwrap();
+
+        assert!(down.is_consumed());
+        assert_eq!(down.handle(), Some(second));
+        assert_ne!(down.handle(), Some(first));
+
+        let moved_coordinate = scale.price_to_coordinate(125.0, &transform).unwrap();
+        router
+            .route(
+                &mut collection,
+                &scale,
+                &transform,
+                PriceLineInputEvent::PointerMove {
+                    pointer_id: 4,
+                    coordinate: moved_coordinate,
+                },
+            )
+            .unwrap();
+        assert_eq!(collection.get(first).unwrap().price(), 110.0);
+        assert!((collection.get(second).unwrap().price() - 125.0).abs() < 1.0e-9);
+    }
+
+    #[test]
+    fn pointer_down_at_ignores_axis_gutters_and_empty_plot_space() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+        };
+
+        let (mut collection, _) = collection();
+        let (scale, transform) = scale();
+        let pane = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0];
+        let mut router = PriceLineInputRouter::new();
+        let outside = Point::new(pane.price_axis().x(), pane.plot().y() + 80.0).unwrap();
+
+        let outcome = router
+            .route(
+                &mut collection,
+                &scale,
+                &transform,
+                PriceLineInputEvent::PointerDownAt {
+                    pointer_id: 5,
+                    plot: pane.plot(),
+                    pointer: outside,
+                },
+            )
+            .unwrap();
+
+        assert!(!outcome.is_consumed());
         assert!(!router.has_pointer_capture());
     }
 
