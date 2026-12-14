@@ -147,8 +147,8 @@ mod tests {
         let texts = vec!["40.00".to_owned(), "60.00".to_owned()];
         let mut scene = RenderScene::new();
         let count = PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, style(), 3).unwrap();
-        assert_eq!(count, 5);
-        assert_eq!(scene.len(), 5);
+        assert_eq!(count, 1 + ticks.len() + labels.len());
+        assert_eq!(scene.len(), 1 + ticks.len() + labels.len());
         assert!(matches!(scene.commands()[0].primitive(), Primitive::Line { from, to, .. } if from.x() == 360.0 && from.y() == 0.0 && to.x() == 360.0 && to.y() == 208.0));
         assert!(scene.commands().iter().any(|command| matches!(command.primitive(), Primitive::Text { origin, content, .. } if origin.x() == 368.0 && content == "40.00")));
         assert!(scene.commands().iter().all(|command| command.layer() == 3));
