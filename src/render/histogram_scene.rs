@@ -166,6 +166,7 @@ mod tests {
         layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
         scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
         time::{CalendarDate, TimePoint},
+        values::FiniteValue,
     };
 
     fn pane() -> PaneLayout {
