@@ -3,6 +3,8 @@ use core::{fmt, str::FromStr};
 use jiff::civil::Date;
 use thiserror::Error;
 
+use super::CalendarKey;
+
 /// A validated Gregorian calendar date, independent of any timezone.
 ///
 /// The underlying calendar implementation is provided by Jiff and kept
@@ -34,6 +36,18 @@ impl CalendarDate {
 
     pub fn day(self) -> u8 {
         self.0.day() as u8
+    }
+
+    pub(crate) fn calendar_key(self) -> CalendarKey {
+        let week = self.0.iso_week_date();
+        CalendarKey {
+            year: self.0.year(),
+            month: self.0.month(),
+            day: self.0.day(),
+            iso_week_year: week.year(),
+            iso_week: week.week(),
+            hour: None,
+        }
     }
 }
 

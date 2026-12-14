@@ -31,6 +31,7 @@ mod price_tick_span;
 mod price_tick_span_error;
 mod price_transform;
 mod time_scale;
+mod time_tick_candidate;
 mod time_tick_mark;
 mod viewport;
 mod viewport_error;
@@ -72,6 +73,9 @@ pub use price_tick_span::PriceTickSpanCalculator;
 pub use price_tick_span_error::PriceTickSpanError;
 pub use price_transform::{LogarithmicFormula, PriceTransform};
 pub use time_scale::{TimePointRange, TimeScale, TimeScaleError};
+pub use time_tick_candidate::{
+    TimeTickCandidateGenerationError, TimeTickCandidateGenerator, TimeTickPoint,
+};
 pub use time_tick_mark::{
     TimeTickCandidate, TimeTickMark, TimeTickMarkBuilder, TimeTickMarkError, TimeTickWeight,
 };
