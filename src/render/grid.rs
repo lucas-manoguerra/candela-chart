@@ -91,8 +91,9 @@ impl GridBuilder {
             let bottom = top + plot.height();
 
             for tick in &ticks.price_ticks {
-                let y = tick.get();
-                if (top..=bottom).contains(&y) {
+                let local_y = tick.get();
+                if (0.0..=plot.height()).contains(&local_y) {
+                    let y = top + local_y;
                     scene.push(
                         layer,
                         Primitive::Line {
@@ -106,8 +107,9 @@ impl GridBuilder {
             }
 
             for tick in &ticks.time_ticks {
-                let x = tick.get();
-                if (left..=right).contains(&x) {
+                let local_x = tick.get();
+                if (0.0..=plot.width()).contains(&local_x) {
+                    let x = left + local_x;
                     scene.push(
                         layer,
                         Primitive::Line {
@@ -205,17 +207,24 @@ mod tests {
             PaneGridTicks::new(PaneId::new(1), vec![price_tick(10.0)], vec![]),
             PaneGridTicks::new(
                 PaneId::new(2),
-                vec![],
+                vec![price_tick(10.0)],
                 vec![ScreenCoordinate::new(50.0).unwrap()],
             ),
         ];
 
         assert_eq!(GridBuilder::append(&mut scene, &layout, &ticks, stroke(), 0).unwrap(), 2);
+        let second_plot = layout.panes()[1].plot();
         assert!(matches!(
             scene.commands()[1].primitive(),
             Primitive::Line { from, to, .. }
-                if from.y() == layout.panes()[1].plot().y()
-                    && to.y() == layout.panes()[1].plot().y() + layout.panes()[1].plot().height()
+                if from.y() == second_plot.y() + 10.0 && to.y() == second_plot.y() + 10.0
+        ));
+        assert!(matches!(
+            scene.commands()[2].primitive(),
+            Primitive::Line { from, to, .. }
+                if from.x() == 50.0 && to.x() == 50.0
+                    && from.y() == second_plot.y()
+                    && to.y() == second_plot.y() + second_plot.height()
         ));
     }
 
