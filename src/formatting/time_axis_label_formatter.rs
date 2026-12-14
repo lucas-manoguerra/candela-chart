@@ -164,7 +164,9 @@ mod tests {
             "19:30"
         );
         assert_eq!(
-            new_york.format(instant, TimeLabelGranularity::Minor).unwrap(),
+            new_york
+                .format(instant, TimeLabelGranularity::Minor)
+                .unwrap(),
             "19:30:00"
         );
     }
