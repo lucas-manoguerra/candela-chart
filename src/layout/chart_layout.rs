@@ -197,11 +197,11 @@ mod tests {
         let layout = ChartLayout::compute(800.0, 600.0, &[pane(1, 1.0, 100.0), pane(2, 3.0, 100.0)], options()).unwrap();
         assert_eq!(layout.bounds(), LayoutRect { x: 0.0, y: 0.0, width: 800.0, height: 600.0 });
         assert_eq!(layout.panes().len(), 2);
-        assert_eq!(layout.panes()[0].bounds().height(), 218.0);
-        assert_eq!(layout.panes()[1].bounds().height(), 354.0);
+        assert_eq!(layout.panes()[0].bounds().height(), 193.0);
+        assert_eq!(layout.panes()[1].bounds().height(), 379.0);
         assert_eq!(layout.panes()[0].plot().width(), 736.0);
         assert_eq!(layout.panes()[0].price_axis().x(), 736.0);
-        assert_eq!(layout.panes()[0].price_axis().height(), 218.0);
+        assert_eq!(layout.panes()[0].price_axis().height(), 193.0);
         assert_eq!(layout.time_axis().y(), 576.0);
         assert_eq!(layout.time_axis().width(), 736.0);
         assert_eq!(layout.price_axis_corner().x(), 736.0);

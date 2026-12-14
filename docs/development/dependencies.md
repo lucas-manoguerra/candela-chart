@@ -22,7 +22,7 @@ Every direct dependency must be evaluated for:
 | Exact decimal financial values | rust_decimal | Candidate | Candela application financial domain |
 | Property-based testing | proptest 1.9.0 | Adopted (dev-only; MSRV-compatible pin) | candela-chart numerical tests |
 | Statistical micro-benchmarks | divan 0.1.21 | Adopted (dev-only; MSRV-compatible pin) | Per-crate benchmark targets |
-| Typed 2D coordinate spaces | Euclid | Candidate | Chart geometry/layout |
+| Typed 2D coordinate spaces | Euclid 0.22.14 | Adopted (internal adapter; exact pin) | Chart geometry/layout |
 | Curves and paths | Kurbo | Candidate | Drawing/render geometry |
 | General linear algebra | nalgebra | Deferred | Numerical algorithms that require it |
 | Large dense matrices | faer | Deferred | Profiled numerical workloads |
