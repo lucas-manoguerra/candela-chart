@@ -7,8 +7,10 @@ mod geometry;
 mod model;
 mod registry;
 mod renderer;
+mod state;
 
 pub use geometry::{HitTestOptions, hit_test_segment};
 pub use model::{Drawing, DrawingAnchor, DrawingError, DrawingId, DrawingStyle, DrawingTool};
 pub use registry::{DrawingToolDescriptor, DrawingToolRegistry, ToolCategory};
 pub use renderer::{DrawingRenderError, DrawingRenderer};
+pub use state::{DrawingStateError, DrawingStateManager};
