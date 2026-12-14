@@ -182,11 +182,14 @@ impl PriceLine {
 
         let local_x = pointer.x() - plot.x();
         let local_y = pointer.y() - plot.y();
+        let line_y = line_coordinate.get();
         local_x >= 0.0
             && local_x < plot.width()
             && local_y >= 0.0
             && local_y < plot.height()
-            && (local_y - line_coordinate.get()).abs() <= self.hit_test_tolerance
+            && line_y >= 0.0
+            && line_y < plot.height()
+            && (local_y - line_y).abs() <= self.hit_test_tolerance
     }
 
     /// Updates the raw source price without changing the line's other options.
@@ -514,6 +517,33 @@ mod tests {
             Err(PriceLineError::NonFinitePrice)
         );
         assert_eq!(line.price(), 45.0);
+    }
+
+    #[test]
+    fn plot_hit_testing_rejects_lines_outside_the_visible_vertical_range() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+        };
+
+        let plot = ChartLayout::compute(
+            240.0,
+            120.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 20.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0]
+            .plot();
+        let line = PriceLine::new(10.0).unwrap();
+        let pointer = Point::new(plot.x() + 20.0, plot.y()).unwrap();
+
+        assert!(!line.hit_test_in_plot(plot, PriceCoordinate::new(-2.0).unwrap(), pointer));
+        assert!(!line.hit_test_in_plot(
+            plot,
+            PriceCoordinate::new(plot.height()).unwrap(),
+            pointer
+        ));
     }
 
     #[test]

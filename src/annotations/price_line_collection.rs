@@ -1,6 +1,10 @@
 use core::num::NonZeroU64;
 
-use crate::scale::{PriceCoordinate, PriceScale, PriceTransform};
+use crate::{
+    layout::LayoutRect,
+    render::Point,
+    scale::{PriceCoordinate, PriceScale, PriceTransform},
+};
 
 use super::{PriceLine, PriceLineError};
 
@@ -169,6 +173,30 @@ impl PriceLineCollection {
 
         let price = scale.coordinate_to_price(coordinate, transform)?;
         self.set_price(handle, price)
+    }
+
+    /// Returns the topmost visible line hit by a chart-local pointer.
+    ///
+    /// Later inserted lines are treated as visually higher in painter's order.
+    /// The pointer and candidate line must both be within the plot rectangle;
+    /// adjacent axes and off-screen lines are excluded.
+    pub fn hit_test_in_plot(
+        &self,
+        plot: LayoutRect,
+        pointer: Point,
+        scale: &PriceScale,
+        transform: &PriceTransform,
+    ) -> Result<Option<PriceLineHandle>, PriceLineError> {
+        for (handle, line) in self.lines.iter().rev() {
+            if !line.line_visible() {
+                continue;
+            }
+            let coordinate = line.coordinate(scale, transform)?;
+            if line.hit_test_in_plot(plot, coordinate, pointer) {
+                return Ok(Some(*handle));
+            }
+        }
+        Ok(None)
     }
 
     /// Resolves every line through the owning series transform and shared scale.
@@ -433,6 +461,98 @@ mod tests {
             ))
         );
         assert_eq!(collection.get(handle).unwrap().price(), 110.0);
+    }
+
+    #[test]
+    fn hit_testing_returns_the_topmost_visible_line_and_respects_plot_bounds() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+            scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
+        };
+
+        let plot = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0]
+            .plot();
+        let scale = PriceScale::new(
+            plot.height(),
+            PriceScaleRange::new(-100.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Percentage),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+        let mut collection = PriceLineCollection::new();
+        let first = collection.insert(line(110.0, "first")).unwrap();
+        let second = collection.insert(line(110.0, "second")).unwrap();
+        let coordinate = scale.price_to_coordinate(110.0, &transform).unwrap();
+        let pointer = Point::new(plot.x() + 10.0, plot.y() + coordinate.get()).unwrap();
+
+        assert_eq!(
+            collection
+                .hit_test_in_plot(plot, pointer, &scale, &transform)
+                .unwrap(),
+            Some(second)
+        );
+
+        collection
+            .replace(second, line(110.0, "second").with_line_visible(false))
+            .unwrap();
+        assert_eq!(
+            collection
+                .hit_test_in_plot(plot, pointer, &scale, &transform)
+                .unwrap(),
+            Some(first)
+        );
+
+        let outside_axis = Point::new(plot.x() + plot.width(), pointer.y()).unwrap();
+        assert_eq!(
+            collection
+                .hit_test_in_plot(plot, outside_axis, &scale, &transform)
+                .unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn collection_hit_testing_ignores_lines_just_outside_the_plot() {
+        use crate::{
+            layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+            render::Point,
+            scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
+        };
+
+        let plot = ChartLayout::compute(
+            400.0,
+            240.0,
+            &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()],
+            LayoutOptions::new(40.0, 32.0, 0.0).unwrap(),
+        )
+        .unwrap()
+        .panes()[0]
+            .plot();
+        let scale = PriceScale::new(
+            plot.height(),
+            PriceScaleRange::new(-100.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Percentage),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+        let mut collection = PriceLineCollection::new();
+        collection.insert(line(205.0, "offscreen")).unwrap();
+        let pointer = Point::new(plot.x() + 10.0, plot.y()).unwrap();
+
+        assert_eq!(
+            collection
+                .hit_test_in_plot(plot, pointer, &scale, &transform)
+                .unwrap(),
+            None
+        );
     }
 
     #[test]

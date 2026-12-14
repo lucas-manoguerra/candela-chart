@@ -121,3 +121,12 @@ Pointer-up commits the current price. Pointer cancellation or an explicit
 router cancel restores the initial raw price. Hidden or missing lines cannot
 start a drag. Pointer capture, cancellation, and price updates are renderer-
 independent; the frontend remains responsible for hit testing and invalidation.
+
+
+## Collection hit testing
+
+PriceLineCollection::hit_test_in_plot resolves candidate prices with the
+owning series transform and returns the topmost visible line, using reverse
+insertion order to match painter's order. Both the pointer and the original
+line coordinate must lie inside the plot. Off-screen lines cannot be selected
+merely because their hit tolerance overlaps the plot edge.
