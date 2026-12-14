@@ -322,11 +322,9 @@ mod tests {
             None
         );
         assert_eq!(
-            state.hit_test_topmost(
-                (f64::NAN, 0.0),
-                options,
-                |_| Some(((0.0, 0.0), (10.0, 0.0)))
-            ),
+            state.hit_test_topmost((f64::NAN, 0.0), options, |_| {
+                Some(((0.0, 0.0), (10.0, 0.0)))
+            }),
             None
         );
     }
