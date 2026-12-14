@@ -463,7 +463,6 @@ mod tests {
         );
     }
 
-
     #[test]
     fn stroke_patterns_expose_renderer_neutral_dash_and_gap_lengths() {
         let color = Color::rgba(1, 2, 3, 255);
