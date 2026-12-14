@@ -76,10 +76,18 @@ impl TimeTickMark {
         }
     }
 
-    pub const fn index(self) -> LogicalIndex { self.index }
-    pub const fn time(self) -> TimePoint { self.time }
-    pub const fn coordinate(self) -> ScreenCoordinate { self.coordinate }
-    pub const fn weight(self) -> TimeTickWeight { self.weight }
+    pub const fn index(self) -> LogicalIndex {
+        self.index
+    }
+    pub const fn time(self) -> TimePoint {
+        self.time
+    }
+    pub const fn coordinate(self) -> ScreenCoordinate {
+        self.coordinate
+    }
+    pub const fn weight(self) -> TimeTickWeight {
+        self.weight
+    }
 }
 
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
