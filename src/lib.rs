@@ -7,6 +7,7 @@
 
 pub mod annotations;
 pub mod data;
+pub mod drawing;
 pub mod formatting;
 pub mod interaction;
 pub mod layout;
