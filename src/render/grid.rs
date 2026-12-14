@@ -4,19 +4,19 @@ use thiserror::Error;
 
 use crate::{
     layout::{ChartLayout, PaneId},
-    scale::{PriceTickMark, ScreenCoordinate},
+    scale::{PriceCoordinate, ScreenCoordinate},
 };
 
 use super::{Point, Primitive, RenderScene, SceneError, Stroke};
 
 /// Tick positions used to generate the grid for one pane.
 ///
-/// Price marks provide horizontal grid lines; time coordinates provide
-/// vertical grid lines. Coordinates are local to the pane's plot rectangle.
+/// Price coordinates provide horizontal grid lines; time coordinates provide
+/// vertical grid lines. Both are local to the pane's plot rectangle.
 #[derive(Clone, Debug, PartialEq)]
 pub struct PaneGridTicks {
     pane_id: PaneId,
-    price_ticks: Vec<PriceTickMark>,
+    price_ticks: Vec<PriceCoordinate>,
     time_ticks: Vec<ScreenCoordinate>,
 }
 
@@ -24,7 +24,7 @@ impl PaneGridTicks {
     /// Creates grid inputs for a pane.
     pub fn new(
         pane_id: PaneId,
-        price_ticks: Vec<PriceTickMark>,
+        price_ticks: Vec<PriceCoordinate>,
         time_ticks: Vec<ScreenCoordinate>,
     ) -> Self {
         Self {
@@ -38,7 +38,7 @@ impl PaneGridTicks {
         self.pane_id
     }
 
-    pub fn price_ticks(&self) -> &[PriceTickMark] {
+    pub fn price_ticks(&self) -> &[PriceCoordinate] {
         &self.price_ticks
     }
 
@@ -91,7 +91,7 @@ impl GridBuilder {
             let bottom = top + plot.height();
 
             for tick in &ticks.price_ticks {
-                let y = tick.coordinate().get();
+                let y = tick.get();
                 if (top..=bottom).contains(&y) {
                     scene.push(
                         layer,
@@ -141,8 +141,7 @@ mod tests {
     use super::*;
     use crate::{
         layout::{LayoutOptions, PaneSpec},
-        scale::PriceCoordinate,
-        render::{Color, Rect},
+        render::{Color, Primitive},
     };
 
     fn layout() -> ChartLayout {
@@ -159,8 +158,8 @@ mod tests {
         Stroke::new(Color::rgba(80, 90, 100, 255), 1.0).unwrap()
     }
 
-    fn price_tick(y: f64) -> PriceTickMark {
-        PriceTickMark::new_for_test(y)
+    fn price_tick(y: f64) -> PriceCoordinate {
+        PriceCoordinate::new(y).unwrap()
     }
 
     #[test]
@@ -204,7 +203,11 @@ mod tests {
         let mut scene = RenderScene::new();
         let ticks = [
             PaneGridTicks::new(PaneId::new(1), vec![price_tick(10.0)], vec![]),
-            PaneGridTicks::new(PaneId::new(2), vec![], vec![ScreenCoordinate::new(50.0).unwrap()]),
+            PaneGridTicks::new(
+                PaneId::new(2),
+                vec![],
+                vec![ScreenCoordinate::new(50.0).unwrap()],
+            ),
         ];
 
         assert_eq!(GridBuilder::append(&mut scene, &layout, &ticks, stroke(), 0).unwrap(), 2);
