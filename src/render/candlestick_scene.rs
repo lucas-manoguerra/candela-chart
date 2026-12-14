@@ -54,10 +54,7 @@ impl CandlestickStyle {
         body_width_ratio: f64,
         minimum_body_height: f64,
     ) -> Result<Self, CandlestickSceneError> {
-        if !body_width_ratio.is_finite()
-            || body_width_ratio <= 0.0
-            || body_width_ratio > 1.0
-        {
+        if !body_width_ratio.is_finite() || body_width_ratio <= 0.0 || body_width_ratio > 1.0 {
             return Err(CandlestickSceneError::InvalidBodyWidthRatio);
         }
         if !minimum_body_height.is_finite() || minimum_body_height <= 0.0 {
@@ -134,10 +131,22 @@ impl CandlestickSceneBuilder {
                 continue;
             }
 
-            let open_y = plot.y() + price_scale.price_to_coordinate(candle.open(), price_transform)?.get();
-            let high_y = plot.y() + price_scale.price_to_coordinate(candle.high(), price_transform)?.get();
-            let low_y = plot.y() + price_scale.price_to_coordinate(candle.low(), price_transform)?.get();
-            let close_y = plot.y() + price_scale.price_to_coordinate(candle.close(), price_transform)?.get();
+            let open_y = plot.y()
+                + price_scale
+                    .price_to_coordinate(candle.open(), price_transform)?
+                    .get();
+            let high_y = plot.y()
+                + price_scale
+                    .price_to_coordinate(candle.high(), price_transform)?
+                    .get();
+            let low_y = plot.y()
+                + price_scale
+                    .price_to_coordinate(candle.low(), price_transform)?
+                    .get();
+            let close_y = plot.y()
+                + price_scale
+                    .price_to_coordinate(candle.close(), price_transform)?
+                    .get();
 
             let paint = style.paint(candle);
             if center_x >= plot.x() && center_x < right {
@@ -361,8 +370,7 @@ mod tests {
                 .unwrap(),
             ])
             .unwrap();
-        let domain =
-            SharedTimeDomain::from_time_points([TimePoint::CalendarDate(date)]).unwrap();
+        let domain = SharedTimeDomain::from_time_points([TimePoint::CalendarDate(date)]).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
             pane.plot().width(),
