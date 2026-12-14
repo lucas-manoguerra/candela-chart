@@ -111,6 +111,11 @@ impl PriceAxisMarkerSceneBuilder {
         let axis = pane.price_axis();
 
         for marker in markers {
+            if marker.label_height > axis.height()
+                && (0.0..=plot.height()).contains(&marker.coordinate.get())
+            {
+                return Err(PriceAxisMarkerError::LabelTooTall);
+            }
             let available_width =
                 axis.width() - marker.style.horizontal_padding * 2.0;
             if available_width < 0.0 || marker.text_width > available_width {
@@ -139,7 +144,10 @@ impl PriceAxisMarkerSceneBuilder {
                 )?;
             }
 
-            let label_y = chart_y - marker.label_height / 2.0;
+            let label_y = (chart_y - marker.label_height / 2.0).clamp(
+                axis.y(),
+                axis.y() + axis.height() - marker.label_height,
+            );
             pending.push(
                 layer,
                 Primitive::Rectangle {
@@ -188,6 +196,8 @@ pub enum PriceAxisMarkerError {
     InvalidLabelHeight,
     #[error("price-marker label is wider than the available price axis")]
     LabelTooWide,
+    #[error("price-marker label is taller than its price axis")]
+    LabelTooTall,
     #[error(transparent)]
     Scene(#[from] SceneError),
 }
@@ -289,6 +299,38 @@ mod tests {
 
         assert_eq!(count, 0);
         assert!(scene.is_empty());
+    }
+
+    #[test]
+    fn clamps_fixed_label_background_to_axis_edges_without_moving_its_line() {
+        let mut scene = RenderScene::new();
+        PriceAxisMarkerSceneBuilder::append(
+            &mut scene,
+            &pane(),
+            &[marker(0.0, "top"), marker(208.0, "bottom")],
+            0,
+        )
+        .unwrap();
+
+        let rectangles = scene
+            .commands()
+            .iter()
+            .filter_map(|command| match command.primitive() {
+                Primitive::Rectangle { bounds, .. } => Some(bounds.origin().y()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(rectangles, [0.0, 190.0]);
+
+        let lines = scene
+            .commands()
+            .iter()
+            .filter_map(|command| match command.primitive() {
+                Primitive::Line { from, .. } => Some(from.y()),
+                _ => None,
+            })
+            .collect::<Vec<_>>();
+        assert_eq!(lines, [0.0, 208.0]);
     }
 
     #[test]
