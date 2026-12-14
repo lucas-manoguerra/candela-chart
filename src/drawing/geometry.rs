@@ -49,6 +49,20 @@ pub fn hit_test_segment(
     distance_squared <= options.tolerance * options.tolerance
 }
 
+/// Returns whether a screen-space point is within tolerance of a handle center.
+pub fn hit_test_point(point: (f64, f64), center: (f64, f64), options: HitTestOptions) -> bool {
+    if !point.0.is_finite()
+        || !point.1.is_finite()
+        || !center.0.is_finite()
+        || !center.1.is_finite()
+    {
+        return false;
+    }
+    let dx = point.0 - center.0;
+    let dy = point.1 - center.1;
+    dx.mul_add(dx, dy * dy) <= options.tolerance * options.tolerance
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -74,6 +88,14 @@ mod tests {
             (10.0, 0.0),
             tolerance
         ));
+    }
+
+    #[test]
+    fn handle_hit_testing_uses_pixel_tolerance_and_rejects_non_finite_values() {
+        let tolerance = HitTestOptions::new(5.0).unwrap();
+        assert!(hit_test_point((3.0, 4.0), (0.0, 0.0), tolerance));
+        assert!(!hit_test_point((3.0, 5.01), (0.0, 0.0), tolerance));
+        assert!(!hit_test_point((f64::INFINITY, 0.0), (0.0, 0.0), tolerance));
     }
 
     #[test]

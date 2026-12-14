@@ -101,6 +101,54 @@ impl DrawingStateManager {
         topmost.map(|(_, _, id)| id)
     }
 
+    /// Finds the topmost editable anchor handle under a chart-local pointer.
+    /// The projection callback returns one screen-space point per domain anchor.
+    /// Locked and hidden drawings are excluded; ties within a drawing prefer the
+    /// closest handle, while overlapping drawings use z-index and insertion order.
+    pub fn hit_test_anchor_topmost(
+        &self,
+        point: (f64, f64),
+        options: super::HitTestOptions,
+        mut project: impl FnMut(&Drawing) -> Option<Vec<(f64, f64)>>,
+    ) -> Option<(DrawingId, usize)> {
+        let mut topmost: Option<(i32, usize, DrawingId, usize, f64)> = None;
+        for (drawing_index, drawing) in self.drawings.iter().enumerate() {
+            if !drawing.is_visible() || drawing.is_locked() {
+                continue;
+            }
+            let Some(handles) = project(drawing) else {
+                continue;
+            };
+            for (anchor_index, center) in handles.into_iter().enumerate() {
+                if !super::hit_test_point(point, center, options) {
+                    continue;
+                }
+                let dx = point.0 - center.0;
+                let dy = point.1 - center.1;
+                let distance = dx.mul_add(dx, dy * dy);
+                let candidate = (
+                    drawing.z_index(),
+                    drawing_index,
+                    drawing.id(),
+                    anchor_index,
+                    distance,
+                );
+                let replace = match topmost {
+                    None => true,
+                    Some(current) => {
+                        (candidate.0, candidate.1) > (current.0, current.1)
+                            || ((candidate.0, candidate.1) == (current.0, current.1)
+                                && candidate.4 < current.4)
+                    }
+                };
+                if replace {
+                    topmost = Some(candidate);
+                }
+            }
+        }
+        topmost.map(|(_, _, id, anchor_index, _)| (id, anchor_index))
+    }
+
     pub const fn selected(&self) -> Option<DrawingId> {
         self.selected
     }
@@ -207,6 +255,57 @@ mod tests {
             DrawingStyle::default(),
         )
         .unwrap()
+    }
+
+    #[test]
+    fn anchor_hit_testing_prefers_topmost_drawing_and_nearest_handle() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.update(DrawingId::new(2), |item| item.set_z_index(3));
+
+        let hit = state.hit_test_anchor_topmost(
+            (1.0, 0.0),
+            super::super::HitTestOptions::new(3.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(1) {
+                    Some(vec![(0.0, 0.0), (2.0, 0.0)])
+                } else {
+                    Some(vec![(1.0, 0.0), (20.0, 0.0)])
+                }
+            },
+        );
+        assert_eq!(hit, Some((DrawingId::new(2), 0)));
+
+        state.update(DrawingId::new(2), |item| item.set_locked(true));
+        let hit = state.hit_test_anchor_topmost(
+            (1.0, 0.0),
+            super::super::HitTestOptions::new(3.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(1) {
+                    Some(vec![(0.0, 0.0), (2.0, 0.0)])
+                } else {
+                    Some(vec![(1.0, 0.0), (20.0, 0.0)])
+                }
+            },
+        );
+        assert_eq!(hit, Some((DrawingId::new(1), 0)));
+    }
+
+    #[test]
+    fn anchor_hit_testing_skips_hidden_and_unprojectable_drawings() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.update(DrawingId::new(1), |item| item.set_visible(false));
+        assert_eq!(
+            state.hit_test_anchor_topmost(
+                (1.0, 0.0),
+                super::super::HitTestOptions::new(2.0).unwrap(),
+                |_| None,
+            ),
+            None
+        );
     }
 
     #[test]
