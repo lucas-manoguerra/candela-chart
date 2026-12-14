@@ -147,7 +147,7 @@ mod tests {
 
         assert!(matches!(
             state.insert(drawing(1)),
-            Err(DrawingStateError::DuplicateId(DrawingId(1)))
+            Err(DrawingStateError::DuplicateId(id)) if id == DrawingId::new(1)
         ));
         assert_eq!(
             state.drawings().iter().map(Drawing::id).collect::<Vec<_>>(),
@@ -168,7 +168,7 @@ mod tests {
         state.get_mut(DrawingId::new(1)).unwrap().set_locked(true);
         assert!(matches!(
             state.select(Some(DrawingId::new(1))),
-            Err(DrawingStateError::NotSelectable(DrawingId(1)))
+            Err(DrawingStateError::NotSelectable(id)) if id == DrawingId::new(1)
         ));
         assert!(state.set_hovered(Some(DrawingId::new(1))).is_ok());
 
