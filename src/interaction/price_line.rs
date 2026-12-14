@@ -346,7 +346,10 @@ mod tests {
         let (scale, transform) = scale();
         let mut router = PriceLineInputRouter::new();
 
-        for handle in [hidden, PriceLineCollection::new().insert(PriceLine::new(20.0).unwrap()).unwrap()] {
+        let missing = collection.insert(PriceLine::new(20.0).unwrap()).unwrap();
+        collection.remove(missing).unwrap();
+
+        for handle in [hidden, missing] {
             let outcome = router
                 .route(
                     &mut collection,
