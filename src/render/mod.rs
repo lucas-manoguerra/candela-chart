@@ -1,6 +1,7 @@
 //! Renderer-neutral scene and chart drawing helpers.
 mod candlestick_scene;
 mod grid;
+mod histogram_scene;
 mod price_axis_marker_scene;
 mod price_axis_scene;
 mod price_line_title_scene;
@@ -11,6 +12,7 @@ pub use candlestick_scene::{
     CandlePaint, CandlestickSceneBuilder, CandlestickSceneError, CandlestickStyle,
 };
 pub use grid::{GridBuilder, GridError, PaneGridTicks};
+pub use histogram_scene::{HistogramSceneBuilder, HistogramSceneError, HistogramStyle};
 pub use price_axis_marker_scene::{
     PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerSceneBuilder, PriceAxisMarkerStyle,
 };
