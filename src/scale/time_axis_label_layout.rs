@@ -166,13 +166,14 @@ impl TimeAxisLabelLayout {
             let insertion = self
                 .intervals
                 .partition_point(|interval| interval.left < left);
-            let left_fits = insertion == 0
-                || left - self.intervals[insertion - 1].right >= minimum_gap;
+            let left_fits =
+                insertion == 0 || left - self.intervals[insertion - 1].right >= minimum_gap;
             let right_fits = insertion == self.intervals.len()
                 || self.intervals[insertion].left - right >= minimum_gap;
 
             if left_fits && right_fits {
-                self.intervals.insert(insertion, LabelInterval { left, right });
+                self.intervals
+                    .insert(insertion, LabelInterval { left, right });
                 self.visibility[index] = true;
             }
         }
@@ -302,7 +303,10 @@ mod tests {
         let mut layout = TimeAxisLabelLayout::new();
         layout.layout(&mut labels, 100.0, 2.0).unwrap();
         assert_eq!(
-            labels.iter().map(|label| label.index().get()).collect::<Vec<_>>(),
+            labels
+                .iter()
+                .map(|label| label.index().get())
+                .collect::<Vec<_>>(),
             vec![0, 1, 2]
         );
         let previous = labels;
