@@ -150,9 +150,12 @@ fn baseline_coincident_observations_emit_line_without_degenerate_fill() {
         2
     );
     assert_eq!(scene.commands().len(), 2);
-    assert!(scene.commands().iter().all(|command| {
-        matches!(command.primitive(), Primitive::Line { .. })
-    }));
+    assert!(
+        scene
+            .commands()
+            .iter()
+            .all(|command| { matches!(command.primitive(), Primitive::Line { .. }) })
+    );
 }
 
 #[test]
