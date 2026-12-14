@@ -1,6 +1,8 @@
 use core::num::NonZeroU64;
 
-use super::PriceLine;
+use crate::scale::{PriceCoordinate, PriceScale, PriceTransform};
+
+use super::{PriceLine, PriceLineError};
 
 /// Stable identity for one entry in a price-line collection.
 ///
@@ -129,9 +131,57 @@ impl PriceLineCollection {
         self.lines.clear();
     }
 
+    /// Resolves every line through the owning series transform and shared scale.
+    ///
+    /// Results preserve collection order and stable handles. If any line cannot
+    /// be mapped, the method returns the scale error without exposing a partial
+    /// result. Coordinates are plot-local and are not cached in the collection.
+    pub fn resolve(
+        &self,
+        scale: &PriceScale,
+        transform: &PriceTransform,
+    ) -> Result<Vec<ResolvedPriceLine<'_>>, PriceLineError> {
+        self.lines
+            .iter()
+            .map(|(handle, line)| {
+                Ok(ResolvedPriceLine {
+                    handle: *handle,
+                    line,
+                    coordinate: line.coordinate(scale, transform)?,
+                })
+            })
+            .collect()
+    }
+
     /// Iterates in insertion order.
     pub fn iter(&self) -> impl Iterator<Item = (PriceLineHandle, &PriceLine)> + '_ {
         self.lines.iter().map(|(handle, line)| (*handle, line))
+    }
+}
+
+/// A collection entry with its current plot-local coordinate.
+///
+/// The line remains borrowed from its collection, so callers can associate
+/// renderer output and pointer hits with the stable collection handle without
+/// copying or mutating annotation state.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct ResolvedPriceLine<'a> {
+    handle: PriceLineHandle,
+    line: &'a PriceLine,
+    coordinate: PriceCoordinate,
+}
+
+impl<'a> ResolvedPriceLine<'a> {
+    pub const fn handle(self) -> PriceLineHandle {
+        self.handle
+    }
+
+    pub const fn line(self) -> &'a PriceLine {
+        self.line
+    }
+
+    pub const fn coordinate(self) -> PriceCoordinate {
+        self.coordinate
     }
 }
 
@@ -214,6 +264,59 @@ mod tests {
         assert_eq!(
             collection.replace(stale, line(1.0, "missing")).unwrap(),
             None
+        );
+    }
+
+    #[test]
+    fn resolves_all_lines_in_collection_order_through_the_series_transform() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let mut collection = PriceLineCollection::new();
+        let first = collection.insert(line(110.0, "first")).unwrap();
+        let second = collection.insert(line(120.0, "second")).unwrap();
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(-100.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Percentage),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+
+        let resolved = collection.resolve(&scale, &transform).unwrap();
+        assert_eq!(resolved.len(), 2);
+        assert_eq!(resolved[0].handle(), first);
+        assert_eq!(resolved[0].line().price(), 110.0);
+        assert_eq!(
+            resolved[0].coordinate(),
+            scale.price_to_coordinate(110.0, &transform).unwrap()
+        );
+        assert_eq!(resolved[1].handle(), second);
+        assert_eq!(resolved[1].line().price(), 120.0);
+        assert_eq!(
+            resolved[1].coordinate(),
+            scale.price_to_coordinate(120.0, &transform).unwrap()
+        );
+    }
+
+    #[test]
+    fn collection_resolution_rejects_a_transform_that_does_not_match_the_scale() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let mut collection = PriceLineCollection::new();
+        collection.insert(line(110.0, "first")).unwrap();
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(0.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+
+        assert_eq!(
+            collection.resolve(&scale, &transform),
+            Err(PriceLineError::PriceScale(
+                crate::scale::PriceScaleError::TransformModeMismatch
+            ))
         );
     }
 
