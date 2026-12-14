@@ -52,13 +52,9 @@ fn fixture() -> (
         .unwrap();
     let histogram_map = SeriesIndexMap::new(&histogram, &domain).unwrap();
 
-    let horizontal = HorizontalScaleTransform::new(
-        pane.plot().width(),
-        24.0,
-        0.0,
-        domain.last_index().unwrap(),
-    )
-    .unwrap();
+    let horizontal =
+        HorizontalScaleTransform::new(pane.plot().width(), 24.0, 0.0, domain.last_index().unwrap())
+            .unwrap();
     let price_scale = PriceScale::new(
         pane.plot().height(),
         PriceScaleRange::new(0.0, 100.0).unwrap(),
@@ -91,9 +87,7 @@ fn distinct_series_builders_append_to_one_scene_and_keep_their_layers() {
         horizontal,
         &price_scale,
         &transform,
-        LineStyle::new(
-            Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap(),
-        ),
+        LineStyle::new(Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap()),
         20,
     )
     .unwrap();
@@ -136,9 +130,11 @@ fn distinct_series_builders_append_to_one_scene_and_keep_their_layers() {
         scene.commands()[0].primitive(),
         Primitive::Line { .. }
     ));
-    assert!(scene.commands()[1..]
-        .iter()
-        .all(|command| matches!(command.primitive(), Primitive::Rectangle { .. })));
+    assert!(
+        scene.commands()[1..]
+            .iter()
+            .all(|command| matches!(command.primitive(), Primitive::Rectangle { .. }))
+    );
 }
 
 #[test]
@@ -155,9 +151,7 @@ fn sorting_composed_series_is_stable_within_each_layer() {
         horizontal,
         &price_scale,
         &transform,
-        LineStyle::new(
-            Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap(),
-        ),
+        LineStyle::new(Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap()),
         20,
     )
     .unwrap();
