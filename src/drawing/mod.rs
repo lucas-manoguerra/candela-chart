@@ -1,0 +1,14 @@
+//! Native, renderer-independent chart drawings.
+//!
+//! Drawing anchors are expressed in chart-domain coordinates (time and raw
+//! price), never in pixels. Frontends own pointer routing and persistence
+//! adapters; this module owns the reusable drawing model and geometry.
+mod geometry;
+mod model;
+mod registry;
+mod renderer;
+
+pub use geometry::{HitTestOptions, hit_test_segment};
+pub use model::{Drawing, DrawingAnchor, DrawingError, DrawingId, DrawingStyle, DrawingTool};
+pub use registry::{DrawingToolDescriptor, DrawingToolRegistry, ToolCategory};
+pub use renderer::DrawingRenderer;
