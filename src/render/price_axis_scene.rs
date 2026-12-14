@@ -1,0 +1,184 @@
+//! Renderer-neutral price-axis baseline, tick, and text scene generation.
+
+use thiserror::Error;
+use crate::{layout::PaneLayout, scale::{PriceAxisLabel, PriceTickMark}};
+use super::{Color, Point, Primitive, RenderScene, SceneError, Stroke};
+
+/// Styling and text geometry for one pane's price axis.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct PriceAxisSceneStyle {
+    baseline: Stroke,
+    tick: Stroke,
+    text_color: Color,
+    font_size: f64,
+    tick_length: f64,
+    label_left_padding: f64,
+}
+
+impl PriceAxisSceneStyle {
+    pub fn new(baseline: Stroke, tick: Stroke, text_color: Color, font_size: f64, tick_length: f64, label_left_padding: f64) -> Result<Self, PriceAxisSceneError> {
+        if !font_size.is_finite() || font_size <= 0.0 { return Err(PriceAxisSceneError::InvalidFontSize); }
+        if !tick_length.is_finite() || tick_length <= 0.0 { return Err(PriceAxisSceneError::InvalidTickLength); }
+        if !label_left_padding.is_finite() || label_left_padding < 0.0 { return Err(PriceAxisSceneError::InvalidLabelPadding); }
+        Ok(Self { baseline, tick, text_color, font_size, tick_length, label_left_padding })
+    }
+}
+
+/// Appends one pane's price-axis baseline, ticks, and visible non-fixed labels.
+/// Fixed price markers remain a separate overlay and are not collision-adjusted here.
+pub struct PriceAxisSceneBuilder;
+
+impl PriceAxisSceneBuilder {
+    /// Appends the scene transactionally. Labels and formatted strings are parallel
+    /// slices; every label must refer to the source coordinate of a supplied tick.
+    pub fn append(scene: &mut RenderScene, pane: &PaneLayout, ticks: &[PriceTickMark], labels: &[PriceAxisLabel], label_texts: &[String], style: PriceAxisSceneStyle, layer: i32) -> Result<usize, PriceAxisSceneError> {
+        if labels.len() != label_texts.len() { return Err(PriceAxisSceneError::TextCountMismatch); }
+        validate_ticks(ticks)?;
+        validate_labels(ticks, labels)?;
+        let axis = pane.price_axis();
+        if style.tick_length + style.label_left_padding > axis.width() { return Err(PriceAxisSceneError::AxisTooNarrow); }
+
+        let mut pending = RenderScene::new();
+        let left = axis.x();
+        let top = axis.y();
+        pending.push(layer, Primitive::Line {
+            from: Point::new(left, top)?,
+            to: Point::new(left, top + axis.height())?,
+            stroke: style.baseline,
+        })?;
+
+        for tick in ticks {
+            let y = tick.coordinate().get();
+            if !(0.0..=axis.height()).contains(&y) { continue; }
+            let chart_y = top + y;
+            pending.push(layer, Primitive::Line {
+                from: Point::new(left, chart_y)?,
+                to: Point::new(left + style.tick_length, chart_y)?,
+                stroke: style.tick,
+            })?;
+        }
+
+        for (label, content) in labels.iter().zip(label_texts) {
+            if !(0.0..=axis.height()).contains(&label.coordinate().get()) { continue; }
+            let text_x = left + style.tick_length + style.label_left_padding;
+            let text_y = top + label.render_coordinate().get() - label.height() / 2.0;
+            pending.push(layer, Primitive::Text {
+                origin: Point::new(text_x, text_y)?,
+                content: content.clone(),
+                size: style.font_size,
+                color: style.text_color,
+            })?;
+        }
+
+        let appended = pending.len();
+        for command in pending.commands() { scene.push(layer, command.primitive().clone())?; }
+        Ok(appended)
+    }
+}
+
+fn validate_ticks(ticks: &[PriceTickMark]) -> Result<(), PriceAxisSceneError> {
+    for pair in ticks.windows(2) {
+        if pair[0].logical() >= pair[1].logical() { return Err(PriceAxisSceneError::UnorderedTicks); }
+    }
+    Ok(())
+}
+
+fn validate_labels(ticks: &[PriceTickMark], labels: &[PriceAxisLabel]) -> Result<(), PriceAxisSceneError> {
+    for label in labels {
+        if !ticks.iter().any(|tick| tick.coordinate() == label.coordinate()) {
+            return Err(PriceAxisSceneError::LabelWithoutTick);
+        }
+    }
+    Ok(())
+}
+
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum PriceAxisSceneError {
+    #[error("price-axis font size must be finite and greater than zero")]
+    InvalidFontSize,
+    #[error("price-axis tick length must be finite and greater than zero")]
+    InvalidTickLength,
+    #[error("price-axis label padding must be finite and non-negative")]
+    InvalidLabelPadding,
+    #[error("price-axis rectangle is too narrow for ticks and label padding")]
+    AxisTooNarrow,
+    #[error("price-axis labels and formatted text must have matching lengths")]
+    TextCountMismatch,
+    #[error("price-axis tick marks must be strictly ordered by logical value")]
+    UnorderedTicks,
+    #[error("a price-axis label does not reference a supplied tick")]
+    LabelWithoutTick,
+    #[error(transparent)]
+    Scene(#[from] SceneError),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
+        scale::{PriceAxisLabelLayout, PriceCoordinate, PriceScale, PriceScaleMode, PriceScaleOptions, PriceScaleRange, PriceTickMarkBuilder, PriceTransform},
+    };
+
+    fn pane() -> PaneLayout {
+        ChartLayout::compute(400.0, 240.0, &[PaneSpec::new(PaneId::new(1), 1.0, 0.0).unwrap()], LayoutOptions::new(40.0, 32.0, 0.0).unwrap()).unwrap().panes()[0]
+    }
+    fn scale() -> PriceScale {
+        PriceScale::new(208.0, PriceScaleRange::new(0.0, 100.0).unwrap(), PriceScaleOptions::new(PriceScaleMode::Normal)).unwrap()
+    }
+    fn style() -> PriceAxisSceneStyle {
+        PriceAxisSceneStyle::new(
+            Stroke::new(Color::rgba(70, 70, 70, 255), 1.0).unwrap(),
+            Stroke::new(Color::rgba(90, 90, 90, 255), 1.0).unwrap(),
+            Color::rgba(220, 220, 220, 255), 12.0, 4.0, 4.0,
+        ).unwrap()
+    }
+
+    #[test]
+    fn appends_baseline_ticks_and_collision_adjusted_labels() {
+        let scale = scale();
+        let mut builder = PriceTickMarkBuilder::new();
+        let ticks = builder.rebuild(&scale, &PriceTransform::normal(), 1.0, 40.0).unwrap().to_vec();
+        let mut labels = ticks.iter()
+            .filter(|tick| tick.logical() == 40.0 || tick.logical() == 60.0)
+            .map(|tick| PriceAxisLabel::new(tick.coordinate(), 12.0, 18.0).unwrap())
+            .collect::<Vec<_>>();
+        PriceAxisLabelLayout::new().layout(&mut labels, &scale, PriceCoordinate::new(104.0).unwrap()).unwrap();
+        let texts = vec!["40.00".to_owned(), "60.00".to_owned()];
+        let mut scene = RenderScene::new();
+        let count = PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, style(), 3).unwrap();
+        assert_eq!(count, 5);
+        assert_eq!(scene.len(), 5);
+        assert!(matches!(scene.commands()[0].primitive(), Primitive::Line { from, to, .. } if from.x() == 360.0 && from.y() == 0.0 && to.x() == 360.0 && to.y() == 208.0));
+        assert!(scene.commands().iter().any(|command| matches!(command.primitive(), Primitive::Text { origin, content, .. } if origin.x() == 368.0 && content == "40.00")));
+        assert!(scene.commands().iter().all(|command| command.layer() == 3));
+    }
+
+    #[test]
+    fn rejects_mismatched_or_unmapped_labels_transactionally() {
+        let scale = scale();
+        let mut builder = PriceTickMarkBuilder::new();
+        let ticks = builder.rebuild(&scale, &PriceTransform::normal(), 1.0, 40.0).unwrap().to_vec();
+        let labels = [PriceAxisLabel::new(PriceCoordinate::new(50.0).unwrap(), 12.0, 12.0).unwrap()];
+        let mut scene = RenderScene::new();
+        assert_eq!(PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &[], style(), 0), Err(PriceAxisSceneError::TextCountMismatch));
+        assert!(scene.is_empty());
+        assert_eq!(PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &["unmapped".to_owned()], style(), 0), Err(PriceAxisSceneError::LabelWithoutTick));
+        assert!(scene.is_empty());
+    }
+
+    #[test]
+    fn clips_ticks_and_labels_outside_the_axis() {
+        let scale = scale();
+        let mut builder = PriceTickMarkBuilder::new();
+        let ticks = builder.rebuild(&scale, &PriceTransform::normal(), 1.0, 40.0).unwrap().to_vec();
+        let outside = PriceAxisLabel::new(PriceCoordinate::new(-10.0).unwrap(), 12.0, 12.0).unwrap();
+        let inside = PriceAxisLabel::new(ticks[0].coordinate(), 12.0, 12.0).unwrap();
+        let labels = [outside, inside];
+        let texts = vec!["outside".to_owned(), "inside".to_owned()];
+        let mut scene = RenderScene::new();
+        let count = PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, style(), 0).unwrap();
+        assert_eq!(count, 3);
+        assert!(!scene.commands().iter().any(|command| matches!(command.primitive(), Primitive::Text { content, .. } if content == "outside")));
+    }
+}
