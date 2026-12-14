@@ -1,6 +1,6 @@
 use crate::data::DataError;
 
-use super::{ChartValue, ScalarValue};
+use super::{ChartValue, PriceValue, ScalarValue};
 
 /// A finite, non-negative volume observation.
 #[derive(Clone, Copy, Debug, PartialEq, PartialOrd)]
@@ -34,6 +34,16 @@ impl ChartValue for VolumeValue {
     }
 }
 
+impl PriceValue for VolumeValue {
+    fn price_bounds(&self) -> (f64, f64) {
+        (self.0, self.0)
+    }
+
+    fn reference_value(&self) -> f64 {
+        self.0
+    }
+}
+
 impl ScalarValue for VolumeValue {
     fn scalar_value(&self) -> f64 {
         self.0
@@ -48,6 +58,13 @@ mod tests {
     fn accepts_zero_and_positive_volume() {
         assert_eq!(VolumeValue::new(0.0).unwrap().get(), 0.0);
         assert_eq!(VolumeValue::new(12_500.5).unwrap().get(), 12_500.5);
+    }
+
+    #[test]
+    fn contributes_scalar_bounds_to_normal_volume_scale_autoscaling() {
+        let volume = VolumeValue::new(12_500.0).unwrap();
+        assert_eq!(PriceValue::price_bounds(&volume), (12_500.0, 12_500.0));
+        assert_eq!(PriceValue::reference_value(&volume), 12_500.0);
     }
 
     #[test]
