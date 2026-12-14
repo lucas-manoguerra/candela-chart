@@ -278,9 +278,11 @@ mod tests {
         state.update(DrawingId::new(2), |item| item.set_z_index(8));
         state.update(DrawingId::new(3), |item| item.set_z_index(8));
 
-        let hit = state.hit_test_topmost((5.0, 1.0), super::super::HitTestOptions::new(2.0).unwrap(), |_| {
-            Some(((0.0, 0.0), (10.0, 0.0)))
-        });
+        let hit = state.hit_test_topmost(
+            (5.0, 1.0),
+            super::super::HitTestOptions::new(2.0).unwrap(),
+            |_| Some(((0.0, 0.0), (10.0, 0.0))),
+        );
         assert_eq!(hit, Some(DrawingId::new(3)));
     }
 
@@ -295,13 +297,17 @@ mod tests {
         state.update(DrawingId::new(2), |item| item.set_z_index(5));
         state.update(DrawingId::new(3), |item| item.set_z_index(10));
 
-        let hit = state.hit_test_topmost((5.0, 0.0), super::super::HitTestOptions::new(1.0).unwrap(), |item| {
-            if item.id() == DrawingId::new(3) {
-                None
-            } else {
-                Some(((0.0, 0.0), (10.0, 0.0)))
-            }
-        });
+        let hit = state.hit_test_topmost(
+            (5.0, 0.0),
+            super::super::HitTestOptions::new(1.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(3) {
+                    None
+                } else {
+                    Some(((0.0, 0.0), (10.0, 0.0)))
+                }
+            },
+        );
         assert_eq!(hit, Some(DrawingId::new(2)));
     }
 
@@ -311,7 +317,17 @@ mod tests {
         state.insert(drawing(1)).unwrap();
         let options = super::super::HitTestOptions::new(2.0).unwrap();
 
-        assert_eq!(state.hit_test_topmost((5.0, 3.0), options, |_| Some(((0.0, 0.0), (10.0, 0.0)))), None);
-        assert_eq!(state.hit_test_topmost((f64::NAN, 0.0), options, |_| Some(((0.0, 0.0), (10.0, 0.0)))), None);
+        assert_eq!(
+            state.hit_test_topmost((5.0, 3.0), options, |_| Some(((0.0, 0.0), (10.0, 0.0)))),
+            None
+        );
+        assert_eq!(
+            state.hit_test_topmost(
+                (f64::NAN, 0.0),
+                options,
+                |_| Some(((0.0, 0.0), (10.0, 0.0)))
+            ),
+            None
+        );
     }
 }
