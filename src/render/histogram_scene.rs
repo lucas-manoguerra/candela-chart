@@ -9,7 +9,7 @@ use crate::{
         HorizontalScaleTransform, LogicalCoordinate, PriceScale, PriceScaleError, PriceTransform,
         ScaleError,
     },
-    values::FiniteValue,
+    values::ScalarValue,
 };
 
 use super::{Color, Point, Primitive, Rect, RenderScene, SceneError, Stroke};
@@ -53,10 +53,10 @@ pub struct HistogramSceneBuilder;
 
 impl HistogramSceneBuilder {
     #[allow(clippy::too_many_arguments)]
-    pub fn append(
+    pub fn append<T: ScalarValue>(
         scene: &mut RenderScene,
         pane: &PaneLayout,
-        series: &SeriesBuffer<FiniteValue>,
+        series: &SeriesBuffer<T>,
         index_map: &SeriesIndexMap,
         horizontal: HorizontalScaleTransform,
         value_scale: &PriceScale,
@@ -107,7 +107,7 @@ impl HistogramSceneBuilder {
 
             let value_y = plot.y()
                 + value_scale
-                    .price_to_coordinate(value.get(), value_transform)?
+                    .price_to_coordinate(value.scalar_value(), value_transform)?
                     .get();
             let top = value_y.min(baseline_y).max(plot.y());
             let bar_bottom = value_y.max(baseline_y).min(bottom);
@@ -115,7 +115,7 @@ impl HistogramSceneBuilder {
                 continue;
             }
 
-            let fill = if value.get() >= baseline {
+            let fill = if value.scalar_value() >= baseline {
                 style.positive_fill
             } else {
                 style.negative_fill
@@ -166,6 +166,7 @@ mod tests {
         layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
         scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange},
         time::{CalendarDate, TimePoint},
+        values::FiniteValue,
     };
 
     fn pane() -> PaneLayout {
@@ -276,6 +277,71 @@ mod tests {
                     && *color == Color::rgba(220, 70, 80, 255)
         ));
         assert!(scene.commands().iter().all(|command| command.layer() == 5));
+    }
+
+    #[test]
+    fn renders_non_negative_volume_values_with_the_generic_histogram_builder() {
+        use crate::values::VolumeValue;
+
+        let pane = pane();
+        let first = CalendarDate::new(2025, 2, 1).unwrap();
+        let second = CalendarDate::new(2025, 2, 2).unwrap();
+        let mut series = SeriesBuffer::new();
+        series
+            .replace_all(vec![
+                Observation::value(
+                    TimePoint::CalendarDate(first),
+                    VolumeValue::new(1_000.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(second),
+                    VolumeValue::new(2_000.0).unwrap(),
+                )
+                .unwrap(),
+            ])
+            .unwrap();
+        let domain = SharedTimeDomain::from_time_points([
+            TimePoint::CalendarDate(first),
+            TimePoint::CalendarDate(second),
+        ])
+        .unwrap();
+        let map = SeriesIndexMap::new(&series, &domain).unwrap();
+        let horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(),
+            20.0,
+            0.0,
+            domain.last_index().unwrap(),
+        )
+        .unwrap();
+        let scale = PriceScale::new(
+            pane.plot().height(),
+            PriceScaleRange::new(0.0, 2_000.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+        let mut scene = RenderScene::new();
+
+        let count = HistogramSceneBuilder::append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            0.0,
+            style(),
+            0,
+        )
+        .unwrap();
+
+        assert_eq!(count, 2);
+        assert!(scene.commands().iter().all(|command| matches!(
+            command.primitive(),
+            Primitive::Rectangle { fill: Some(color), .. }
+                if *color == Color::rgba(30, 180, 120, 255)
+        )));
     }
 
     #[test]
