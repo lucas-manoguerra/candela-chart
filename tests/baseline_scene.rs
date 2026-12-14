@@ -216,7 +216,7 @@ fn mismatched_index_map_does_not_partially_mutate_destination_scene() {
             Primitive::Line {
                 from: candela_chart::render::Point::new(1.0, 1.0).unwrap(),
                 to: candela_chart::render::Point::new(2.0, 2.0).unwrap(),
-                stroke: style().line,
+                stroke: Stroke::new(Color::rgba(30, 120, 220, 255), 2.0).unwrap(),
             },
         )
         .unwrap();
