@@ -50,12 +50,12 @@ pub fn hit_test_segment(
 }
 
 /// Returns whether a screen-space point is within tolerance of a handle center.
-pub fn hit_test_point(
-    point: (f64, f64),
-    center: (f64, f64),
-    options: HitTestOptions,
-) -> bool {
-    if !point.0.is_finite() || !point.1.is_finite() || !center.0.is_finite() || !center.1.is_finite() {
+pub fn hit_test_point(point: (f64, f64), center: (f64, f64), options: HitTestOptions) -> bool {
+    if !point.0.is_finite()
+        || !point.1.is_finite()
+        || !center.0.is_finite()
+        || !center.1.is_finite()
+    {
         return false;
     }
     let dx = point.0 - center.0;
