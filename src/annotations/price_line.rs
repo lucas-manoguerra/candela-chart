@@ -25,12 +25,16 @@ impl PriceLine {
     ///
     /// Defaults: dashed 1px red line, visible line and axis label, empty title,
     /// inherited axis-label background/text colors, and 7px hit-test tolerance.
-    pub fn new(price: f64, color: Color) -> Result<Self, PriceLineError> {
+    pub fn new(price: f64) -> Result<Self, PriceLineError> {
         if !price.is_finite() {
             return Err(PriceLineError::NonFinitePrice);
         }
-        let stroke = Stroke::with_pattern(color, 1.0, StrokePattern::Dashed)
-            .expect("the default stroke width is valid");
+        let stroke = Stroke::with_pattern(
+            Color::rgba(255, 0, 0, 255),
+            1.0,
+            StrokePattern::Dashed,
+        )
+        .expect("the default stroke width is valid");
         Ok(Self {
             id: None,
             price,
@@ -151,13 +155,9 @@ pub enum PriceLineError {
 mod tests {
     use super::*;
 
-    fn red() -> Color {
-        Color::rgba(255, 0, 0, 255)
-    }
-
     #[test]
     fn defaults_match_the_established_custom_price_line_contract() {
-        let line = PriceLine::new(42.5, red()).unwrap();
+        let line = PriceLine::new(42.5).unwrap();
 
         assert_eq!(line.price(), 42.5);
         assert_eq!(line.stroke().color(), red());
@@ -179,7 +179,7 @@ mod tests {
                 .unwrap();
         let background = Color::rgba(20, 80, 180, 255);
         let text = Color::rgba(255, 255, 255, 255);
-        let line = PriceLine::new(12.0, red())
+        let line = PriceLine::new(12.0)
             .unwrap()
             .with_id("risk-stop")
             .with_stroke(stroke)
@@ -206,7 +206,7 @@ mod tests {
             PriceLine::new(f64::NAN, red()),
             Err(PriceLineError::NonFinitePrice)
         );
-        let line = PriceLine::new(1.0, red()).unwrap();
+        let line = PriceLine::new(1.0).unwrap();
         assert_eq!(
             line.clone().with_hit_test_tolerance(f64::INFINITY),
             Err(PriceLineError::NonFiniteHitTestTolerance)
