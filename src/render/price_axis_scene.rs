@@ -237,11 +237,7 @@ mod tests {
             .map(|tick| PriceAxisLabel::new(tick.coordinate(), 12.0, 18.0).unwrap())
             .collect::<Vec<_>>();
         PriceAxisLabelLayout::new()
-            .layout(
-                &mut labels,
-                &scale,
-                PriceCoordinate::new(104.0).unwrap(),
-            )
+            .layout(&mut labels, &scale, PriceCoordinate::new(104.0).unwrap())
             .unwrap();
         let texts = vec!["40.00".to_owned(), "60.00".to_owned()];
         let mut scene = RenderScene::new();
@@ -276,15 +272,7 @@ mod tests {
         let mut scene = RenderScene::new();
 
         assert_eq!(
-            PriceAxisSceneBuilder::append(
-                &mut scene,
-                &pane(),
-                &ticks,
-                &labels,
-                &[],
-                style(),
-                0,
-            ),
+            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &[], style(), 0,),
             Err(PriceAxisSceneError::TextCountMismatch)
         );
         assert!(scene.is_empty());
