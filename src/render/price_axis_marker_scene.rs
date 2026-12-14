@@ -18,6 +18,24 @@ pub struct PriceAxisMarkerStyle {
 }
 
 impl PriceAxisMarkerStyle {
+    /// Replaces the horizontal line stroke, or hides the line when None.
+    pub const fn with_line(mut self, line: Option<Stroke>) -> Self {
+        self.line = line;
+        self
+    }
+
+    /// Overrides the label fill while preserving the remaining theme styling.
+    pub const fn with_label_fill(mut self, fill: Color) -> Self {
+        self.label_fill = fill;
+        self
+    }
+
+    /// Overrides the label text color while preserving the remaining theme styling.
+    pub const fn with_text_color(mut self, color: Color) -> Self {
+        self.text_color = color;
+        self
+    }
+
     pub fn new(
         line: Option<Stroke>,
         label_fill: Color,
@@ -50,6 +68,7 @@ pub struct PriceAxisMarker {
     text: String,
     text_width: f64,
     label_height: f64,
+    label_visible: bool,
     style: PriceAxisMarkerStyle,
 }
 
@@ -77,8 +96,19 @@ impl PriceAxisMarker {
             text,
             text_width,
             label_height,
+            label_visible: true,
             style,
         })
+    }
+
+    /// Controls whether the fixed axis label is emitted independently of its line.
+    pub const fn with_label_visible(mut self, visible: bool) -> Self {
+        self.label_visible = visible;
+        self
+    }
+
+    pub const fn label_visible(&self) -> bool {
+        self.label_visible
     }
 
     pub const fn coordinate(&self) -> PriceCoordinate {
@@ -108,6 +138,9 @@ impl PriceAxisMarkerSceneBuilder {
         let axis = pane.price_axis();
 
         for marker in markers {
+            if !marker.label_visible {
+                continue;
+            }
             if marker.label_height > axis.height()
                 && (0.0..=plot.height()).contains(&marker.coordinate.get())
             {
@@ -140,32 +173,34 @@ impl PriceAxisMarkerSceneBuilder {
                 )?;
             }
 
-            let label_y = (chart_y - marker.label_height / 2.0)
-                .clamp(axis.y(), axis.y() + axis.height() - marker.label_height);
-            pending.push(
-                layer,
-                Primitive::Rectangle {
-                    bounds: Rect::new(
-                        Point::new(axis.x(), label_y)?,
-                        axis.width(),
-                        marker.label_height,
-                    )?,
-                    fill: Some(marker.style.label_fill),
-                    stroke: marker.style.label_border,
-                },
-            )?;
+            if marker.label_visible {
+                let label_y = (chart_y - marker.label_height / 2.0)
+                    .clamp(axis.y(), axis.y() + axis.height() - marker.label_height);
+                pending.push(
+                    layer,
+                    Primitive::Rectangle {
+                        bounds: Rect::new(
+                            Point::new(axis.x(), label_y)?,
+                            axis.width(),
+                            marker.label_height,
+                        )?,
+                        fill: Some(marker.style.label_fill),
+                        stroke: marker.style.label_border,
+                    },
+                )?;
 
-            let text_x =
-                axis.x() + axis.width() - marker.style.horizontal_padding - marker.text_width;
-            pending.push(
-                layer,
-                Primitive::Text {
-                    origin: Point::new(text_x, label_y)?,
-                    content: marker.text.clone(),
-                    size: marker.style.font_size,
-                    color: marker.style.text_color,
-                },
-            )?;
+                let text_x =
+                    axis.x() + axis.width() - marker.style.horizontal_padding - marker.text_width;
+                pending.push(
+                    layer,
+                    Primitive::Text {
+                        origin: Point::new(text_x, label_y)?,
+                        content: marker.text.clone(),
+                        size: marker.style.font_size,
+                        color: marker.style.text_color,
+                    },
+                )?;
+            }
         }
 
         let appended = pending.len();
