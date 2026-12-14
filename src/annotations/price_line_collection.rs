@@ -131,6 +131,46 @@ impl PriceLineCollection {
         self.lines.clear();
     }
 
+    /// Updates a line's raw price while preserving its handle and all visual options.
+    ///
+    /// Returns the previous price, or None if the handle is not present.
+    pub fn set_price(
+        &mut self,
+        handle: PriceLineHandle,
+        price: f64,
+    ) -> Result<Option<f64>, PriceLineError> {
+        let Some((_, line)) = self
+            .lines
+            .iter_mut()
+            .find(|(candidate, _)| *candidate == handle)
+        else {
+            return Ok(None);
+        };
+
+        let previous = line.price();
+        line.set_price(price)?;
+        Ok(Some(previous))
+    }
+
+    /// Updates a line from a plot-local pointer coordinate using its owning scale.
+    ///
+    /// The coordinate is converted back through the same per-series transform
+    /// used to render the line. A failed conversion leaves the line unchanged.
+    pub fn set_price_from_coordinate(
+        &mut self,
+        handle: PriceLineHandle,
+        coordinate: PriceCoordinate,
+        scale: &PriceScale,
+        transform: &PriceTransform,
+    ) -> Result<Option<f64>, PriceLineError> {
+        if !self.lines.iter().any(|(candidate, _)| *candidate == handle) {
+            return Ok(None);
+        }
+
+        let price = scale.coordinate_to_price(coordinate, transform)?;
+        self.set_price(handle, price)
+    }
+
     /// Resolves every line through the owning series transform and shared scale.
     ///
     /// Results preserve collection order and stable handles. If any line cannot
@@ -318,6 +358,81 @@ mod tests {
                 crate::scale::PriceScaleError::TransformModeMismatch
             ))
         );
+    }
+
+    #[test]
+    fn updates_price_without_replacing_identity_or_visual_options() {
+        let mut collection = PriceLineCollection::new();
+        let handle = collection
+            .insert(
+                PriceLine::new(10.0)
+                    .unwrap()
+                    .with_id("stop")
+                    .with_title("Stop loss")
+                    .with_line_visible(false),
+            )
+            .unwrap();
+
+        assert_eq!(collection.set_price(handle, 12.5).unwrap(), Some(10.0));
+        let updated = collection.get(handle).unwrap();
+        assert_eq!(updated.price(), 12.5);
+        assert_eq!(updated.id(), Some("stop"));
+        assert_eq!(updated.title(), "Stop loss");
+        assert!(!updated.line_visible());
+
+        assert_eq!(
+            collection.set_price(handle, f64::INFINITY),
+            Err(PriceLineError::NonFinitePrice)
+        );
+        assert_eq!(collection.get(handle).unwrap().price(), 12.5);
+    }
+
+    #[test]
+    fn updates_price_from_plot_coordinate_using_the_series_transform() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let mut collection = PriceLineCollection::new();
+        let handle = collection.insert(line(110.0, "entry")).unwrap();
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(-100.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Percentage),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+        let coordinate = scale.price_to_coordinate(125.0, &transform).unwrap();
+
+        assert_eq!(
+            collection
+                .set_price_from_coordinate(handle, coordinate, &scale, &transform)
+                .unwrap(),
+            Some(110.0)
+        );
+        assert!((collection.get(handle).unwrap().price() - 125.0).abs() < 1.0e-9);
+    }
+
+    #[test]
+    fn coordinate_update_is_transactional_on_scale_transform_mismatch() {
+        use crate::scale::{PriceScaleMode, PriceScaleOptions, PriceScaleRange};
+
+        let mut collection = PriceLineCollection::new();
+        let handle = collection.insert(line(110.0, "entry")).unwrap();
+        let scale = PriceScale::new(
+            200.0,
+            PriceScaleRange::new(0.0, 100.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+        let transform = PriceTransform::percentage(100.0).unwrap();
+        let coordinate = PriceCoordinate::new(80.0).unwrap();
+
+        assert_eq!(
+            collection.set_price_from_coordinate(handle, coordinate, &scale, &transform),
+            Err(PriceLineError::PriceScale(
+                crate::scale::PriceScaleError::TransformModeMismatch
+            ))
+        );
+        assert_eq!(collection.get(handle).unwrap().price(), 110.0);
     }
 
     #[test]

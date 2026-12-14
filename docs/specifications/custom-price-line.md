@@ -94,3 +94,17 @@ order. Each result carries the stable handle, source PriceLine reference, and
 plot-local PriceCoordinate. Resolution is all-or-error: a transform/scale
 mismatch does not expose a partial result. Coordinates are recomputed and never
 persisted in annotation state.
+
+
+## Interactive price updates
+
+PriceLine::set_price updates only the raw price and preserves identity, style,
+visibility, title, and hit-test options. PriceLineCollection::set_price exposes
+that operation by stable handle and returns the previous value.
+
+PriceLineCollection::set_price_from_coordinate converts a plot-local
+PriceCoordinate back to the owning series' raw price through PriceScale and
+PriceTransform before committing the update. A missing handle is a no-op; a
+failed scale conversion or non-finite price leaves the stored line unchanged.
+This is the domain update primitive for future drag interactions; pointer
+capture, gesture lifecycle, and renderer invalidation remain frontend work.
