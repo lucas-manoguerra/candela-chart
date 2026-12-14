@@ -165,7 +165,7 @@ impl ChartLayout {
             return Err(LayoutError::NoPanes);
         }
         for (index, pane) in panes.iter().enumerate() {
-            if panes[..index].iter().any(|previous| previous.id == pane.id) {
+            if panes[..index].iter().any(|previous| previous.id() == pane.id()) {
                 return Err(LayoutError::DuplicatePaneId);
             }
         }
@@ -182,8 +182,8 @@ impl ChartLayout {
             return Err(LayoutError::NonFiniteGeometry);
         }
 
-        let minimum_total = panes.iter().map(|pane| pane.min_height).sum::<f64>();
-        let total_weight = panes.iter().map(|pane| pane.weight).sum::<f64>();
+        let minimum_total = panes.iter().map(|pane| pane.min_height()).sum::<f64>();
+        let total_weight = panes.iter().map(|pane| pane.weight()).sum::<f64>();
         if !minimum_total.is_finite() || !total_weight.is_finite() || total_weight <= 0.0 {
             return Err(LayoutError::NonFiniteGeometry);
         }
@@ -204,9 +204,9 @@ impl ChartLayout {
             let pane_height = if index + 1 == panes.len() {
                 available_height - allocated_height
             } else {
-                pane.min_height + distributable * (pane.weight / total_weight)
+                pane.min_height() + distributable * (pane.weight() / total_weight)
             };
-            if !pane_height.is_finite() || pane_height < pane.min_height {
+            if !pane_height.is_finite() || pane_height < pane.min_height() {
                 return Err(LayoutError::NonFiniteGeometry);
             }
 
@@ -222,7 +222,7 @@ impl ChartLayout {
             );
 
             layouts.push(PaneLayout {
-                id: pane.id,
+                id: pane.id(),
                 bounds: LayoutRect::from_euclid(bounds)?,
                 plot: LayoutRect::from_euclid(plot)?,
                 price_axis: LayoutRect::from_euclid(price_axis)?,
