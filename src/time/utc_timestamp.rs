@@ -46,6 +46,17 @@ impl UtcTimestamp {
             .map_err(|_| TimeZoneError)
     }
 
+    pub(crate) fn format_in_time_zone_with_pattern(
+        self,
+        time_zone: &str,
+        pattern: &str,
+    ) -> Result<String, TimeZoneError> {
+        self.0
+            .in_tz(time_zone)
+            .map(|zoned| zoned.strftime(pattern).to_string())
+            .map_err(|_| TimeZoneError)
+    }
+
     pub(crate) fn calendar_key(self, time_zone: &str) -> Result<CalendarKey, TimeZoneError> {
         let zoned = self.0.in_tz(time_zone).map_err(|_| TimeZoneError)?;
         let date = zoned.date();
