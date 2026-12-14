@@ -169,7 +169,9 @@ fn clip_polygon(
         for current in input {
             let current_inside = inside(current, edge, left, right, top, bottom);
             if current_inside != previous_inside {
-                points.push(intersection(\n                    previous, current, edge, left, right, top, bottom,\n                )?);
+                points.push(intersection(
+                    previous, current, edge, left, right, top, bottom,
+                )?);
             }
             if current_inside {
                 points.push(current);
@@ -203,13 +205,21 @@ fn intersection(
         0 | 1 => {
             let x = if edge == 0 { left } else { right };
             let dx = to.x() - from.x();
-            let t = if dx.abs() <= f64::EPSILON {\n                0.0\n            } else {\n                (x - from.x()) / dx\n            };
+            let t = if dx.abs() <= f64::EPSILON {
+                0.0
+            } else {
+                (x - from.x()) / dx
+            };
             (x, from.y() + t * (to.y() - from.y()))
         }
         _ => {
             let y = if edge == 2 { top } else { bottom };
             let dy = to.y() - from.y();
-            let t = if dy.abs() <= f64::EPSILON {\n                0.0\n            } else {\n                (y - from.y()) / dy\n            };
+            let t = if dy.abs() <= f64::EPSILON {
+                0.0
+            } else {
+                (y - from.y()) / dy
+            };
             (from.x() + t * (to.x() - from.x()), y)
         }
     };
@@ -269,13 +279,26 @@ mod tests {
         let mut series = SeriesBuffer::new();
         series
             .replace_all(vec![
-                Observation::value(\n                    TimePoint::CalendarDate(dates[0]),\n                    FiniteValue::new(20.0).unwrap(),\n                )\n                .unwrap(),
-                Observation::value(\n                    TimePoint::CalendarDate(dates[1]),\n                    FiniteValue::new(80.0).unwrap(),\n                )\n                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[0]),
+                    FiniteValue::new(20.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[1]),
+                    FiniteValue::new(80.0).unwrap(),
+                )
+                .unwrap(),
                 Observation::whitespace(TimePoint::CalendarDate(dates[2])),
-                Observation::value(\n                    TimePoint::CalendarDate(dates[3]),\n                    FiniteValue::new(50.0).unwrap(),\n                )\n                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[3]),
+                    FiniteValue::new(50.0).unwrap(),
+                )
+                .unwrap(),
             ])
             .unwrap();
-        let domain =\n            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let domain =
+            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
             pane.plot().width(),
