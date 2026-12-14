@@ -35,8 +35,10 @@ impl DrawingDraft {
 pub enum DrawingInteractionUpdate {
     /// The first anchor has been committed; the next click chooses the second.
     AwaitingSecondAnchor,
-    /// The current pointer position changed the transient preview.
-    PreviewChanged,
+    /// A pointer acquired the drawing gesture.
+    PointerCaptured,
+    /// The captured pointer moved; callers can read the updated preview.
+    PointerMoved,
     /// A complete proposal is ready for the caller to commit.
     Completed(DrawingDraft),
     /// The pending drawing was cancelled; the active tool remains selected.
@@ -161,7 +163,7 @@ impl DrawingInteractionController {
             phase,
             current_anchor: anchor,
         });
-        Ok(DrawingInteractionUpdate::PreviewChanged)
+        Ok(DrawingInteractionUpdate::PointerCaptured)
     }
 
     /// Updates the in-progress anchor using chart-domain coordinates supplied
