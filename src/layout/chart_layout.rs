@@ -165,7 +165,10 @@ impl ChartLayout {
             return Err(LayoutError::NoPanes);
         }
         for (index, pane) in panes.iter().enumerate() {
-            if panes[..index].iter().any(|previous| previous.id() == pane.id()) {
+            if panes[..index]
+                .iter()
+                .any(|previous| previous.id() == pane.id())
+            {
                 return Err(LayoutError::DuplicatePaneId);
             }
         }
