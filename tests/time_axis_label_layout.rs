@@ -82,7 +82,10 @@ fn preserves_caller_order_and_is_transactional_for_invalid_inputs() {
     layout.layout(&mut labels, 100.0, 2.0).unwrap();
 
     assert_eq!(
-        labels.iter().map(|item| item.index().get()).collect::<Vec<_>>(),
+        labels
+            .iter()
+            .map(|item| item.index().get())
+            .collect::<Vec<_>>(),
         [0, 1, 2]
     );
 
@@ -104,14 +107,7 @@ fn preserves_caller_order_and_is_transactional_for_invalid_inputs() {
 #[test]
 fn rejects_label_counts_above_the_documented_limit() {
     let mut labels: Vec<_> = (0..10_001)
-        .map(|index| {
-            label(
-                index,
-                index as f64,
-                1.0,
-                TimeTickWeight::Minor,
-            )
-        })
+        .map(|index| label(index, index as f64, 1.0, TimeTickWeight::Minor))
         .collect();
     let mut layout = TimeAxisLabelLayout::new();
 
