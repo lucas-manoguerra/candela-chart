@@ -258,6 +258,57 @@ mod tests {
     }
 
     #[test]
+    fn anchor_hit_testing_prefers_topmost_drawing_and_nearest_handle() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.update(DrawingId::new(2), |item| item.set_z_index(3));
+
+        let hit = state.hit_test_anchor_topmost(
+            (1.0, 0.0),
+            super::super::HitTestOptions::new(3.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(1) {
+                    Some(vec![(0.0, 0.0), (2.0, 0.0)])
+                } else {
+                    Some(vec![(1.0, 0.0), (20.0, 0.0)])
+                }
+            },
+        );
+        assert_eq!(hit, Some((DrawingId::new(2), 0)));
+
+        state.update(DrawingId::new(2), |item| item.set_locked(true));
+        let hit = state.hit_test_anchor_topmost(
+            (1.0, 0.0),
+            super::super::HitTestOptions::new(3.0).unwrap(),
+            |item| {
+                if item.id() == DrawingId::new(1) {
+                    Some(vec![(0.0, 0.0), (2.0, 0.0)])
+                } else {
+                    Some(vec![(1.0, 0.0), (20.0, 0.0)])
+                }
+            },
+        );
+        assert_eq!(hit, Some((DrawingId::new(1), 0)));
+    }
+
+    #[test]
+    fn anchor_hit_testing_skips_hidden_and_unprojectable_drawings() {
+        let mut state = DrawingStateManager::new();
+        state.insert(drawing(1)).unwrap();
+        state.insert(drawing(2)).unwrap();
+        state.update(DrawingId::new(1), |item| item.set_visible(false));
+        assert_eq!(
+            state.hit_test_anchor_topmost(
+                (1.0, 0.0),
+                super::super::HitTestOptions::new(2.0).unwrap(),
+                |_| None,
+            ),
+            None
+        );
+    }
+
+    #[test]
     fn inserts_rejects_duplicates_and_preserves_order() {
         let mut state = DrawingStateManager::new();
         state.insert(drawing(1)).unwrap();
