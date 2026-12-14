@@ -57,7 +57,8 @@ pub struct PriceAxisSceneBuilder;
 
 impl PriceAxisSceneBuilder {
     /// Appends the scene transactionally. Labels and formatted strings are
-    /// parallel slices; every in-range label must refer to a supplied tick, and label widths must be measured.
+    /// parallel slices; every in-range label must refer to a supplied tick.
+    /// Label widths are measured by the renderer and used for right alignment.
     pub fn append(
         scene: &mut RenderScene,
         pane: &PaneLayout,
@@ -74,11 +75,16 @@ impl PriceAxisSceneBuilder {
         validate_ticks(ticks)?;
 
         let axis = pane.price_axis();
-        validate_labels(ticks, labels, axis.height())?;
-        validate_label_widths(labels, label_widths, axis.width() - style.tick_length - style.label_right_padding)?;
         if style.tick_length + style.label_right_padding > axis.width() {
             return Err(PriceAxisSceneError::AxisTooNarrow);
         }
+        validate_labels(ticks, labels, axis.height())?;
+        validate_label_widths(
+            labels,
+            label_widths,
+            axis.height(),
+            axis.width() - style.tick_length - style.label_right_padding,
+        )?;
 
         let mut pending = RenderScene::new();
         let left = axis.x();
@@ -146,13 +152,14 @@ fn validate_ticks(ticks: &[PriceTickMark]) -> Result<(), PriceAxisSceneError> {
 fn validate_label_widths(
     labels: &[PriceAxisLabel],
     widths: &[f64],
+    axis_height: f64,
     available_width: f64,
 ) -> Result<(), PriceAxisSceneError> {
     for (label, width) in labels.iter().zip(widths) {
         if !width.is_finite() || *width <= 0.0 {
             return Err(PriceAxisSceneError::InvalidLabelWidth);
         }
-        if (0.0..=f64::MAX).contains(&label.coordinate().get()) && *width > available_width {
+        if (0.0..=axis_height).contains(&label.coordinate().get()) && *width > available_width {
             return Err(PriceAxisSceneError::LabelTooWide);
         }
     }
@@ -269,8 +276,17 @@ mod tests {
         let mut scene = RenderScene::new();
 
         let count =
-            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, &[24.0; 2], style(), 3)
-                .unwrap();
+            PriceAxisSceneBuilder::append(
+                &mut scene,
+                &pane(),
+                &ticks,
+                &labels,
+                &texts,
+                &[24.0; 2],
+                style(),
+                3,
+            )
+            .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + labels.len());
         assert_eq!(scene.len(), 1 + ticks.len() + labels.len());
@@ -297,7 +313,16 @@ mod tests {
         let mut scene = RenderScene::new();
 
         assert_eq!(
-            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &[], style(), 0,),
+            PriceAxisSceneBuilder::append(
+                &mut scene,
+                &pane(),
+                &ticks,
+                &labels,
+                &[],
+                &[],
+                style(),
+                0,
+            ),
             Err(PriceAxisSceneError::TextCountMismatch)
         );
         assert!(scene.is_empty());
@@ -334,8 +359,17 @@ mod tests {
         let mut scene = RenderScene::new();
 
         let count =
-            PriceAxisSceneBuilder::append(&mut scene, &pane(), &ticks, &labels, &texts, &[20.0; 2], style(), 0)
-                .unwrap();
+            PriceAxisSceneBuilder::append(
+                &mut scene,
+                &pane(),
+                &ticks,
+                &labels,
+                &texts,
+                &[20.0; 2],
+                style(),
+                0,
+            )
+            .unwrap();
 
         assert_eq!(count, 1 + ticks.len() + 1);
         assert!(!scene.commands().iter().any(|command| matches!(
