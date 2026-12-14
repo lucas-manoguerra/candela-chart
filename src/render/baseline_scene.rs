@@ -465,12 +465,22 @@ mod tests {
         .unwrap();
 
         assert_eq!(count, 6);
-        assert!(matches!(scene.commands()[0].primitive(),
+        let commands = scene.commands();
+        assert!(matches!(commands[0].primitive(),
             Primitive::Polygon { fill: Some(color), .. } if *color == style().negative_fill));
-        assert!(matches!(scene.commands()[1].primitive(),
+        assert!(matches!(commands[1].primitive(),
             Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
+        assert!(matches!(commands[2].primitive(),
+            Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
+        assert!(matches!(commands[3].primitive(),
+            Primitive::Polygon { fill: Some(color), .. } if *color == style().negative_fill));
         assert!(
-            scene.commands()[2..]
+            commands[..4]
+                .iter()
+                .all(|command| matches!(command.primitive(), Primitive::Polygon { .. }))
+        );
+        assert!(
+            commands[4..]
                 .iter()
                 .all(|command| matches!(command.primitive(), Primitive::Line { .. }))
         );
