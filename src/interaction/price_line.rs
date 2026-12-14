@@ -115,8 +115,7 @@ impl PriceLineInputRouter {
                 plot,
                 pointer,
             } => {
-                let Some(handle) =
-                    collection.hit_test_in_plot(plot, pointer, scale, transform)?
+                let Some(handle) = collection.hit_test_in_plot(plot, pointer, scale, transform)?
                 else {
                     return Ok(PriceLineInputOutcome::ignored());
                 };
@@ -406,8 +405,8 @@ mod tests {
         .unwrap()
         .panes()[0];
         let coordinate = scale.price_to_coordinate(110.0, &transform).unwrap();
-        let pointer = Point::new(pane.plot().x() + 20.0, pane.plot().y() + coordinate.get())
-            .unwrap();
+        let pointer =
+            Point::new(pane.plot().x() + 20.0, pane.plot().y() + coordinate.get()).unwrap();
         let mut router = PriceLineInputRouter::new();
 
         let down = router
