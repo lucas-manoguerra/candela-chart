@@ -51,12 +51,13 @@ impl PriceLineCollection {
     /// Inserts a line and returns its stable collection-local handle.
     ///
     /// A duplicate optional user ID is rejected without consuming a handle.
-    pub fn insert(
-        &mut self,
-        line: PriceLine,
-    ) -> Result<PriceLineHandle, PriceLineCollectionError> {
+    pub fn insert(&mut self, line: PriceLine) -> Result<PriceLineHandle, PriceLineCollectionError> {
         if let Some(id) = line.id() {
-            if self.lines.iter().any(|(_, existing)| existing.id() == Some(id)) {
+            if self
+                .lines
+                .iter()
+                .any(|(_, existing)| existing.id() == Some(id))
+            {
                 return Err(PriceLineCollectionError::DuplicateId(id.to_owned()));
             }
         }
@@ -130,9 +131,7 @@ impl PriceLineCollection {
 
     /// Iterates in insertion order.
     pub fn iter(&self) -> impl Iterator<Item = (PriceLineHandle, &PriceLine)> + '_ {
-        self.lines
-            .iter()
-            .map(|(handle, line)| (*handle, line))
+        self.lines.iter().map(|(handle, line)| (*handle, line))
     }
 }
 
@@ -183,9 +182,7 @@ mod tests {
 
         assert_eq!(
             collection.insert(line(20.0, "shared")),
-            Err(PriceLineCollectionError::DuplicateId(
-                "shared".to_owned()
-            ))
+            Err(PriceLineCollectionError::DuplicateId("shared".to_owned()))
         );
 
         let next = collection.insert(line(30.0, "unique")).unwrap();
@@ -199,19 +196,25 @@ mod tests {
         let first = collection.insert(line(10.0, "entry")).unwrap();
         let second = collection.insert(line(20.0, "stop")).unwrap();
 
-        let previous = collection.replace(first, line(11.0, "entry")).unwrap().unwrap();
+        let previous = collection
+            .replace(first, line(11.0, "entry"))
+            .unwrap()
+            .unwrap();
         assert_eq!(previous.price(), 10.0);
         assert_eq!(collection.get(first).unwrap().price(), 11.0);
 
         assert_eq!(
             collection.replace(first, line(12.0, "stop")),
-            Err(PriceLineCollectionError::DuplicateId(
-                "stop".to_owned()
-            ))
+            Err(PriceLineCollectionError::DuplicateId("stop".to_owned()))
         );
         assert_eq!(collection.get(first).unwrap().price(), 11.0);
         assert_eq!(collection.get(second).unwrap().price(), 20.0);
-        assert_eq!(collection.replace(PriceLineHandle(NonZeroU64::new(99).unwrap()), line(1.0, "missing")).unwrap(), None);
+        let stale = collection.insert(line(30.0, "temporary")).unwrap();
+        collection.remove(stale).unwrap();
+        assert_eq!(
+            collection.replace(stale, line(1.0, "missing")).unwrap(),
+            None
+        );
     }
 
     #[test]
