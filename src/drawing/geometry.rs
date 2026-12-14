@@ -91,6 +91,14 @@ mod tests {
     }
 
     #[test]
+    fn handle_hit_testing_uses_pixel_tolerance_and_rejects_non_finite_values() {
+        let tolerance = HitTestOptions::new(4.0).unwrap();
+        assert!(hit_test_point((3.0, 4.0), (0.0, 0.0), tolerance));
+        assert!(!hit_test_point((3.0, 4.01), (0.0, 0.0), tolerance));
+        assert!(!hit_test_point((f64::INFINITY, 0.0), (0.0, 0.0), tolerance));
+    }
+
+    #[test]
     fn handles_degenerate_segments_and_non_finite_points() {
         let tolerance = HitTestOptions::new(2.0).unwrap();
         assert!(hit_test_segment(
