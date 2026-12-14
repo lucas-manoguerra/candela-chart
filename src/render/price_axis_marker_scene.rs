@@ -114,10 +114,10 @@ impl PriceAxisMarkerSceneBuilder {
                 return Err(PriceAxisMarkerError::LabelTooTall);
             }
             let available_width = axis.width() - marker.style.horizontal_padding * 2.0;
-            if available_width < 0.0 || marker.text_width > available_width {
-                if (0.0..=plot.height()).contains(&marker.coordinate.get()) {
-                    return Err(PriceAxisMarkerError::LabelTooWide);
-                }
+            if (available_width < 0.0 || marker.text_width > available_width)
+                && (0.0..=plot.height()).contains(&marker.coordinate.get())
+            {
+                return Err(PriceAxisMarkerError::LabelTooWide);
             }
         }
 
