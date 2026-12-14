@@ -8,6 +8,7 @@
 pub mod data;
 pub mod formatting;
 pub mod interaction;
+pub mod layout;
 pub mod render;
 pub mod scale;
 pub mod time;

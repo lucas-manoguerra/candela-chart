@@ -17,6 +17,7 @@ path = "src/lib.rs"
 unsafe_code = "forbid"
 
 [dependencies]
+euclid = "=0.22.14"
 jiff = "1.1.0"
 thiserror = "2.0"
 
