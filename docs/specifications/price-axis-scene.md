@@ -12,10 +12,10 @@ labels into RenderScene primitives for one pane's right-side price axis.
 - PriceAxisLabel values produced by PriceAxisLabelLayout.
 - One formatted string and one measured width per label, in the same order.
 - PriceAxisSceneStyle with baseline/tick strokes, text color, font size, tick
-  length, and label left padding.
+  length, and label right padding.
 - A caller-selected painter layer.
 
-The frontend remains responsible for raw-price formatting and font metrics.
+The frontend remains responsible for raw-price formatting and font metrics. The caller bundles the pane geometry, ticks, labels, formatted strings, and measured widths in PriceAxisSceneInput.
 Measured widths are used to right-align text against the axis's right padding;
 labels wider than the available content area are rejected. PriceAxisLabelLayout
 receives actual label heights and preserves each source
