@@ -154,3 +154,12 @@ topmost visible line selected by PriceLineCollection::hit_test_in_plot. Pointer
 positions in adjacent axes or empty plot space are ignored. The explicit
 PointerDown-with-handle variant remains available when a frontend has already
 performed equivalent hit testing.
+
+
+## Fixed-axis label interaction
+
+PriceAxisMarker::hit_test_label uses the same label rectangle as scene
+generation, including vertical edge clamping. Hidden or off-pane labels have
+no hit area. A frontend can pass the associated PriceLineHandle through
+PointerDownOnAxisLabel; the router permits dragging when the axis label is
+visible even if the horizontal plot line itself is hidden.
