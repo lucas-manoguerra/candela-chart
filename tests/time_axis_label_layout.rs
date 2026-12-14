@@ -54,7 +54,7 @@ fn hides_oversized_labels_and_enforces_minimum_gap() {
     let mut labels = [
         label(0, 50.0, 120.0, TimeTickWeight::Year),
         label(1, 20.0, 20.0, TimeTickWeight::Day),
-        label(2, 50.0, 20.0, TimeTickWeight::Day),
+        label(2, 45.0, 20.0, TimeTickWeight::Day),
         label(3, 80.0, 20.0, TimeTickWeight::Day),
     ];
     let mut layout = TimeAxisLabelLayout::new();
