@@ -509,7 +509,10 @@ mod tests {
         assert!(!line.line_visible());
         assert_eq!(line.hit_test_tolerance(), 3.0);
 
-        assert_eq!(line.set_price(f64::NAN), Err(PriceLineError::NonFinitePrice));
+        assert_eq!(
+            line.set_price(f64::NAN),
+            Err(PriceLineError::NonFinitePrice)
+        );
         assert_eq!(line.price(), 45.0);
     }
 
