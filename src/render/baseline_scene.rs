@@ -99,7 +99,8 @@ impl BaselineSceneBuilder {
                 {
                     // A baseline-coincident segment has no fill area.
                 } else if (previous_raw < baseline && raw > baseline)
-                    || (previous_raw > baseline && raw < baseline) {
+                    || (previous_raw > baseline && raw < baseline)
+                {
                     let ratio = (baseline - previous_raw) / (raw - previous_raw);
                     let crossing = Point::new(
                         previous_point.x() + ratio * (current.x() - previous_point.x()),
@@ -126,11 +127,7 @@ impl BaselineSceneBuilder {
                     push_fill(
                         &mut fills,
                         layer,
-                        vec![
-                            crossing,
-                            current,
-                            Point::new(current.x(), baseline_y)?,
-                        ],
+                        vec![crossing, current, Point::new(current.x(), baseline_y)?],
                         if raw >= baseline {
                             style.positive_fill
                         } else {
@@ -220,8 +217,7 @@ fn polygon_area(points: &[Point]) -> f64 {
     let mut area = 0.0;
     for index in 0..points.len() {
         let next = (index + 1) % points.len();
-        area += points[index].x() * points[next].y()
-            - points[next].x() * points[index].y();
+        area += points[index].x() * points[next].y() - points[next].x() * points[index].y();
     }
     area / 2.0
 }
@@ -325,13 +321,21 @@ fn polygon_intersection(
         0 | 1 => {
             let x = if edge == 0 { left } else { right };
             let dx = to.x() - from.x();
-            let t = if dx.abs() <= f64::EPSILON { 0.0 } else { (x - from.x()) / dx };
+            let t = if dx.abs() <= f64::EPSILON {
+                0.0
+            } else {
+                (x - from.x()) / dx
+            };
             (x, from.y() + t * (to.y() - from.y()))
         }
         _ => {
             let y = if edge == 2 { top } else { bottom };
             let dy = to.y() - from.y();
-            let t = if dy.abs() <= f64::EPSILON { 0.0 } else { (y - from.y()) / dy };
+            let t = if dy.abs() <= f64::EPSILON {
+                0.0
+            } else {
+                (y - from.y()) / dy
+            };
             (from.x() + t * (to.x() - from.x()), y)
         }
     };
@@ -388,21 +392,41 @@ mod tests {
             CalendarDate::new(2025, 1, 4).unwrap(),
         ];
         let mut series = SeriesBuffer::new();
-        series.replace_all(vec![
-            Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
-            Observation::value(TimePoint::CalendarDate(dates[1]), FiniteValue::new(80.0).unwrap()).unwrap(),
-            Observation::value(TimePoint::CalendarDate(dates[2]), FiniteValue::new(40.0).unwrap()).unwrap(),
-        ]).unwrap();
-        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        series
+            .replace_all(vec![
+                Observation::value(
+                    TimePoint::CalendarDate(dates[0]),
+                    FiniteValue::new(20.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[1]),
+                    FiniteValue::new(80.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[2]),
+                    FiniteValue::new(40.0).unwrap(),
+                )
+                .unwrap(),
+            ])
+            .unwrap();
+        let domain =
+            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
-            pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap(),
-        ).unwrap();
+            pane.plot().width(),
+            20.0,
+            0.0,
+            domain.last_index().unwrap(),
+        )
+        .unwrap();
         let scale = PriceScale::new(
             pane.plot().height(),
             PriceScaleRange::new(0.0, 100.0).unwrap(),
             PriceScaleOptions::new(PriceScaleMode::Normal),
-        ).unwrap();
+        )
+        .unwrap();
         (pane, series, map, horizontal, scale)
     }
 
@@ -419,17 +443,29 @@ mod tests {
         let (pane, series, map, horizontal, scale) = fixture();
         let mut scene = RenderScene::new();
         let count = BaselineSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), 50.0, style(), 7,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0,
+            style(),
+            7,
+        )
+        .unwrap();
 
         assert_eq!(count, 6);
         assert!(matches!(scene.commands()[0].primitive(),
             Primitive::Polygon { fill: Some(color), .. } if *color == style().negative_fill));
         assert!(matches!(scene.commands()[1].primitive(),
             Primitive::Polygon { fill: Some(color), .. } if *color == style().positive_fill));
-        assert!(scene.commands()[2..].iter().all(|command|
-            matches!(command.primitive(), Primitive::Line { .. })));
+        assert!(
+            scene.commands()[2..]
+                .iter()
+                .all(|command| matches!(command.primitive(), Primitive::Line { .. }))
+        );
         assert!(scene.commands().iter().all(|command| command.layer() == 7));
     }
 
@@ -441,25 +477,51 @@ mod tests {
             CalendarDate::new(2025, 1, 3).unwrap(),
             CalendarDate::new(2025, 1, 4).unwrap(),
         ];
-        series.replace_all(vec![
-            Observation::value(TimePoint::CalendarDate(dates[0]), FiniteValue::new(20.0).unwrap()).unwrap(),
-            Observation::whitespace(TimePoint::CalendarDate(dates[1])),
-            Observation::value(TimePoint::CalendarDate(dates[2]), FiniteValue::new(80.0).unwrap()).unwrap(),
-        ]).unwrap();
-        let domain = SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        series
+            .replace_all(vec![
+                Observation::value(
+                    TimePoint::CalendarDate(dates[0]),
+                    FiniteValue::new(20.0).unwrap(),
+                )
+                .unwrap(),
+                Observation::whitespace(TimePoint::CalendarDate(dates[1])),
+                Observation::value(
+                    TimePoint::CalendarDate(dates[2]),
+                    FiniteValue::new(80.0).unwrap(),
+                )
+                .unwrap(),
+            ])
+            .unwrap();
+        let domain =
+            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
         let map = SeriesIndexMap::new(&series, &domain).unwrap();
         let horizontal = HorizontalScaleTransform::new(
-            pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap(),
-        ).unwrap();
+            pane.plot().width(),
+            20.0,
+            0.0,
+            domain.last_index().unwrap(),
+        )
+        .unwrap();
         let scale = PriceScale::new(
-            pane.plot().height(), PriceScaleRange::new(0.0, 100.0).unwrap(),
+            pane.plot().height(),
+            PriceScaleRange::new(0.0, 100.0).unwrap(),
             PriceScaleOptions::new(PriceScaleMode::Normal),
-        ).unwrap();
+        )
+        .unwrap();
         let mut scene = RenderScene::new();
         let count = BaselineSceneBuilder::append(
-            &mut scene, &pane, &series, &map, horizontal, &scale,
-            &PriceTransform::normal(), 50.0, style(), 0,
-        ).unwrap();
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0,
+            style(),
+            0,
+        )
+        .unwrap();
         assert_eq!(count, 0);
         assert!(scene.is_empty());
     }
@@ -470,8 +532,16 @@ mod tests {
         let mut scene = RenderScene::new();
         assert!(matches!(
             BaselineSceneBuilder::append(
-                &mut scene, &pane, &series, &map, horizontal, &scale,
-                &PriceTransform::normal(), f64::NAN, style(), 0,
+                &mut scene,
+                &pane,
+                &series,
+                &map,
+                horizontal,
+                &scale,
+                &PriceTransform::normal(),
+                f64::NAN,
+                style(),
+                0,
             ),
             Err(BaselineSceneError::NonFiniteBaseline)
         ));
