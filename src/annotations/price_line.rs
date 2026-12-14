@@ -534,7 +534,7 @@ mod tests {
         )
         .unwrap()
         .panes()[0]
-        .plot();
+            .plot();
         let line = PriceLine::new(10.0).unwrap();
         let pointer = Point::new(plot.x() + 20.0, plot.y()).unwrap();
 
