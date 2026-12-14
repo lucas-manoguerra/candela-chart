@@ -300,7 +300,7 @@ mod tests {
             origin: point(0.0, 0.0), content: "top".into(), size: 12.0, color: color_a
         }).unwrap();
         scene.push(1, Primitive::Rectangle {
-            bounds: Rect::new(point(0.0, 0.0), 10.0, 10.0),
+            bounds: Rect::new(point(0.0, 0.0), 10.0, 10.0).unwrap(),
             fill: Some(color_a), stroke: None
         }).unwrap();
         scene.push(2, Primitive::Text {
