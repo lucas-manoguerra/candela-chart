@@ -73,9 +73,7 @@ pub use price_tick_mark_options::PriceTickMarkOptions;
 pub use price_tick_span::PriceTickSpanCalculator;
 pub use price_tick_span_error::PriceTickSpanError;
 pub use price_transform::{LogarithmicFormula, PriceTransform};
-pub use time_axis_label_layout::{
-    TimeAxisLabel, TimeAxisLabelLayout, TimeAxisLabelLayoutError,
-};
+pub use time_axis_label_layout::{TimeAxisLabel, TimeAxisLabelLayout, TimeAxisLabelLayoutError};
 pub use time_scale::{TimePointRange, TimeScale, TimeScaleError};
 pub use time_tick_candidate::{
     TimeTickCandidateGenerationError, TimeTickCandidateGenerator, TimeTickPoint,
