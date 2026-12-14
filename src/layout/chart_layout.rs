@@ -165,10 +165,7 @@ impl ChartLayout {
             return Err(LayoutError::NoPanes);
         }
         for (index, pane) in panes.iter().enumerate() {
-            if panes[..index]
-                .iter()
-                .any(|previous| previous.id == pane.id)
-            {
+            if panes[..index].iter().any(|previous| previous.id == pane.id) {
                 return Err(LayoutError::DuplicatePaneId);
             }
         }
@@ -213,10 +210,8 @@ impl ChartLayout {
                 return Err(LayoutError::NonFiniteGeometry);
             }
 
-            let bounds = ChartRect::new(
-                ChartPoint::new(0.0, y),
-                ChartSize::new(width, pane_height),
-            );
+            let bounds =
+                ChartRect::new(ChartPoint::new(0.0, y), ChartSize::new(width, pane_height));
             let plot = ChartRect::new(
                 ChartPoint::new(0.0, y),
                 ChartSize::new(plot_width, pane_height),
@@ -320,8 +315,7 @@ mod tests {
     #[test]
     fn supports_single_pane_and_zero_sized_axes() {
         let options = LayoutOptions::new(0.0, 0.0, 0.0).unwrap();
-        let layout =
-            ChartLayout::compute(400.0, 200.0, &[pane(7, 1.0, 0.0)], options).unwrap();
+        let layout = ChartLayout::compute(400.0, 200.0, &[pane(7, 1.0, 0.0)], options).unwrap();
 
         assert_eq!(layout.panes()[0].bounds().height(), 200.0);
         assert_eq!(layout.time_axis().height(), 0.0);
