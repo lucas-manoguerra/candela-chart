@@ -1,0 +1,225 @@
+//! Renderer-independent custom price-line annotation contract.
+
+use crate::render::{Color, Stroke, StrokePattern};
+
+/// A custom horizontal price line attached to a series or chart pane.
+///
+/// The raw price remains in the source series' price domain. A frontend uses
+/// the owning series' PriceTransform and PriceScale to resolve its pixel
+/// coordinate, then builds the visual overlay with PriceAxisMarker.
+#[derive(Clone, Debug, PartialEq)]
+pub struct PriceLine {
+    id: Option<String>,
+    price: f64,
+    stroke: Stroke,
+    line_visible: bool,
+    axis_label_visible: bool,
+    title: String,
+    axis_label_background: Option<Color>,
+    axis_label_text_color: Option<Color>,
+    hit_test_tolerance: f64,
+}
+
+impl PriceLine {
+    /// Creates a price line with defaults aligned with Lightweight Charts 5.3.0.
+    ///
+    /// Defaults: dashed 1px red line, visible line and axis label, empty title,
+    /// inherited axis-label background/text colors, and 7px hit-test tolerance.
+    pub fn new(price: f64, color: Color) -> Result<Self, PriceLineError> {
+        if !price.is_finite() {
+            return Err(PriceLineError::NonFinitePrice);
+        }
+        let stroke = Stroke::with_pattern(color, 1.0, StrokePattern::Dashed)
+            .expect("the default stroke width is valid");
+        Ok(Self {
+            id: None,
+            price,
+            stroke,
+            line_visible: true,
+            axis_label_visible: true,
+            title: String::new(),
+            axis_label_background: None,
+            axis_label_text_color: None,
+            hit_test_tolerance: 7.0,
+        })
+    }
+
+    /// Sets an optional stable identifier for API and interaction lookup.
+    pub fn with_id(mut self, id: impl Into<String>) -> Self {
+        self.id = Some(id.into());
+        self
+    }
+
+    /// Replaces the visual line stroke.
+    pub const fn with_stroke(mut self, stroke: Stroke) -> Self {
+        self.stroke = stroke;
+        self
+    }
+
+    /// Controls visibility of the horizontal line in the plot.
+    pub const fn with_line_visible(mut self, visible: bool) -> Self {
+        self.line_visible = visible;
+        self
+    }
+
+    /// Controls visibility of the fixed price-axis label.
+    pub const fn with_axis_label_visible(mut self, visible: bool) -> Self {
+        self.axis_label_visible = visible;
+        self
+    }
+
+    /// Sets optional text displayed in the pane alongside the price marker.
+    pub fn with_title(mut self, title: impl Into<String>) -> Self {
+        self.title = title.into();
+        self
+    }
+
+    /// Overrides the label background and text colors independently.
+    ///
+    /// None means the frontend derives the background from the line color and
+    /// chooses a contrasting text color.
+    pub const fn with_axis_label_colors(
+        mut self,
+        background: Option<Color>,
+        text: Option<Color>,
+    ) -> Self {
+        self.axis_label_background = background;
+        self.axis_label_text_color = text;
+        self
+    }
+
+    /// Sets the extra pointer hit-test tolerance on each side of the line.
+    pub fn with_hit_test_tolerance(
+        mut self,
+        tolerance: f64,
+    ) -> Result<Self, PriceLineError> {
+        if !tolerance.is_finite() {
+            return Err(PriceLineError::NonFiniteHitTestTolerance);
+        }
+        if tolerance < 0.0 {
+            return Err(PriceLineError::NegativeHitTestTolerance);
+        }
+        self.hit_test_tolerance = tolerance;
+        Ok(self)
+    }
+
+    pub fn id(&self) -> Option<&str> {
+        self.id.as_deref()
+    }
+
+    pub const fn price(&self) -> f64 {
+        self.price
+    }
+
+    pub const fn stroke(&self) -> Stroke {
+        self.stroke
+    }
+
+    pub const fn line_visible(&self) -> bool {
+        self.line_visible
+    }
+
+    pub const fn axis_label_visible(&self) -> bool {
+        self.axis_label_visible
+    }
+
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    pub const fn axis_label_background(&self) -> Option<Color> {
+        self.axis_label_background
+    }
+
+    pub const fn axis_label_text_color(&self) -> Option<Color> {
+        self.axis_label_text_color
+    }
+
+    pub const fn hit_test_tolerance(&self) -> f64 {
+        self.hit_test_tolerance
+    }
+}
+
+#[derive(Clone, Copy, Debug, Eq, thiserror::Error, PartialEq)]
+pub enum PriceLineError {
+    #[error("price-line price must be finite")]
+    NonFinitePrice,
+    #[error("price-line hit-test tolerance must be finite")]
+    NonFiniteHitTestTolerance,
+    #[error("price-line hit-test tolerance must be non-negative")]
+    NegativeHitTestTolerance,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn red() -> Color {
+        Color::rgba(255, 0, 0, 255)
+    }
+
+    #[test]
+    fn defaults_match_the_established_custom_price_line_contract() {
+        let line = PriceLine::new(42.5, red()).unwrap();
+
+        assert_eq!(line.price(), 42.5);
+        assert_eq!(line.stroke().color(), red());
+        assert_eq!(line.stroke().width(), 1.0);
+        assert_eq!(line.stroke().pattern(), StrokePattern::Dashed);
+        assert!(line.line_visible());
+        assert!(line.axis_label_visible());
+        assert_eq!(line.title(), "");
+        assert_eq!(line.axis_label_background(), None);
+        assert_eq!(line.axis_label_text_color(), None);
+        assert_eq!(line.hit_test_tolerance(), 7.0);
+        assert_eq!(line.id(), None);
+    }
+
+    #[test]
+    fn builder_options_preserve_independent_line_and_axis_visibility() {
+        let stroke = Stroke::with_pattern(
+            Color::rgba(20, 80, 180, 255),
+            3.0,
+            StrokePattern::Dotted,
+        )
+        .unwrap();
+        let background = Color::rgba(20, 80, 180, 255);
+        let text = Color::rgba(255, 255, 255, 255);
+        let line = PriceLine::new(12.0, red())
+            .unwrap()
+            .with_id("risk-stop")
+            .with_stroke(stroke)
+            .with_line_visible(false)
+            .with_axis_label_visible(true)
+            .with_title("Stop loss")
+            .with_axis_label_colors(Some(background), Some(text))
+            .with_hit_test_tolerance(2.5)
+            .unwrap();
+
+        assert_eq!(line.id(), Some("risk-stop"));
+        assert_eq!(line.stroke(), stroke);
+        assert!(!line.line_visible());
+        assert!(line.axis_label_visible());
+        assert_eq!(line.title(), "Stop loss");
+        assert_eq!(line.axis_label_background(), Some(background));
+        assert_eq!(line.axis_label_text_color(), Some(text));
+        assert_eq!(line.hit_test_tolerance(), 2.5);
+    }
+
+    #[test]
+    fn rejects_non_finite_price_and_invalid_hit_test_tolerance() {
+        assert_eq!(
+            PriceLine::new(f64::NAN, red()),
+            Err(PriceLineError::NonFinitePrice)
+        );
+        let line = PriceLine::new(1.0, red()).unwrap();
+        assert_eq!(
+            line.clone().with_hit_test_tolerance(f64::INFINITY),
+            Err(PriceLineError::NonFiniteHitTestTolerance)
+        );
+        assert_eq!(
+            line.with_hit_test_tolerance(-0.1),
+            Err(PriceLineError::NegativeHitTestTolerance)
+        );
+    }
+}
