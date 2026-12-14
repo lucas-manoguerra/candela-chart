@@ -65,11 +65,7 @@ pub struct DrawingStyle {
 }
 
 impl DrawingStyle {
-    pub fn new(
-        color: Color,
-        width: f64,
-        pattern: StrokePattern,
-    ) -> Result<Self, DrawingError> {
+    pub fn new(color: Color, width: f64, pattern: StrokePattern) -> Result<Self, DrawingError> {
         Ok(Self {
             stroke: Stroke::with_pattern(color, width, pattern)?,
         })
@@ -83,8 +79,7 @@ impl DrawingStyle {
 impl Default for DrawingStyle {
     fn default() -> Self {
         Self {
-            stroke: Stroke::new(Color::rgba(41, 121, 255, 255), 1.5)
-                .expect("valid default stroke"),
+            stroke: Stroke::new(Color::rgba(41, 121, 255, 255), 1.5).expect("valid default stroke"),
         }
     }
 }
@@ -192,11 +187,7 @@ impl Drawing {
         self.group_id = group_id;
     }
 
-    pub fn set_anchor(
-        &mut self,
-        index: usize,
-        anchor: DrawingAnchor,
-    ) -> Result<(), DrawingError> {
+    pub fn set_anchor(&mut self, index: usize, anchor: DrawingAnchor) -> Result<(), DrawingError> {
         let Some(target) = self.anchors.get_mut(index) else {
             return Err(DrawingError::AnchorIndexOutOfRange(index));
         };
