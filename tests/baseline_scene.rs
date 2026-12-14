@@ -1,12 +1,10 @@
 use candela_chart::{
     data::{Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain},
     layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
-    render::{
-        BaselineSceneBuilder, BaselineStyle, Color, Primitive, RenderScene, Stroke,
-    },
+    render::{BaselineSceneBuilder, BaselineStyle, Color, Primitive, RenderScene, Stroke},
     scale::{
-        HorizontalScaleTransform, PriceScale, PriceScaleMode, PriceScaleOptions,
-        PriceScaleRange, PriceTransform,
+        HorizontalScaleTransform, PriceScale, PriceScaleMode, PriceScaleOptions, PriceScaleRange,
+        PriceTransform,
     },
     time::{CalendarDate, TimePoint},
     values::FiniteValue,
@@ -50,18 +48,13 @@ fn fixture(
     let mut series = SeriesBuffer::new();
     series.replace_all(observations).unwrap();
 
-    let domain = SharedTimeDomain::from_time_points(
-        dates.iter().copied().map(TimePoint::CalendarDate),
-    )
-    .unwrap();
+    let domain =
+        SharedTimeDomain::from_time_points(dates.iter().copied().map(TimePoint::CalendarDate))
+            .unwrap();
     let map = SeriesIndexMap::new(&series, &domain).unwrap();
-    let horizontal = HorizontalScaleTransform::new(
-        pane.plot().width(),
-        20.0,
-        0.0,
-        domain.last_index().unwrap(),
-    )
-    .unwrap();
+    let horizontal =
+        HorizontalScaleTransform::new(pane.plot().width(), 20.0, 0.0, domain.last_index().unwrap())
+            .unwrap();
     let scale = PriceScale::new(
         pane.plot().height(),
         PriceScaleRange::new(range.0, range.1).unwrap(),
@@ -90,11 +83,23 @@ fn append(
     baseline: f64,
 ) -> Result<usize, candela_chart::render::BaselineSceneError> {
     BaselineSceneBuilder::append(
-        scene, pane, series, map, horizontal, scale, transform, baseline, style(), 3,
+        scene,
+        pane,
+        series,
+        map,
+        horizontal,
+        scale,
+        transform,
+        baseline,
+        style(),
+        3,
     )
 }
 
-fn assert_geometry_is_finite_and_clipped(scene: &RenderScene, pane: &candela_chart::layout::PaneLayout) {
+fn assert_geometry_is_finite_and_clipped(
+    scene: &RenderScene,
+    pane: &candela_chart::layout::PaneLayout,
+) {
     let plot = pane.plot();
     let left = plot.x();
     let right = left + plot.width();
@@ -132,8 +137,17 @@ fn exact_baseline_and_consecutive_baseline_observations_emit_no_fill_or_line() {
     let mut scene = RenderScene::new();
 
     assert_eq!(
-        append(&mut scene, &pane, &series, &map, horizontal, &scale, &PriceTransform::normal(), 50.0)
-            .unwrap(),
+        append(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            50.0
+        )
+        .unwrap(),
         0
     );
     assert!(scene.is_empty());
@@ -153,12 +167,16 @@ fn multiple_crossings_keep_fills_behind_lines_and_clip_every_vertex() {
             .unwrap(),
         6
     );
-    assert!(scene.commands()[..4]
-        .iter()
-        .all(|command| matches!(command.primitive(), Primitive::Polygon { .. })));
-    assert!(scene.commands()[4..]
-        .iter()
-        .all(|command| matches!(command.primitive(), Primitive::Line { .. })));
+    assert!(
+        scene.commands()[..4]
+            .iter()
+            .all(|command| matches!(command.primitive(), Primitive::Polygon { .. }))
+    );
+    assert!(
+        scene.commands()[4..]
+            .iter()
+            .all(|command| matches!(command.primitive(), Primitive::Line { .. }))
+    );
     assert_geometry_is_finite_and_clipped(&scene, &pane);
 }
 
@@ -173,8 +191,10 @@ fn inverted_percentage_scale_preserves_crossing_geometry() {
     let mut scene = RenderScene::new();
 
     assert_eq!(
-        append(&mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0)
-            .unwrap(),
+        append(
+            &mut scene, &pane, &series, &map, horizontal, &scale, &transform, 50.0
+        )
+        .unwrap(),
         6
     );
     assert_geometry_is_finite_and_clipped(&scene, &pane);
@@ -190,7 +210,14 @@ fn baseline_outside_visible_range_is_clipped_to_plot_bounds() {
     let mut scene = RenderScene::new();
 
     append(
-        &mut scene, &pane, &series, &map, horizontal, &scale, &PriceTransform::normal(), 200.0,
+        &mut scene,
+        &pane,
+        &series,
+        &map,
+        horizontal,
+        &scale,
+        &PriceTransform::normal(),
+        200.0,
     )
     .unwrap();
     assert_geometry_is_finite_and_clipped(&scene, &pane);
@@ -223,11 +250,21 @@ fn mismatched_index_map_does_not_partially_mutate_destination_scene() {
     let before = scene.clone();
 
     let error = append(
-        &mut scene, &pane, &series, &short_map, horizontal, &scale, &PriceTransform::normal(), 50.0,
+        &mut scene,
+        &pane,
+        &series,
+        &short_map,
+        horizontal,
+        &scale,
+        &PriceTransform::normal(),
+        50.0,
     )
     .unwrap_err();
 
-    assert_eq!(error, candela_chart::render::BaselineSceneError::IndexMapMismatch);
+    assert_eq!(
+        error,
+        candela_chart::render::BaselineSceneError::IndexMapMismatch
+    );
     assert_eq!(scene, before);
     assert_eq!(short_series.len(), 2);
 }
