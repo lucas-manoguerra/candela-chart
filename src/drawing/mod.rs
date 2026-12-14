@@ -4,12 +4,16 @@
 //! price), never in pixels. Frontends own pointer routing and persistence
 //! adapters; this module owns the reusable drawing model and geometry.
 mod geometry;
+mod interaction;
 mod model;
 mod registry;
 mod renderer;
 mod state;
 
 pub use geometry::{HitTestOptions, hit_test_segment};
+pub use interaction::{
+    DrawingDraft, DrawingInteractionController, DrawingInteractionError, DrawingInteractionUpdate,
+};
 pub use model::{Drawing, DrawingAnchor, DrawingError, DrawingId, DrawingStyle, DrawingTool};
 pub use registry::{DrawingToolDescriptor, DrawingToolRegistry, ToolCategory};
 pub use renderer::{DrawingRenderError, DrawingRenderer};
