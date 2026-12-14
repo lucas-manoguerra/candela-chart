@@ -32,10 +32,7 @@ impl BarStyle {
         bearish: Stroke,
         tick_width_ratio: f64,
     ) -> Result<Self, BarSceneError> {
-        if !tick_width_ratio.is_finite()
-            || tick_width_ratio <= 0.0
-            || tick_width_ratio > 0.5
-        {
+        if !tick_width_ratio.is_finite() || tick_width_ratio <= 0.0 || tick_width_ratio > 0.5 {
             return Err(BarSceneError::InvalidTickWidthRatio);
         }
         Ok(Self {
@@ -46,11 +43,7 @@ impl BarStyle {
     }
 
     const fn stroke(self, bullish: bool) -> Stroke {
-        if bullish {
-            self.bullish
-        } else {
-            self.bearish
-        }
+        if bullish { self.bullish } else { self.bearish }
     }
 }
 
@@ -371,13 +364,8 @@ mod tests {
     #[test]
     fn clips_open_and_close_ticks_to_plot_edges() {
         let (pane, series, map, _, scale) = fixture();
-        let horizontal = HorizontalScaleTransform::new(
-            pane.plot().width(),
-            20.0,
-            17.5,
-            2.0,
-        )
-        .unwrap();
+        let horizontal =
+            HorizontalScaleTransform::new(pane.plot().width(), 20.0, 17.5, 2.0).unwrap();
         let mut scene = RenderScene::new();
 
         BarSceneBuilder::append(
@@ -394,15 +382,20 @@ mod tests {
         .unwrap();
 
         assert!(!scene.is_empty());
-        assert!(scene.commands().iter().all(|command| match command.primitive() {
-            Primitive::Line { from, to, .. } => {
-                from.x() >= pane.plot().x()
-                    && from.x() <= pane.plot().x() + pane.plot().width()
-                    && to.x() >= pane.plot().x()
-                    && to.x() <= pane.plot().x() + pane.plot().width()
-            }
-            _ => false,
-        }));
+        assert!(
+            scene
+                .commands()
+                .iter()
+                .all(|command| match command.primitive() {
+                    Primitive::Line { from, to, .. } => {
+                        from.x() >= pane.plot().x()
+                            && from.x() <= pane.plot().x() + pane.plot().width()
+                            && to.x() >= pane.plot().x()
+                            && to.x() <= pane.plot().x() + pane.plot().width()
+                    }
+                    _ => false,
+                })
+        );
     }
 
     #[test]
