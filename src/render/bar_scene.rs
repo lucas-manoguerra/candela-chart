@@ -374,7 +374,7 @@ mod tests {
         let horizontal = HorizontalScaleTransform::new(
             pane.plot().width(),
             20.0,
-            30.0,
+            17.5,
             2.0,
         )
         .unwrap();
@@ -393,6 +393,7 @@ mod tests {
         )
         .unwrap();
 
+        assert!(!scene.is_empty());
         assert!(scene.commands().iter().all(|command| match command.primitive() {
             Primitive::Line { from, to, .. } => {
                 from.x() >= pane.plot().x()
