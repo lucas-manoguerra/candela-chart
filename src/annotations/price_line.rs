@@ -29,12 +29,8 @@ impl PriceLine {
         if !price.is_finite() {
             return Err(PriceLineError::NonFinitePrice);
         }
-        let stroke = Stroke::with_pattern(
-            Color::rgba(255, 0, 0, 255),
-            1.0,
-            StrokePattern::Dashed,
-        )
-        .expect("the default stroke width is valid");
+        let stroke = Stroke::with_pattern(Color::rgba(255, 0, 0, 255), 1.0, StrokePattern::Dashed)
+            .expect("the default stroke width is valid");
         Ok(Self {
             id: None,
             price,
