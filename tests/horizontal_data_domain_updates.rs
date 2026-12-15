@@ -2,7 +2,8 @@ use candela_chart::{
     data::LogicalIndex,
     scale::{
         HorizontalDataDomainChange, HorizontalEdgeConstraints, HorizontalViewport,
-        LogicalCoordinate, ViewportError, VisibleLogicalRange,
+        HorizontalViewportTransitionSnapshot, LogicalCoordinate, ViewportError,
+        VisibleLogicalRange,
     },
 };
 
@@ -258,4 +259,126 @@ fn invalid_reset_is_transactional() {
             .is_err()
     );
     assert_eq!(state, original);
+}
+
+#[test]
+fn active_transition_snapshot_is_compensated_with_a_stationary_viewport() {
+    let mut state = viewport();
+    state.pan_by(-50.0).unwrap();
+    let mut transition = Some(state.transition_snapshot());
+    let original_spacing = transition.unwrap().bar_spacing();
+
+    state
+        .update_data_domain_with_transition(append(104, false), &mut transition)
+        .unwrap();
+
+    let snapshot = transition.unwrap();
+    assert_eq!(snapshot.right_offset(), -53.0);
+    assert_eq!(snapshot.bar_spacing(), original_spacing);
+    assert_eq!(state.right_offset(), -53.0);
+}
+
+#[test]
+fn active_transition_snapshot_is_not_compensated_when_viewport_follows() {
+    let mut state = viewport();
+    let mut transition = Some(state.transition_snapshot());
+    let original = transition;
+
+    state
+        .update_data_domain_with_transition(append(104, false), &mut transition)
+        .unwrap();
+
+    assert_eq!(state.right_offset(), 2.0);
+    assert_eq!(transition, original);
+}
+
+#[test]
+fn active_transition_snapshot_compensates_multi_index_appends() {
+    let mut state = viewport();
+    state.set_shift_visible_range_on_new_bar(false);
+    let mut transition = Some(state.transition_snapshot());
+
+    state
+        .update_data_domain_with_transition(append(106, false), &mut transition)
+        .unwrap();
+
+    assert_eq!(state.right_offset(), -5.0);
+    assert_eq!(transition.unwrap().right_offset(), -5.0);
+}
+
+#[test]
+fn domain_update_without_active_transition_keeps_existing_behavior() {
+    let mut state = viewport();
+    state.set_shift_visible_range_on_new_bar(false);
+    let mut transition: Option<HorizontalViewportTransitionSnapshot> = None;
+
+    state
+        .update_data_domain_with_transition(append(104, false), &mut transition)
+        .unwrap();
+
+    assert_eq!(state.right_offset(), -3.0);
+    assert!(transition.is_none());
+}
+
+#[test]
+fn invalid_append_keeps_viewport_and_transition_snapshot_unchanged() {
+    let mut state = viewport();
+    state.set_shift_visible_range_on_new_bar(false);
+    let original_state = state;
+    let mut transition = Some(state.transition_snapshot());
+    let original_transition = transition;
+
+    assert_eq!(
+        state.update_data_domain_with_transition(append(99, false), &mut transition),
+        Err(ViewportError::InvalidDataDomainTransition)
+    );
+
+    assert_eq!(state, original_state);
+    assert_eq!(transition, original_transition);
+}
+
+#[test]
+fn left_edge_shift_and_reset_do_not_compensate_transition_snapshot() {
+    let mut state = viewport();
+    let mut transition = Some(state.transition_snapshot());
+    let original = transition;
+
+    state
+        .update_data_domain_with_transition(
+            HorizontalDataDomainChange::LeftEdgeShifted {
+                new_base_index: LogicalIndex::new(104),
+            },
+            &mut transition,
+        )
+        .unwrap();
+    assert_eq!(transition, original);
+
+    state
+        .update_data_domain_with_transition(
+            HorizontalDataDomainChange::Reset {
+                new_base_index: LogicalIndex::new(49),
+            },
+            &mut transition,
+        )
+        .unwrap();
+    assert_eq!(transition, original);
+}
+
+#[test]
+fn whitespace_replacement_policy_controls_transition_snapshot_compensation() {
+    let mut stationary = viewport();
+    let mut stationary_transition = Some(stationary.transition_snapshot());
+    stationary
+        .update_data_domain_with_transition(append(104, true), &mut stationary_transition)
+        .unwrap();
+    assert_eq!(stationary_transition.unwrap().right_offset(), -3.0);
+
+    let mut following = viewport();
+    following.set_allow_shift_visible_range_on_whitespace_replacement(true);
+    let mut following_transition = Some(following.transition_snapshot());
+    let original = following_transition;
+    following
+        .update_data_domain_with_transition(append(104, true), &mut following_transition)
+        .unwrap();
+    assert_eq!(following_transition, original);
 }

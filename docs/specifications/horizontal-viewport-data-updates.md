@@ -48,6 +48,8 @@ right_offset' = right_offset - (new_base_index - old_base_index)
 
 This preserves the visible logical interval, subject to active bar-spacing, data-bound, and fixed-edge constraints.
 
+When the caller supplies an active `HorizontalViewportTransitionSnapshot` through `update_data_domain_with_transition`, the same appended logical-index delta is subtracted from its captured right offset. This keeps an in-progress scroll/scale transition anchored to the compensated viewport instead of restoring its pre-append absolute offset. The snapshot bar spacing is retained. Snapshot and viewport candidates are committed together; validation failure leaves both unchanged. Follow-new-bar, left-edge-shift, and reset transitions do not compensate the snapshot.
+
 When the viewport follows, the right offset is not shifted, so the visible logical range advances with the new base.
 
 LeftEdgeShifted and Reset update the base without append compensation.
@@ -61,7 +63,7 @@ LeftEdgeShifted and Reset update the base without append compensation.
 
 ## Deferred behavior
 
-The upstream shiftRightOffset also adjusts scroll-gesture snapshots and running animations. Candela currently updates viewport state only; gesture lifecycle, animation compensation, kinetic scrolling, and empty-domain handling remain separate work.
+The viewport can now compensate a caller-owned transition snapshot for active horizontal scroll/scale operations. Pointer lifecycle and event routing remain caller responsibilities. Running animation compensation, kinetic scrolling, and empty-domain handling remain separate work.
 
 ## References
 

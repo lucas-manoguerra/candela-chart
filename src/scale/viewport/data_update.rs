@@ -1,7 +1,7 @@
 use crate::data::LogicalIndex;
 
 use super::super::{HorizontalScaleTransform, ViewportError};
-use super::HorizontalViewport;
+use super::{HorizontalViewport, HorizontalViewportTransitionSnapshot};
 
 /// Describes how the shared logical time domain changed.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -48,6 +48,26 @@ impl HorizontalViewport {
         &mut self,
         change: HorizontalDataDomainChange,
     ) -> Result<(), ViewportError> {
+        self.update_data_domain_with_transition(change, &mut None)
+    }
+
+    /// Updates the shared domain and an optional active transition snapshot atomically.
+    ///
+    /// When a right-side append is compensated to keep the visible range in
+    /// place, the same appended logical-index delta is subtracted from the
+    /// captured transition right offset. This prevents the next scroll/scale
+    /// update from restoring an absolute offset from before the append. The
+    /// snapshot's captured bar spacing is unchanged. When the viewport follows
+    /// the latest bar, or the domain is reset/shifted at the left edge, the
+    /// transition snapshot is left unchanged.
+    ///
+    /// Both values are committed only after the candidate viewport and snapshot
+    /// have been validated successfully.
+    pub fn update_data_domain_with_transition(
+        &mut self,
+        change: HorizontalDataDomainChange,
+        transition: &mut Option<HorizontalViewportTransitionSnapshot>,
+    ) -> Result<(), ViewportError> {
         let old_base_index = self.base_index();
         let (new_base_index, compensate, delta) = match change {
             HorizontalDataDomainChange::PointsAddedToRight {
@@ -63,7 +83,8 @@ impl HorizontalViewport {
                     && self.shift_visible_range_on_new_bar
                     && (!replaced_whitespace
                         || self.allow_shift_visible_range_on_whitespace_replacement);
-                let delta = (new_base_index.get() - old_base_index.get()) as f64;
+                let delta =
+                    ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
                 (new_base_index, !should_follow, delta)
             }
             HorizontalDataDomainChange::LeftEdgeShifted { new_base_index } => {
@@ -76,6 +97,7 @@ impl HorizontalViewport {
         };
 
         let mut candidate = *self;
+        let mut transition_candidate = *transition;
         candidate.transform = HorizontalScaleTransform::new(
             candidate.plot_width(),
             candidate.bar_spacing(),
@@ -93,12 +115,17 @@ impl HorizontalViewport {
                 new_base_index,
                 corrected_offset,
             )?;
+            if let Some(snapshot) = &mut transition_candidate {
+                snapshot.compensate_appended_indices(delta)?;
+            }
         }
 
         candidate.visible_range()?;
         *self = candidate;
+        *transition = transition_candidate;
         Ok(())
     }
+
     fn is_last_bar_visible(self) -> Result<bool, ViewportError> {
         let visible = self.visible_range()?;
         let base_index = self.base_index().get() as f64;

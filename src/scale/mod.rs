@@ -82,7 +82,8 @@ pub use time_tick_mark::{
     TimeTickCandidate, TimeTickMark, TimeTickMarkBuilder, TimeTickMarkError, TimeTickWeight,
 };
 pub use viewport::{
-    HorizontalDataDomainChange, HorizontalScrollBounds, HorizontalViewport, RightOffsetMode,
+    HorizontalDataDomainChange, HorizontalScrollBounds, HorizontalViewport,
+    HorizontalViewportTransitionSnapshot, RightOffsetMode,
 };
 pub use viewport_error::ViewportError;
 pub use visible_range::VisibleLogicalRange;
