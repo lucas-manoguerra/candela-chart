@@ -39,7 +39,7 @@ The current snapshot does not carry a mutation generation. Callers remain respon
 - Crosshair visibility and lifecycle.
 - Normal, magnet, magnet-OHLC, and hidden modes.
 - Vertical price resolution and price-scale conversion.
-- Optional snapping to visible series indices.
+- Horizontal snapping to visible-series indices is implemented as a separate policy in [crosshair visible-series index snapping](crosshair-visible-index-snap.md). The chart-model caller applies it before constructing `CrosshairPosition`.
 - Pane selection and multi-pane crosshair behavior.
 - Cross-chart synchronization.
 - Rendering and labels.
