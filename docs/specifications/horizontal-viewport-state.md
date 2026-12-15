@@ -4,7 +4,7 @@
 
 HorizontalViewport is the mutable, renderer-neutral state for the horizontal plot scale. It owns an immutable HorizontalScaleTransform snapshot and exposes validated transitions for visible-range replacement, panning, anchored zoom, and plot resizing.
 
-The implementation is independent of GPUI, rendering backends, pointer-event lifecycles, and loaded-data mutation.
+The implementation is independent of GPUI, rendering backends, pointer-event lifecycles, and loaded-data mutation. Empty-domain ownership and operation semantics are defined in the [empty-domain specification](horizontal-viewport-empty-domain.md).
 
 ## State and visible-range derivation
 
@@ -62,7 +62,7 @@ See the [spacing constraints and fit-content specification](horizontal-viewport-
 
 ## Explicitly deferred
 
-The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, bar/pixel right-offset modes, the right-bar-stays-on-scroll zoom policy, and data-domain append compensation. Empty-data viewport handling, running animation compensation, and kinetic scrolling remain separate work. Active scroll/scale transition snapshot compensation is defined in the [data-update specification](horizontal-viewport-data-updates.md); pointer lifecycle and event routing remain caller responsibilities.
+The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, bar/pixel right-offset modes, the right-bar-stays-on-scroll zoom policy, and data-domain append compensation. Runtime empty-domain support remains pending; its required contract is defined in the empty-domain specification. Running animation compensation and kinetic scrolling remain separate work. Active scroll/scale transition snapshot compensation is defined in the [data-update specification](horizontal-viewport-data-updates.md); pointer lifecycle and event routing remain caller responsibilities.
 
 ## References
 
