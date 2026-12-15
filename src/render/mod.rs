@@ -11,6 +11,7 @@ mod price_axis_marker_scene;
 mod price_axis_scene;
 mod price_line_title_scene;
 mod scene;
+mod time_axis_marker_scene;
 mod time_axis_scene;
 
 pub use area_scene::{AreaSceneBuilder, AreaSceneError, AreaStyle};
@@ -34,5 +35,8 @@ pub use price_line_title_scene::{
 };
 pub use scene::{
     Color, Point, Primitive, Rect, RenderScene, SceneCommand, SceneError, Stroke, StrokePattern,
+};
+pub use time_axis_marker_scene::{
+    TimeAxisMarker, TimeAxisMarkerError, TimeAxisMarkerSceneBuilder, TimeAxisMarkerStyle,
 };
 pub use time_axis_scene::{TimeAxisSceneBuilder, TimeAxisSceneError, TimeAxisSceneStyle};
