@@ -4,11 +4,13 @@ mod data_update;
 mod edge_policy;
 mod right_offset;
 mod scroll_bounds;
+mod transition_snapshot;
 mod zoom;
 
 pub use data_update::HorizontalDataDomainChange;
 pub use right_offset::RightOffsetMode;
 pub use scroll_bounds::HorizontalScrollBounds;
+pub use transition_snapshot::HorizontalViewportTransitionSnapshot;
 
 use super::{
     BarSpacingConstraints, HorizontalEdgeConstraints, HorizontalScaleTransform, LogicalCoordinate,
