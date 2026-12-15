@@ -36,7 +36,7 @@ All candidates in one call must share the same active-pane coordinate space. The
 - Equal distances are resolved by the stable caller order key, then by deterministic candidate fields as a defensive fallback. The result is independent of incidental slice order.
 - An empty or wholly ineligible candidate set returns no selection.
 
-The selected raw price is returned with its candidate so the caller can publish it through `CrosshairState`. The selector does not mutate crosshair state.
+The selected candidate exposes its source raw price and screen coordinate. The caller must map the selected coordinate back through the pane default price scale and its active transform before publishing the crosshair raw price; the candidate source price is not necessarily in that default raw-price domain when series transforms differ. The selector does not mutate crosshair state.
 
 ## Validation
 
