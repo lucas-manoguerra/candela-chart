@@ -3,6 +3,7 @@ mod area_scene;
 mod bar_scene;
 mod baseline_scene;
 mod candlestick_scene;
+mod crosshair_scene;
 mod grid;
 mod histogram_scene;
 mod line_scene;
@@ -18,6 +19,7 @@ pub use baseline_scene::{BaselineSceneBuilder, BaselineSceneError, BaselineStyle
 pub use candlestick_scene::{
     CandlePaint, CandlestickSceneBuilder, CandlestickSceneError, CandlestickStyle,
 };
+pub use crosshair_scene::{CrosshairSceneBuilder, CrosshairSceneError, CrosshairSceneStyle};
 pub use grid::{GridBuilder, GridError, PaneGridTicks};
 pub use histogram_scene::{HistogramSceneBuilder, HistogramSceneError, HistogramStyle};
 pub use line_scene::{LineSceneBuilder, LineSceneError, LineStyle};
