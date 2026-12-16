@@ -14,7 +14,7 @@ HorizontalDataDomainChange has three variants:
 - LeftEdgeShifted: the first shared time point moved earlier, shifting existing logical indices. No append compensation is applied.
 - Reset: the domain was replaced or rebuilt. No append compensation is applied.
 
-A PointsAddedToRight or LeftEdgeShifted transition must advance the base index. Reset may move it in either direction. Runtime empty-domain support remains pending; the required empty/populated transition contract is defined in the [empty-domain specification](horizontal-viewport-empty-domain.md).
+A PointsAddedToRight or LeftEdgeShifted transition must advance the base index. Reset may move it in either direction and always requires a concrete new base index. Clearing SharedTimeDomain is not a viewport Reset; see the [empty-domain composition specification](horizontal-viewport-empty-domain.md).
 
 ## Mapping from the shared time domain
 
@@ -63,7 +63,7 @@ LeftEdgeShifted and Reset update the base without append compensation.
 
 ## Deferred behavior
 
-The viewport can now compensate a caller-owned transition snapshot for active horizontal scroll/scale operations. Pointer lifecycle and event routing remain caller responsibilities. Running animation compensation and kinetic scrolling remain separate work. Empty-domain runtime handling remains pending under the [empty-domain specification](horizontal-viewport-empty-domain.md).
+The viewport can now compensate a caller-owned transition snapshot for active horizontal scroll/scale operations. Pointer lifecycle and event routing remain caller responsibilities. Running animation compensation and kinetic scrolling remain separate work. Empty SharedTimeDomain handling is implemented at the TimeScale composition boundary; viewport retention and frontend lifecycle responsibilities are defined in the [empty-domain specification](horizontal-viewport-empty-domain.md).
 
 ## References
 
