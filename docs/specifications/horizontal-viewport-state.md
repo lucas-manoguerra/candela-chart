@@ -62,7 +62,7 @@ See the [spacing constraints and fit-content specification](horizontal-viewport-
 
 ## Explicitly deferred
 
-The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, bar/pixel right-offset modes, the right-bar-stays-on-scroll zoom policy, and data-domain append compensation. Runtime empty-domain support remains pending; its required contract is defined in the empty-domain specification. Running animation compensation and kinetic scrolling remain separate work. Active scroll/scale transition snapshot compensation is defined in the [data-update specification](horizontal-viewport-data-updates.md); pointer lifecycle and event routing remain caller responsibilities.
+The viewport now implements fit-content, configurable spacing limits, data-derived scroll bounds, fixed-left/right-edge constraints, bar/pixel right-offset modes, the right-bar-stays-on-scroll zoom policy, and data-domain append compensation. SharedTimeDomain/TimeScale empty-domain mapping is implemented; viewport retention and frontend gesture gating across empty/populated transitions are defined in the [empty-domain specification](horizontal-viewport-empty-domain.md). Running animation compensation and kinetic scrolling remain separate work. Active scroll/scale transition snapshot compensation is defined in the [data-update specification](horizontal-viewport-data-updates.md); pointer lifecycle and event routing remain caller responsibilities.
 
 ## References
 
