@@ -23,7 +23,7 @@ pub use candlestick_scene::{
 pub use crosshair_scene::{CrosshairSceneBuilder, CrosshairSceneError, CrosshairSceneStyle};
 pub use grid::{GridBuilder, GridError, PaneGridTicks};
 pub use histogram_scene::{HistogramSceneBuilder, HistogramSceneError, HistogramStyle};
-pub use line_scene::{LineSceneBuilder, LineSceneError, LineStyle};
+pub use line_scene::{LineInterpolation, LineSceneBuilder, LineSceneError, LineStyle};
 pub use price_axis_marker_scene::{
     PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerSceneBuilder, PriceAxisMarkerStyle,
 };
