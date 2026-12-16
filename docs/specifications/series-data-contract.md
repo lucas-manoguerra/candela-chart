@@ -23,6 +23,8 @@ The supported date year range is 1 through 9,999. Calendar dates and timezone-qu
 - An observation without a value is whitespace: it occupies the horizontal domain but contributes no plotted value.
 - Zero is a valid value and is never used to represent missing data.
 
+Custom value types may implement ChartValue and, when they contribute to vertical autoscaling, PriceValue. The renderer-neutral extension pattern is defined in the [custom series extension specification](custom-series-extension.md).
+
 Floating-point chart values are intended for visualization and coordinate transforms. They must not be reused as exact monetary/accounting representations or as the basis of order, execution, or P&L calculations. Candela's financial application domain will use a dedicated decimal or integer representation for those operations.
 
 ## SeriesBuffer behavior
