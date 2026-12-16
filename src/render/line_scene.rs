@@ -32,6 +32,16 @@ impl LineStyle {
     }
 }
 
+/// Interpolation used between adjacent non-whitespace observations.
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
+pub enum LineInterpolation {
+    /// Connect observations directly.
+    #[default]
+    Straight,
+    /// Hold the previous value horizontally, then transition vertically at the next x-coordinate.
+    StepAfter,
+}
+
 /// Builds clipped, renderer-neutral line segments from a scalar series.
 ///
 /// Whitespace observations break the path; the builder never bridges gaps.
@@ -52,6 +62,33 @@ impl LineSceneBuilder {
         style: LineStyle,
         layer: i32,
     ) -> Result<usize, LineSceneError> {
+        Self::append_with_interpolation(
+            scene,
+            pane,
+            series,
+            index_map,
+            horizontal,
+            value_scale,
+            value_transform,
+            style,
+            LineInterpolation::Straight,
+            layer,
+        )
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn append_with_interpolation<T: ScalarValue>(
+        scene: &mut RenderScene,
+        pane: &PaneLayout,
+        series: &SeriesBuffer<T>,
+        index_map: &SeriesIndexMap,
+        horizontal: HorizontalScaleTransform,
+        value_scale: &PriceScale,
+        value_transform: &PriceTransform,
+        style: LineStyle,
+        interpolation: LineInterpolation,
+        layer: i32,
+    ) -> Result<usize, LineSceneError> {
         let plot = pane.plot();
         if (horizontal.plot_width() - plot.width()).abs() > GEOMETRY_EPSILON {
             return Err(LineSceneError::HorizontalPlotWidthMismatch);
@@ -63,8 +100,6 @@ impl LineSceneBuilder {
             return Err(LineSceneError::IndexMapMismatch);
         }
 
-        let right = plot.x() + plot.width();
-        let bottom = plot.y() + plot.height();
         let mut pending = RenderScene::new();
         let mut previous: Option<Point> = None;
 
@@ -85,17 +120,37 @@ impl LineSceneBuilder {
             let current = Point::new(x, y)?;
 
             if let Some(from) = previous {
-                if let Some((clipped_from, clipped_to)) =
-                    clip_segment(from, current, plot.x(), right, plot.y(), bottom)
-                {
-                    pending.push(
+                match interpolation {
+                    LineInterpolation::Straight => append_clipped_segment(
+                        &mut pending,
+                        from,
+                        current,
+                        style.stroke,
                         layer,
-                        Primitive::Line {
-                            from: clipped_from,
-                            to: clipped_to,
-                            stroke: style.stroke,
-                        },
-                    )?;
+                        false,
+                        pane,
+                    )?,
+                    LineInterpolation::StepAfter => {
+                        let corner = Point::new(current.x(), from.y())?;
+                        append_clipped_segment(
+                            &mut pending,
+                            from,
+                            corner,
+                            style.stroke,
+                            layer,
+                            true,
+                            pane,
+                        )?;
+                        append_clipped_segment(
+                            &mut pending,
+                            corner,
+                            current,
+                            style.stroke,
+                            layer,
+                            true,
+                            pane,
+                        )?;
+                    }
                 }
             }
             previous = Some(current);
@@ -109,6 +164,40 @@ impl LineSceneBuilder {
     }
 }
 
+fn append_clipped_segment(
+    pending: &mut RenderScene,
+    from: Point,
+    to: Point,
+    stroke: Stroke,
+    layer: i32,
+    skip_degenerate: bool,
+    pane: &PaneLayout,
+) -> Result<(), LineSceneError> {
+    if skip_degenerate && from.x() == to.x() && from.y() == to.y() {
+        return Ok(());
+    }
+
+    let plot = pane.plot();
+    if let Some((clipped_from, clipped_to)) = clip_segment(
+        from,
+        to,
+        plot.x(),
+        plot.x() + plot.width(),
+        plot.y(),
+        plot.y() + plot.height(),
+    ) {
+        pending.push(
+            layer,
+            Primitive::Line {
+                from: clipped_from,
+                to: clipped_to,
+                stroke,
+            },
+        )?;
+    }
+
+    Ok(())
+}
 /// Liang-Barsky clipping against an inclusive axis-aligned rectangle.
 fn clip_segment(
     from: Point,
@@ -271,6 +360,261 @@ mod tests {
                 if from.x() < to.x() && from.y() > to.y())
         );
         assert_eq!(scene.commands()[0].layer(), 4);
+    }
+
+    #[test]
+    fn step_after_emits_horizontal_then_vertical_segments_and_breaks_at_whitespace() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mut scene = RenderScene::new();
+        let count = LineSceneBuilder::append_with_interpolation(
+            &mut scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            style(),
+            LineInterpolation::StepAfter,
+            9,
+        )
+        .unwrap();
+
+        assert_eq!(count, 2);
+        assert_eq!(scene.len(), 2);
+        let (horizontal_from, horizontal_to) = match scene.commands()[0].primitive() {
+            Primitive::Line { from, to, .. } => (*from, *to),
+            other => panic!("unexpected primitive: {other:?}"),
+        };
+        let (vertical_from, vertical_to) = match scene.commands()[1].primitive() {
+            Primitive::Line { from, to, .. } => (*from, *to),
+            other => panic!("unexpected primitive: {other:?}"),
+        };
+
+        assert!(horizontal_from.x() < horizontal_to.x());
+        assert_eq!(horizontal_from.y(), horizontal_to.y());
+        assert_eq!(horizontal_to.x(), vertical_from.x());
+        assert_eq!(horizontal_to.y(), vertical_from.y());
+        assert_eq!(vertical_from.x(), vertical_to.x());
+        assert_ne!(vertical_from.y(), vertical_to.y());
+        assert!(scene.commands().iter().all(|command| command.layer() == 9));
+    }
+
+    #[test]
+    fn step_after_skips_degenerate_vertical_segments_and_single_points() {
+        let (pane, _, _, _, scale) = fixture();
+        let dates = [
+            CalendarDate::new(2025, 1, 2).unwrap(),
+            CalendarDate::new(2025, 1, 3).unwrap(),
+        ];
+        let domain =
+            SharedTimeDomain::from_time_points(dates.map(TimePoint::CalendarDate)).unwrap();
+        let mut equal_series = SeriesBuffer::new();
+        equal_series
+            .replace_all(
+                dates
+                    .map(|date| {
+                        Observation::value(
+                            TimePoint::CalendarDate(date),
+                            FiniteValue::new(50.0).unwrap(),
+                        )
+                        .unwrap()
+                    })
+                    .to_vec(),
+            )
+            .unwrap();
+        let equal_map = SeriesIndexMap::new(&equal_series, &domain).unwrap();
+        let horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(),
+            20.0,
+            0.0,
+            domain.last_index().unwrap(),
+        )
+        .unwrap();
+        let mut scene = RenderScene::new();
+        let count = LineSceneBuilder::append_with_interpolation(
+            &mut scene,
+            &pane,
+            &equal_series,
+            &equal_map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            style(),
+            LineInterpolation::StepAfter,
+            0,
+        )
+        .unwrap();
+
+        assert_eq!(count, 1);
+        assert!(matches!(
+            scene.commands()[0].primitive(),
+            Primitive::Line { from, to, .. } if from.y() == to.y() && from.x() < to.x()
+        ));
+
+        let single_domain =
+            SharedTimeDomain::from_time_points([TimePoint::CalendarDate(dates[0])]).unwrap();
+        let mut single_series = SeriesBuffer::new();
+        single_series
+            .replace_all(vec![
+                Observation::value(
+                    TimePoint::CalendarDate(dates[0]),
+                    FiniteValue::new(50.0).unwrap(),
+                )
+                .unwrap(),
+            ])
+            .unwrap();
+        let single_map = SeriesIndexMap::new(&single_series, &single_domain).unwrap();
+        let single_horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(),
+            20.0,
+            0.0,
+            single_domain.last_index().unwrap(),
+        )
+        .unwrap();
+        let mut single_scene = RenderScene::new();
+        assert_eq!(
+            LineSceneBuilder::append_with_interpolation(
+                &mut single_scene,
+                &pane,
+                &single_series,
+                &single_map,
+                single_horizontal,
+                &scale,
+                &PriceTransform::normal(),
+                style(),
+                LineInterpolation::StepAfter,
+                0,
+            )
+            .unwrap(),
+            0
+        );
+        assert!(single_scene.is_empty());
+    }
+
+    #[test]
+    fn step_after_clips_horizontal_and_vertical_segments_independently() {
+        let (pane, series, map, _, scale) = fixture();
+        let horizontal = HorizontalScaleTransform::new(
+            pane.plot().width(),
+            20.0,
+            15.0,
+            crate::data::LogicalIndex::new(3),
+        )
+        .unwrap();
+        let mut horizontal_scene = RenderScene::new();
+        let count = LineSceneBuilder::append_with_interpolation(
+            &mut horizontal_scene,
+            &pane,
+            &series,
+            &map,
+            horizontal,
+            &scale,
+            &PriceTransform::normal(),
+            style(),
+            LineInterpolation::StepAfter,
+            5,
+        )
+        .unwrap();
+
+        assert_eq!(count, 2);
+        let plot = pane.plot();
+        assert!(matches!(
+            horizontal_scene.commands()[0].primitive(),
+            Primitive::Line { from, to, .. }
+                if from.x() == plot.x() && to.x() > plot.x()
+        ));
+        assert!(horizontal_scene.commands().iter().all(|command| {
+            matches!(
+                command.primitive(),
+                Primitive::Line { from, to, .. }
+                    if from.x() >= plot.x()
+                        && from.x() <= plot.x() + plot.width()
+                        && to.x() >= plot.x()
+                        && to.x() <= plot.x() + plot.width()
+                        && from.y() >= plot.y()
+                        && from.y() <= plot.y() + plot.height()
+                        && to.y() >= plot.y()
+                        && to.y() <= plot.y() + plot.height()
+            )
+        }));
+
+        let vertical_clip_scale = PriceScale::new(
+            plot.height(),
+            PriceScaleRange::new(0.0, 60.0).unwrap(),
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+        let vertical_horizontal = HorizontalScaleTransform::new(
+            plot.width(),
+            20.0,
+            0.0,
+            crate::data::LogicalIndex::new(3),
+        )
+        .unwrap();
+        let mut vertical_scene = RenderScene::new();
+        assert_eq!(
+            LineSceneBuilder::append_with_interpolation(
+                &mut vertical_scene,
+                &pane,
+                &series,
+                &map,
+                vertical_horizontal,
+                &vertical_clip_scale,
+                &PriceTransform::normal(),
+                style(),
+                LineInterpolation::StepAfter,
+                5,
+            )
+            .unwrap(),
+            2
+        );
+        assert!(matches!(
+            vertical_scene.commands()[1].primitive(),
+            Primitive::Line { from, to, .. }
+                if from.x() == to.x()
+                    && (from.y() == plot.y() || to.y() == plot.y())
+        ));
+    }
+    #[test]
+    fn step_after_rejects_invalid_geometry_without_mutating_destination() {
+        let (pane, series, map, horizontal, scale) = fixture();
+        let mismatched = HorizontalScaleTransform::new(
+            horizontal.plot_width() + 1.0,
+            horizontal.bar_spacing(),
+            0.0,
+            crate::data::LogicalIndex::new(3),
+        )
+        .unwrap();
+        let mut scene = RenderScene::new();
+        scene
+            .push(
+                2,
+                Primitive::Line {
+                    from: Point::new(pane.plot().x(), pane.plot().y()).unwrap(),
+                    to: Point::new(pane.plot().x() + 1.0, pane.plot().y()).unwrap(),
+                    stroke: style().stroke(),
+                },
+            )
+            .unwrap();
+        let before = scene.clone();
+
+        assert_eq!(
+            LineSceneBuilder::append_with_interpolation(
+                &mut scene,
+                &pane,
+                &series,
+                &map,
+                mismatched,
+                &scale,
+                &PriceTransform::normal(),
+                style(),
+                LineInterpolation::StepAfter,
+                8,
+            ),
+            Err(LineSceneError::HorizontalPlotWidthMismatch)
+        );
+        assert_eq!(scene, before);
     }
 
     #[test]
