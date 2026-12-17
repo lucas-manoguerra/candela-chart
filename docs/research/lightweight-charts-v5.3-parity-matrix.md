@@ -695,3 +695,36 @@ Event families are click, double click and crosshair move. Each has explicit sub
 - Visible renderer data includes bars with x/time/original data/bar color, bar spacing, visible range and conflation factor.
 - Custom hit-test result includes distance and optional object ID/type/cursor style/hit-test data.
 - A Rust extension contract must avoid exposing GPUI/Canvas types and must define failure isolation, update invalidation, visible-range lifetime and destruction semantics.
+
+
+## U. Exact root package export graph and remaining public type aliases
+
+The root `src/index.ts` exports the following named symbols (reconciled against the pinned tag):
+
+| Export kind | Root exports |
+|---|---|
+| Enums/constants | `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType`, `TickMarkType` |
+| Type guards | `isBusinessDay`, `isUTCTimestamp` |
+| Series defaults/types | `customSeriesDefaultOptions`; `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult` |
+| Constructors/behavior | `createChart`, `createChartEx`, `defaultHorzScaleBehavior`, `createYieldCurveChart`, `createOptionsChart` |
+| Built-in definitions | `LineSeries`, `BaselineSeries`, `AreaSeries`, `BarSeries`, `CandlestickSeries`, `HistogramSeries` |
+| Plugin factories | `createTextWatermark`, `createImageWatermark`, `createSeriesMarkers`, `createUpDownMarkers` |
+| Version | `version()` |
+
+The following types are referenced by public API return/parameter signatures and plugin contracts, even where they are not named root exports. Their contracts must still be represented in the Rust public API or deliberately adapted:
+`IChartApi`, `IChartApiBase`, `ISeriesApi`, `ITimeScaleApi`, `IPriceScaleApi`, `IPaneApi`, `IPriceLine`, `MouseEventParams`, `MouseEventHandler`, `HoveredInfo`, `PaneSize`, `DataChangedScope`, `DataChangedHandler`, `BarsInfo`, `SeriesAttachedParameter`, `PaneAttachedParameter`, `ISeriesPrimitive`, `IPanePrimitive`, `SeriesDefinition`, `SeriesOptionsMap`, `SeriesPartialOptionsMap`, `SeriesDataItemTypeMap`, `Time`, `UTCTimestamp`, `BusinessDay`, `TickMarkWeight`, and `IHorzScaleBehavior`.
+
+Root export semantics:
+- `createChart(container,options?)` is the time-based constructor using `defaultHorzScaleBehavior`.
+- `createChartEx(container,horzScaleBehavior,options?)` is the generic constructor and synchronizes behavior options after chart creation.
+- `defaultHorzScaleBehavior` is the reusable time-scale behavior instance.
+- `version()` returns the package build version string.
+- The browser container argument and DOM return values are host-specific; chart model semantics and lifecycle remain applicable to a native implementation.
+
+### Export completeness checklist
+
+- [x] Named root values/types from `src/index.ts` listed above.
+- [x] Chart/series/time-scale/price-scale/pane method families inventoried in section J.
+- [ ] Follow all referenced declarations to every nested option, callback and deprecated alias.
+- [ ] Reconcile all declaration-level nullability and generic constraints.
+- [ ] Confirm no additional package-level generated exports are introduced by the release build/package metadata.
