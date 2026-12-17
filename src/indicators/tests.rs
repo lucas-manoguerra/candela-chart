@@ -250,3 +250,61 @@ fn moving_averages_handle_flat_and_falling_series() {
         vec![None, Some(2.5), Some(1.5)]
     );
 }
+
+#[test]
+fn indicators_keep_short_inputs_as_timestamp_aligned_whitespace() {
+    let input = observations(&[Some(1.0)]);
+    let sma = SimpleMovingAverage::new(3)
+        .unwrap()
+        .calculate(&input)
+        .unwrap();
+    let ema = ExponentialMovingAverage::new(3)
+        .unwrap()
+        .calculate(&input)
+        .unwrap();
+    let macd = MovingAverageConvergenceDivergence::new(1, 3, 2)
+        .unwrap()
+        .calculate(&input)
+        .unwrap();
+
+    assert_eq!(values(&sma), vec![None]);
+    assert_eq!(values(&ema), vec![None]);
+    assert_eq!(values(macd.macd_line()), vec![None]);
+    assert_eq!(values(macd.signal_line()), vec![None]);
+    assert_eq!(values(macd.histogram()), vec![None]);
+}
+
+#[test]
+fn macd_histogram_tracks_non_constant_macd_minus_signal() {
+    let input = observations(&[
+        Some(1.0),
+        Some(2.0),
+        Some(4.0),
+        Some(8.0),
+        Some(16.0),
+        Some(32.0),
+    ]);
+    let output = MovingAverageConvergenceDivergence::new(1, 3, 2)
+        .unwrap()
+        .calculate(&input)
+        .unwrap();
+
+    let mut has_non_zero_histogram = false;
+    for ((macd, signal), histogram) in output
+        .macd_line()
+        .iter()
+        .zip(output.signal_line())
+        .zip(output.histogram())
+    {
+        match (macd.value_ref(), signal.value_ref(), histogram.value_ref()) {
+            (Some(macd), Some(signal), Some(histogram)) => {
+                let expected = macd.get() - signal.get();
+                assert!((histogram.get() - expected).abs() < 1.0e-12);
+                has_non_zero_histogram |= histogram.get() != 0.0;
+            }
+            (Some(_), None, None) | (None, None, None) => {}
+            _ => panic!("MACD output components must share whitespace positions"),
+        }
+    }
+    assert!(has_non_zero_histogram);
+}
