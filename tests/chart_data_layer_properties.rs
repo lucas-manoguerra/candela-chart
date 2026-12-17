@@ -20,7 +20,7 @@ fn assert_matches_reference(
     chart: &ChartModel,
     handles: &[candela_chart::chart::SeriesHandle; 2],
     reference: &[BTreeMap<i64, f64>; 2],
-) {
+) -> Result<(), proptest::test_runner::TestCaseError> {
     let expected_domain = reference
         .iter()
         .flat_map(|series| series.keys().copied())
