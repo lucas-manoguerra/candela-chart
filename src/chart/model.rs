@@ -3,7 +3,7 @@ use super::{ChartDataLayer,ChartError,ChartId,SeriesDefinition,SeriesHandle,Seri
 use crate::{data::{Observation,UpdateOutcome},values::{FiniteValue,Ohlc,VolumeValue}};
 
 /// Stateful owner for one renderer-neutral chart instance.
-#[derive(Clone,Debug,PartialEq)]
+#[derive(Debug,PartialEq)]
 pub struct ChartModel{id:ChartId,next_series_id:u64,series:BTreeMap<SeriesId,SeriesDefinition>,order:Vec<SeriesId>,data:ChartDataLayer,removed:bool}
 impl ChartModel{
  pub fn new()->Result<Self,ChartError>{Ok(Self{id:ChartId::allocate()?,next_series_id:1,series:BTreeMap::new(),order:Vec::new(),data:ChartDataLayer::new(),removed:false})}
