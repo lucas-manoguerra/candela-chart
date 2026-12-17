@@ -191,28 +191,28 @@
 
 ## ChartOptionsBase (18 members)
 
-- API family: Chart constructors and chart model; parent disposition: **Partial**; scenarios: CH-001..018; IN-010.
+- API family: Chart constructors and chart model; parent disposition: **Partial**; scenarios: CH-001..018; IN-010; PN-016; PS-018.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `width` | `width: number` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `height` | `height: number` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `autoSize` | `autoSize: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `layout` | `layout: LayoutOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `leftPriceScale` | `leftPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `rightPriceScale` | `rightPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `defaultVisiblePriceScaleId` | `defaultVisiblePriceScaleId: "left" \| "right"` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `overlayPriceScales` | `overlayPriceScales: OverlayPriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `timeScale` | `timeScale: HorzScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `crosshair` | `crosshair: CrosshairOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `grid` | `grid: GridOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `handleScroll` | `handleScroll: HandleScrollOptions \| boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `handleScale` | `handleScale: HandleScaleOptions \| boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `kineticScroll` | `kineticScroll: KineticScrollOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `trackingMode` | `trackingMode: TrackingModeOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `localization` | `localization: LocalizationOptionsBase` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `addDefaultPane` | `addDefaultPane: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `hoveredSeriesOnTop` | `hoveredSeriesOnTop: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `width` | `width: number` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `height` | `height: number` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `autoSize` | `autoSize: boolean` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `layout` | `layout: LayoutOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `leftPriceScale` | `leftPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `rightPriceScale` | `rightPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `defaultVisiblePriceScaleId` | `defaultVisiblePriceScaleId: "left" \| "right"` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `overlayPriceScales` | `overlayPriceScales: OverlayPriceScaleOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `timeScale` | `timeScale: HorzScaleOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `crosshair` | `crosshair: CrosshairOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `grid` | `grid: GridOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `handleScroll` | `handleScroll: HandleScrollOptions \| boolean` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `handleScale` | `handleScale: HandleScaleOptions \| boolean` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `kineticScroll` | `kineticScroll: KineticScrollOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `trackingMode` | `trackingMode: TrackingModeOptions` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `localization` | `localization: LocalizationOptionsBase` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `addDefaultPane` | `addDefaultPane: boolean` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `hoveredSeriesOnTop` | `hoveredSeriesOnTop: boolean` | **Partial** | CH-001..018; IN-010; PN-016; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## ChartOptionsImpl (1 members)
 
@@ -428,7 +428,7 @@
 
 ## IChartApiBase (26 members)
 
-- API family: Chart constructors and chart model; parent disposition: **Missing**; scenarios: CH-001..018; IN-001..009; CR-005..010.
+- API family: Chart constructors and chart model; parent disposition: **Missing**; scenarios: CH-001..018; IN-001..010; CR-005..010; PN-001..017.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
@@ -448,10 +448,10 @@
 | `applyOptions` | `applyOptions(options: DeepPartial<ChartOptionsImpl<HorzScaleItem>>): void` | **Missing** | CH-002..003 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `options` | `options(): Readonly<ChartOptionsImpl<HorzScaleItem>>` | **Missing** | CH-002..003 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `takeScreenshot` | `takeScreenshot(addTopLayer?: boolean, includeCrosshair?: boolean): HTMLCanvasElement` | **Missing** | CH-007; CH-018; FM-015 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
-| `addPane` | `addPane(preserveEmptyPane?: boolean): IPaneApi<HorzScaleItem>` | **Missing** | PN-001..008 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
+| `addPane` | `addPane(preserveEmptyPane?: boolean): IPaneApi<HorzScaleItem>` | **Missing** | PN-001..008; PN-016 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `panes` | `panes(): IPaneApi<HorzScaleItem>[]` | **Missing** | PN-001..010 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `removePane` | `removePane(index: number): void` | **Missing** | PN-001..010 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
-| `swapPanes` | `swapPanes(first: number, second: number): void` | **Missing** | PN-009..010 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
+| `swapPanes` | `swapPanes(first: number, second: number): void` | **Missing** | PN-009..010; PN-017 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `autoSizeActive` | `autoSizeActive(): boolean` | **Missing** | CH-015 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `chartElement` | `chartElement(): HTMLDivElement` | **N/A Ã¢â‚¬â€ native host adaptation required** | CH-008 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
 | `setCrosshairPosition` | `setCrosshairPosition(price: number, horizontalPosition: HorzScaleItem, seriesApi: ISeriesApi<SeriesType, HorzScaleItem>): void` | **Missing** | CR-007 | Member-specific status/scenario mapping in the 154-member method crosswalk. |
@@ -575,7 +575,7 @@
 
 ## IPriceScaleApi (6 members)
 
-- API family: Price scale and price formatting; parent disposition: **Partial**; scenarios: PS-001..017; SR-016; SR-030..031; FM-008..010.
+- API family: Price scale and price formatting; parent disposition: **Partial**; scenarios: PS-001..018.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
@@ -615,7 +615,7 @@
 
 ## ISeriesApi (25 members)
 
-- API family: Series API, data, options and markers; parent disposition: **Partial**; scenarios: SR-001..031; EX-001..018; PF-009..012.
+- API family: Series API, data, options and markers; parent disposition: **Partial**; scenarios: SR-001..035; EX-001..019; PF-009..012; PS-018.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
@@ -750,14 +750,14 @@
 
 ## ImageWatermarkOptions (4 members)
 
-- API family: Watermark plugins; parent disposition: **Missing**; scenarios: FM-014..015.
+- API family: Watermark plugins; parent disposition: **Missing**; scenarios: FM-014..017.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `maxWidth` | `maxWidth?: number` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `maxHeight` | `maxHeight?: number` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `padding` | `padding: number` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `alpha` | `alpha: number` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `maxWidth` | `maxWidth?: number` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `maxHeight` | `maxHeight?: number` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `padding` | `padding: number` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `alpha` | `alpha: number` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## KineticScrollOptions (2 members)
 
@@ -1114,27 +1114,27 @@
 
 ## SeriesOptionsCommon (17 members)
 
-- API family: Series API, data, options and markers; parent disposition: **Partial**; scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021.
+- API family: Series API, data, options and markers; parent disposition: **Partial**; scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `lastValueVisible` | `lastValueVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `title` | `title: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceScaleId` | `priceScaleId?: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `visible` | `visible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `hitTestTolerance` | `hitTestTolerance: number` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceLineVisible` | `priceLineVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceLineSource` | `priceLineSource: PriceLineSource` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceLineWidth` | `priceLineWidth: LineWidth` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceLineColor` | `priceLineColor: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceLineStyle` | `priceLineStyle: LineStyle` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `priceFormat` | `priceFormat: PriceFormat` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `baseLineVisible` | `baseLineVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `baseLineColor` | `baseLineColor: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `baseLineWidth` | `baseLineWidth: LineWidth` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `baseLineStyle` | `baseLineStyle: LineStyle` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `autoscaleInfoProvider` | `autoscaleInfoProvider?: AutoscaleInfoProvider \| null` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `conflationThresholdFactor` | `conflationThresholdFactor?: number` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `lastValueVisible` | `lastValueVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `title` | `title: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceScaleId` | `priceScaleId?: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `visible` | `visible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `hitTestTolerance` | `hitTestTolerance: number` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceLineVisible` | `priceLineVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceLineSource` | `priceLineSource: PriceLineSource` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceLineWidth` | `priceLineWidth: LineWidth` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceLineColor` | `priceLineColor: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceLineStyle` | `priceLineStyle: LineStyle` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `priceFormat` | `priceFormat: PriceFormat` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `baseLineVisible` | `baseLineVisible: boolean` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `baseLineColor` | `baseLineColor: string` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `baseLineWidth` | `baseLineWidth: LineWidth` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `baseLineStyle` | `baseLineStyle: LineStyle` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `autoscaleInfoProvider` | `autoscaleInfoProvider?: AutoscaleInfoProvider \| null` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `conflationThresholdFactor` | `conflationThresholdFactor?: number` | **Partial** | SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## SeriesOptionsMap (7 members)
 
@@ -1221,14 +1221,14 @@
 
 ## TextWatermarkOptions (4 members)
 
-- API family: Watermark plugins; parent disposition: **Missing**; scenarios: FM-014..015.
+- API family: Watermark plugins; parent disposition: **Missing**; scenarios: FM-014..017.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `visible` | `visible: boolean` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `horzAlign` | `horzAlign: HorzAlign` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `vertAlign` | `vertAlign: VertAlign` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `lines` | `lines: TextWatermarkLineOptions[]` | **Missing** | FM-014..015 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `visible` | `visible: boolean` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `horzAlign` | `horzAlign: HorzAlign` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `vertAlign` | `vertAlign: VertAlign` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `lines` | `lines: TextWatermarkLineOptions[]` | **Missing** | FM-014..017 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## TickMark (4 members)
 

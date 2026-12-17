@@ -22,7 +22,7 @@
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
 
-Current disposition tally: **2 Implemented**, **120 Partial**, **64 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
+Current disposition tally: **2 Implemented**, **120 Partial**, **66 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
 
 ## A. Chart instance API and lifecycle
 
@@ -36,6 +36,8 @@ Upstream: `src/api/ichart-api.ts`, `src/model/chart-model.ts`, chart creation/op
 | `applyOptions()` / `options()` | Narrow scale/layout/style structs | Partial | Full chart option tree, defaults, deep partial merge, validation/readback |
 | `takeScreenshot()` | Renderer-neutral scenes only | Partial | Snapshot contract/layer selection; pixels belong to native renderer |
 | `addPane/panes/removePane/swapPanes` | Pane geometry/spec only | Partial | Chart-owned pane collection and lifecycle |
+| `ChartOptionsBase.addDefaultPane` | `true`; false creates a chart with no implicit pane, and the first explicit `addPane` creates the first pane/index. | Missing |
+| `ChartOptionsBase.defaultVisiblePriceScaleId` | `right`; implicit series use this scale unless their series options explicitly set `priceScaleId`; changing the default affects subsequently created implicit series. | Missing |
 | `priceScale()` / `timeScale()` | Scale primitives | Partial | Chart-bound API handles and ownership |
 | `setCrosshairPosition/clearCrosshairPosition` | Crosshair state/data resolution | Partial | External chart-level positioning via series/time/price |
 | `paneSize()` | Pane layout rectangles | Partial | Chart-owned query semantics |
@@ -386,7 +388,7 @@ Pinned upstream entrypoint: `src/index.ts`. This is a separate check against int
 | Custom-series defaults and types | `customSeriesDefaultOptions`, `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult` | Custom-series extension specification | Partial; typed Rust equivalent and runtime lifecycle needed |
 | Time helpers/types | `Time`, `UTCTimestamp`, `BusinessDay`, `isBusinessDay`, `isUTCTimestamp`, `TickMarkType`, `TickMarkWeight` | UtcTimestamp, CalendarDate, TimePoint | Partial; public type/guard equivalence and tick classification |
 | Public enums | `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType` | CrosshairMode, PriceScaleMode, StrokePattern and other narrow enums | Partial; enumerate values and behavior; missing line types/track mode/mismatch etc |
-| Watermark plugins | `createTextWatermark`, `createImageWatermark` | No watermark model | Missing; native scene primitive contract; image resource resolution in host |
+| Watermark plugins | `createTextWatermark`, `createImageWatermark`, `getPane`, `applyOptions`, `detach` | No watermark model, plugin lifecycle or image resource owner | Missing; native scene primitive contract and image resource loading/teardown are host responsibilities |
 | Marker plugins | `createSeriesMarkers`, `createUpDownMarkers` | Axis marker scene builders | Partial; complete marker collections, plugin lifecycle and options |
 | Price-line public interface | `IPriceLine.applyOptions/options` | PriceLine and collection | Partial; API parity and series ownership |
 

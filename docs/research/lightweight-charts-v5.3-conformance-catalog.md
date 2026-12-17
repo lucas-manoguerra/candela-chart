@@ -6,9 +6,9 @@
 - Research task: [#104](https://github.com/lucas-manoguerra/candela-chart/issues/104)
 - Companion: [parity matrix](lightweight-charts-v5.3-parity-matrix.md)
 - Upstream behavior evidence from public tests/docs/examples is summarized in [lightweight-charts-v5.3-upstream-behavior-evidence.md](lightweight-charts-v5.3-upstream-behavior-evidence.md).
-- Scenario inventory: **201 unique stable IDs** across 11 domains (CH 18, SR 35, TS 29, PS 17, PN 15, CR 10, IN 10, EX 19, DR 9, FM 15, PF 24).
+- Scenario inventory: **205 unique stable IDs** across 11 domains (CH 18, SR 35, TS 29, PS 18, PN 17, CR 10, IN 10, EX 19, DR 9, FM 17, PF 24).
 - Each scenario's final evidence cell includes an existing Rust test/source target or a proposed test target where the chart-level contract is not implemented yet.
-- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 128 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
+- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 132 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
 
 This catalog specifies observable behavior to reproduce. It is independently authored; it does not copy upstream implementation or tests. Scenario IDs are stable references for future Rust tests. A scenario is not passing merely because a lower-level primitive exists.
 
@@ -130,6 +130,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | PS-015 | Assign series to left/right/overlay scales | Scale assignment changes coordinate mapping and autoscale source membership without losing series data | No series scale registry; target `tests/price_scale_registry.rs`; Missing |
 | PS-016 | Resolve scale handles per pane | Identical IDs in separate panes remain isolated; unknown IDs fail without creating accidental scales | No pane scale registry; target `tests/price_scale_registry.rs`; Missing |
 | PS-017 | Preserve manual/auto range across resize | Resize recalculates geometry without unintended mode changes or loss of manual range; reset restores autoscale | `PriceScaleState`; `tests/price_scale_state.rs`; Partial |
+| PS-018 | Assign new series to the configured default visible price scale | `defaultVisiblePriceScaleId` defaults to right; implicit series follow the current default, explicit `priceScaleId` overrides it, and changing the chart default affects subsequently created implicit series only | No chart scale registry or series scale ownership; target `tests/price_scale_registry.rs`; Missing |
 
 ## E. Panes and layout
 
@@ -150,6 +151,8 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | PN-013 | Resolve pane price scale by ID | Lookup is pane-scoped; unknown ID returns typed error; overlay scales do not leak across panes | No scale registry; target `tests/pane_scale_registry.rs`; Missing |
 | PN-014 | Preserve empty pane | Toggle preserve-empty policy; removing final series either retains or removes pane exactly as configured | No pane lifecycle owner; target `tests/pane_lifecycle.rs`; Missing |
 | PN-015 | Read and set pane stretch factor | Positive finite weights only; layout reallocates proportionally while honoring minimum heights | `PaneSpec`/`ChartLayout`; target `tests/pane_layout.rs`; Partial |
+| PN-016 | Disable the default pane and create the first pane explicitly | `addDefaultPane=false` creates no implicit pane; `addPane(true)` creates the first pane; series can be assigned by returned pane index without creating a hidden default | No chart-owned pane collection; target `tests/pane_lifecycle.rs`; Missing |
+| PN-017 | Swap panes without losing series ownership | Swapping two pane indices changes visual order only; pane IDs, series data, scale assignments and stretch factors follow their pane; self-swap is a no-op and invalid indices fail transactionally | `ChartLayout` geometry primitives only; no chart-owned pane collection; target `tests/pane_lifecycle.rs`; Missing |
 
 ## F. Crosshair, events and input
 
@@ -227,6 +230,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | FM-013 | Measure text and resolve native font fallback | Renderer supplies deterministic metrics; fallback font and missing glyph behavior do not corrupt axis layout | Host renderer concern; target `tests/text_metrics.rs`; N/A/decision |
 | FM-014 | Manage text/image watermark resources | Text layout, alignment and alpha are deterministic; image loading failure and teardown release resources | No watermark API; target `tests/watermark_lifecycle.rs`; Missing |
 | FM-015 | Export screenshot at device pixel ratio | Pixel ratio scales output dimensions; background/layer/crosshair flags are independent; renderer owns pixel encoding | No screenshot API; target `tests/chart_snapshot.rs`; Missing |
+| FM-017 | Create, update and detach text/image watermark plugins | Factories attach to a pane; `getPane` resolves ownership; `applyOptions` updates text/image properties; detach releases subscriptions/image resources; failed image loading and pane/chart teardown are safe | No watermark plugin APIs or resource lifecycle; target `tests/watermark_lifecycle.rs`; Missing |
 
 ## I. Performance, invalidation and resource lifecycle
 

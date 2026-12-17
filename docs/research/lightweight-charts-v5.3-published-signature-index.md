@@ -256,7 +256,7 @@ export declare function createChartEx<HorzScaleItem, THorzScaleBehavior extends 
 
 - Kind: function; published bundle line: 250.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-014..017.
 
 ```ts
 export declare function createImageWatermark<T>(pane: IPaneApi<T>, imageUrl: string, options: DeepPartial<ImageWatermarkOptions>): IImageWatermarkPluginApi<T>;
@@ -286,7 +286,7 @@ export declare function createSeriesMarkers<HorzScaleItem>(series: ISeriesApi<Se
 
 - Kind: function; published bundle line: 333.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-014..017.
 
 ```ts
 export declare function createTextWatermark<T>(pane: IPaneApi<T>, options: DeepPartial<TextWatermarkOptions>): ITextWatermarkPluginApi<T>;
@@ -600,7 +600,7 @@ export interface CandlestickStyleOptions {
 
 - Kind: interface; published bundle line: 919.
 - API family: Chart constructors and chart model; Candela disposition: **Partial**.
-- Conformance scenarios: CH-002..004.
+- Conformance scenarios: CH-001..018; IN-010; PN-016; PS-018.
 
 ```ts
 export interface ChartOptionsBase {
@@ -917,7 +917,7 @@ export interface IChartApi extends IChartApiBase<Time> {
 
 - Kind: interface; published bundle line: 1601.
 - API family: Chart constructors and chart model; Candela disposition: **Missing**.
-- Conformance scenarios: CH-001..018; IN-001..009; CR-005..010.
+- Conformance scenarios: CH-001..018; IN-001..010; CR-005..010; PN-001..017.
 
 ```ts
 export interface IChartApiBase<HorzScaleItem = Time> {
@@ -1104,7 +1104,7 @@ export interface IPriceLine {
 
 - Kind: interface; published bundle line: 2253.
 - API family: Price scale and price formatting; Candela disposition: **Partial**.
-- Conformance scenarios: PS-001..017; SR-016; SR-030..031; FM-008..010.
+- Conformance scenarios: PS-001..018.
 
 ```ts
 export interface IPriceScaleApi {
@@ -1160,7 +1160,7 @@ export interface IRange<T> {
 
 - Kind: interface; published bundle line: 2346.
 - API family: Series API, data, options and markers; Candela disposition: **Partial**.
-- Conformance scenarios: SR-001..031; EX-001..018; PF-009..012.
+- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PS-018.
 
 ```ts
 export interface ISeriesApi<TSeriesType extends SeriesType, HorzScaleItem = Time, TData = SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType], TOptions = SeriesOptionsMap[TSeriesType], TPartialOptions = SeriesPartialOptionsMap[TSeriesType]> {
@@ -1327,7 +1327,7 @@ export interface IYieldCurveChartApi extends Omit<IChartApiBase<number>, "addSer
 
 - Kind: interface; published bundle line: 3075.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-014..017.
 
 ```ts
 export interface ImageWatermarkOptions {
@@ -1819,7 +1819,7 @@ export interface SeriesMarkersOptions {
 
 - Kind: interface; published bundle line: 4056.
 - API family: Series API, data, options and markers; Candela disposition: **Partial**.
-- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021.
+- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018.
 
 ```ts
 export interface SeriesOptionsCommon {
@@ -1958,7 +1958,7 @@ export interface TextWatermarkLineOptions {
 
 - Kind: interface; published bundle line: 4402.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-014..017.
 
 ```ts
 export interface TextWatermarkOptions {
@@ -2476,7 +2476,7 @@ export type HoveredItemType = "series-point" | "series-line" | "series-range" | 
 
 - Kind: type; published bundle line: 4798.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-017.
 
 ```ts
 export type IImageWatermarkPluginApi<T> = PrimitiveHasApplyOptions<IPanePrimitiveWrapper<T, ImageWatermarkOptions>>;
@@ -2506,7 +2506,7 @@ export type ISeriesPrimitive<HorzScaleItem = Time> = ISeriesPrimitiveBase<Series
 
 - Kind: type; published bundle line: 4807.
 - API family: Watermark plugins; Candela disposition: **Missing**.
-- Conformance scenarios: FM-014..015.
+- Conformance scenarios: FM-017.
 
 ```ts
 export type ITextWatermarkPluginApi<T> = PrimitiveHasApplyOptions<IPanePrimitiveWrapper<T, TextWatermarkOptions>>;

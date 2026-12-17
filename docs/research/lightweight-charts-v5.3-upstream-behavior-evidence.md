@@ -1,8 +1,8 @@
 # Lightweight Charts v5.3.0 - upstream documentation, examples and test behavior audit
 
 - Reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
-- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **73 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
-- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md). The pinned repository tree contains 69 e2e coverage cases; 18 are individually inspected in this audit and 51 remain to triage. Graphics snapshots and interaction suites are additional sources beyond that coverage directory.
+- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **95 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
+- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md). The pinned repository tree contains 69 e2e coverage cases; 40 are individually inspected in this audit and 29 remain to triage. Graphics snapshots and interaction suites are additional sources beyond that coverage directory.
 - This audit supplements, but does not replace, the 190-scenario catalog or the assertion-level Rust test mapping required by G-002.
 
 ## 1. Data-layer behavior
@@ -101,6 +101,36 @@ These pinned coverage cases exercise API composition and lifecycle in the browse
 | `tests/e2e/coverage/test-cases/series/update-data.js` (lines 11-114) | `282cf9b3dd947e7f9e119fd07a134bd3eb3a6d3f` | Uses setData for initial series, updates latest and historical points across multiple series/scales, changes options and returns to real time. | SR-003..008, SR-034, TS-016, PF-010..011 |
 | `tests/e2e/coverage/test-cases/time-scale/general.js` (lines 5-101) | `44763c6a3c86d7ee1b500762f2860429db152530` | Exercises conversions, dimensions, visible time range, edge fixing, scroll position, immediate/animated scrolling, real-time scroll, reset and lock-visible-range-on-resize. | TS-001..007, TS-016..018, TS-025..029 |
 | `tests/e2e/coverage/test-cases/time-scale/seconds.js` (lines 13-41) | `60e44a2feafde593d4485ba673a110474d0757f9` | Enables time and seconds visibility and exercises second-resolution time labels. | TS-015, TS-017, FM-009..011 |
+## 5.7. Chart host, color, localization and pane lifecycle coverage
+
+| Upstream source | Blob SHA | Observable API sequence / contract | Candela scenarios |
+|---|---|---|---|
+| `tests/e2e/coverage/test-cases/chart/auto-size.js` (lines 6-28) | `c4d2fb3ee51b917ad9a44ef9b9e953ea4515aa12` | Enables `autoSize` after chart creation; host/container resizing is observed and chart dimensions follow the host. Browser ResizeObserver is a host boundary for native Candela. | CH-015, CH-004 |
+| `tests/e2e/coverage/test-cases/chart/color-support.js` (lines 20-41) | `873d6d1c8a03cb9b7c443a77125d7ed2b248751a` | Chart/layout and series styles accept CSS color syntaxes including rgba, hsl, hsla and hwb; invalid/unsupported color spaces are a separate host/runtime contract. | FM-012..013 |
+| `tests/e2e/coverage/test-cases/chart/localization.js` (lines 6-34) | `5d13304383487544e0d4dc000b51ca37684e84b6` | Applies localization options at construction and after creation; chart option readback and subsequent formatter output must reflect the change. | CH-002..003, FM-001..010 |
+| `tests/e2e/coverage/test-cases/chart/resize.js` (lines 14-41) | `cbddf015e02a304e6d30c35104cc4fb8239712ff` | Resizes to different dimensions, applies time-scale options and fits content; axis dimensions and viewport are recomputed after each resize. | CH-004, TS-018, TS-029 |
+| `tests/e2e/coverage/test-cases/chart/remove.js` (lines 8-13) | `aa6d610db6136a34103ba65346f1aacc086962eb` | Removes the chart after series creation; teardown must release owned resources and prevent later callbacks. | CH-005..006, IN-009 |
+| `tests/e2e/coverage/test-cases/chart/kinetic-scroll.js` (lines 10-22) | `d19ca858dfced183239cfb20be7103ce9e99392b` | Configures kinetic-scroll options and triggers a kinetic gesture; options affect the inertial scroll path. | IN-001, IN-008, TS-027 |
+| `tests/e2e/coverage/test-cases/panes/add-pane.js` (lines 15-28) | `578a6af584eff00ec4da4c4995923dbfc9767970` | Disables the default pane, explicitly creates panes, assigns series by pane index and changes stretch factor. | PN-001, PN-015..016 |
+| `tests/e2e/coverage/test-cases/panes/pane-size.js` (lines 15-27) | `4eb7c3a9dbe0d64be2d249e15e74a7ae467dd0af` | Creates series in separate panes and queries pane size by index. | PN-008, PN-010 |
+| `tests/e2e/coverage/test-cases/panes/remove-pane.js` (lines 15-27) | `a6efe6a50ac2efe57115d545185770ead032a120` | Removes a pane by index after series are assigned; ownership and remaining pane order must reconcile. | PN-001, PN-014 |
+| `tests/e2e/coverage/test-cases/panes/swap-panes.js` (lines 15-28) | `7535feacc1c20a34c0085cc71144cb676f87cd2a` | Swaps pane indices and verifies pane order changes without reconstructing the chart. | PN-017 |
+## 5.8. Price-scale defaults, autoscale primitives, watermarks and render layers
+
+| Upstream source | Blob SHA | Observable API sequence / contract | Candela scenarios |
+|---|---|---|---|
+| `tests/e2e/coverage/test-cases/plugins/auto-scale.js` (lines 51-202) | `534ed42a3bd4fc50543956d983a2e33486d79fc3` | A series primitive subscribes to source data changes, requests chart updates, supplies `autoscaleInfo`, builds visible-range pane views and draws a band renderer. | EX-003, EX-008, EX-011..012 |
+| `tests/e2e/coverage/test-cases/plugins/hit-test.js` (lines 7-232) | `0b6c4454b22b3a45b961151a39c0aacba8a37116` | Primitive hit tests return semantic type, object ID, cursor and z-order metadata; series/custom-series hit regions are tested across visible ranges. | EX-006, EX-010, EX-015, CR-009 |
+| `tests/e2e/coverage/test-cases/plugins/pane-primitive-with-hit-test.js` (lines 15-127) | `40fa09c8e406c3a65de5c8079bc15e2f7794b9d8` | Pane primitive renderer can draw in background or normal layer, exposes z-order and hitTest, and its hover result reaches chart click metadata. | EX-004, EX-006, EX-013, CR-009 |
+| `tests/e2e/coverage/test-cases/price-scale/change-auto-scale.js` (lines 15-27) | `bd9b749d5b4cd7752f1736262845ccd229965590` | Disables autoscale, sets a manual visible range, then re-enables autoscale; the mode transition must recalculate the range. | PS-012..013, PS-017 |
+| `tests/e2e/coverage/test-cases/price-scale/change-edge-marks.js` (lines 15-31) | `ff483d8b3a23f0fc245b57f4133f2792f60bd88a` | Changes scale margins and toggles `ensureEdgeTickMarksVisible`, affecting top/bottom price-axis labels. | PS-008, FM-011 |
+| `tests/e2e/coverage/test-cases/price-scale/change-scales.js` (lines 15-39) | `f5cc07f782692e58aa73987e179a50675cfb5f1f` | Changes one scale through Percentage, IndexedTo100, Logarithmic and Normal modes, toggling invertScale between changes. | PS-001..004, PS-013, PS-017 |
+| `tests/e2e/coverage/test-cases/price-scale/default-visible-price-scale-id.js` (lines 22-54) | `a3c6a3d75fcaf9f0bea29bbb9c1e7899dbce75e7` | Implicit series use `defaultVisiblePriceScaleId`; explicit `priceScaleId` overrides it; changing the chart default affects subsequently created implicit series while both axes remain visible. | PS-018, SR-018 |
+| `tests/e2e/coverage/test-cases/price-scale/log-scale.js` (lines 12-28) | `da8c4f4d00529d0cd755cb105f691bdb43cf524d` | Logarithmic mode and invertScale can be combined; scroll gestures and price/coordinate conversions remain functional. | PS-001..004, PS-007 |
+| `tests/e2e/coverage/test-cases/price-scale/percentage-scale.js` (lines 12-27) | `2b6bf426f412af9186cd42e40aa8c4aa672e335e` | Percentage mode and invertScale are combined with price/coordinate conversions and vertical scale gestures. | PS-001..004, PS-007 |
+| `tests/e2e/coverage/test-cases/plugins/text-watermark.js` (lines 14-59) | `b5b32e87617849317d82291f28b41dacad4194df` | Creates text watermark on a pane, resolves owning pane, applies options and detaches the plugin. | FM-017 |
+| `tests/e2e/coverage/test-cases/plugins/image-watermark.js` (lines 17-83) | `b03867912619ecebe161f24c5802d6594c7715c2` | Creates image watermark from a data URL, supplies layout options and updates chart options after attachment; image resource ownership is pane-scoped. | FM-017 |
+| `tests/e2e/coverage/test-cases/plugins/layers.js` (lines 1-80) | `fdca84788291be90118e33766be0d8d0fd87d8cf` | Primitive views render in top/normal/bottom z-order across pane, price-axis and time-axis pane layers; drawBackground and draw use distinct layer participation. | EX-010, EX-013 |
 ## 6. Public examples and documentation
 
 | Upstream source | Blob SHA | Observable behavior documented | Candela scenarios |
