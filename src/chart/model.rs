@@ -1,5 +1,6 @@
 use super::{
     ChartDataChange, ChartDataChangeKind, ChartDataLayer, ChartError, ChartId, DataChangeBatch,
+    PriceAxisSide, PriceScaleId,
     LogicalRange, SeriesDataReplacement, SeriesDefinition, SeriesHandle, SeriesHistoricalUpdate,
     SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
 };
@@ -69,17 +70,17 @@ impl ChartModel {
     pub fn price_scales_mut(&mut self) -> &mut super::PanePriceScaleRegistry { &mut self.price_scales }
 
     /// Adds an additional independent price axis to a pane.
-    pub fn add_price_scale(&mut self, pane: PaneId, side: crate::scale::PriceAxisSide, options: PriceScaleOptions) -> Result<crate::scale::PriceScaleId, ChartError> {
+    pub fn add_price_scale(&mut self, pane: PaneId, side: PriceAxisSide, options: PriceScaleOptions) -> Result<PriceScaleId, ChartError> {
         self.active()?;
         self.price_scales.add_scale(pane, side, options).map_err(ChartError::PriceScale)
     }
 
-    pub fn remove_price_scale(&mut self, scale: crate::scale::PriceScaleId) -> Result<(), ChartError> {
+    pub fn remove_price_scale(&mut self, scale: PriceScaleId) -> Result<(), ChartError> {
         self.active()?;
         self.price_scales.remove_scale(scale).map_err(ChartError::PriceScale)
     }
 
-    pub fn set_series_price_scale(&mut self, handle: SeriesHandle, scale: crate::scale::PriceScaleId) -> Result<crate::scale::PriceScaleId, ChartError> {
+    pub fn set_series_price_scale(&mut self, handle: SeriesHandle, scale: PriceScaleId) -> Result<PriceScaleId, ChartError> {
         self.validate(handle)?;
         self.price_scales.set_series_scale(handle, scale).map_err(ChartError::PriceScale)
     }
