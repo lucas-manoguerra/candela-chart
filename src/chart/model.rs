@@ -78,6 +78,54 @@ mod tests {
     }
 
     #[test]
+    fn incremental_update_reuses_a_coordinate_already_in_the_shared_domain() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let area = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
+
+        chart.set_scalar_data(line, vec![scalar(timestamp(1_000), 1.0)]).unwrap();
+        chart.set_scalar_data(area, vec![scalar(timestamp(2_000), 2.0)]).unwrap();
+
+        chart.update_scalar(line, scalar(timestamp(2_000), 3.0)).unwrap();
+
+        let index = chart.data().index_map(line.series_id()).unwrap();
+        assert_eq!(chart.data().shared_time_domain().len(), 2);
+        assert_eq!(index.observation_count(), 2);
+        assert_eq!(
+            index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(1)
+        );
+        assert_eq!(chart.data().scalar_data(line.series_id()).unwrap()[1].value_ref(), Some(&FiniteValue::new(3.0).unwrap()));
+    }
+
+    #[test]
+    fn rejected_incremental_update_preserves_series_and_shared_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(3_000), 3.0)],
+            )
+            .unwrap();
+
+        let before = chart.data().scalar_data(line.series_id()).unwrap().to_vec();
+        let domain_len = chart.data().shared_time_domain().len();
+        let index_len = chart.data().index_map(line.series_id()).unwrap().observation_count();
+
+        assert_eq!(
+            chart.update_scalar(line, scalar(timestamp(2_000), 2.0)),
+            Err(ChartError::Data(crate::data::DataError::OutOfOrder))
+        );
+        assert_eq!(chart.data().scalar_data(line.series_id()).unwrap(), before);
+        assert_eq!(chart.data().shared_time_domain().len(), domain_len);
+        assert_eq!(
+            chart.data().index_map(line.series_id()).unwrap().observation_count(),
+            index_len
+        );
+    }
+
+    #[test]
     fn rejects_invalid_series_order_without_mutating_order() {
         let mut chart = ChartModel::new().unwrap();
         let first = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
