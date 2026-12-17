@@ -1,5 +1,5 @@
-use super::{ChartError, SeriesId, SeriesValueKind};
 use super::series::SeriesDataInput;
+use super::{ChartError, SeriesId, SeriesValueKind};
 use crate::{
     data::{DataError, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain, UpdateOutcome},
     time::TimePoint,
@@ -136,7 +136,6 @@ fn observations_contain_time<T: crate::values::ChartValue>(
         })
         .is_ok()
 }
-
 
 impl SeriesDataInput {
     fn into_series_data(self) -> Result<SeriesData, ChartError> {

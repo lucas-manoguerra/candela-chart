@@ -192,9 +192,7 @@ mod batch_replacement {
             .with_inputs(|| replacement_fixture(series_count))
             .bench_local_refs(|(chart, handles, replacements)| {
                 for (handle, data) in handles.iter().copied().zip(replacements.iter_mut()) {
-                    chart
-                        .set_scalar_data(handle, std::mem::take(data))
-                        .unwrap();
+                    chart.set_scalar_data(handle, std::mem::take(data)).unwrap();
                 }
                 black_box(chart.data().shared_time_domain().len());
             });
