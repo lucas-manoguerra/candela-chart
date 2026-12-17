@@ -162,6 +162,25 @@ The pinned API interface files were also indexed for their public method surface
 
 The counts above are source interface member counts, not counts of all inherited generic members or generated declaration aliases. `IChartApi` adds one chart-specific `applyOptions` method to `IChartApiBase`. Primitive interfaces also depend on renderer/view contracts in the same source files; those contracts include axis labels, pane renderers, z-order and hit-test metadata. The Rust matrix currently marks chart ownership/lifecycle as Missing, while series, time/price scales, panes, price lines and primitive behavior are Partial where only lower-level reusable primitives exist.
 This package/build audit is complete at the manifest and root-entrypoint level. Exhaustive `dist/typings.d.ts` symbol reconciliation, all overloads/generic constraints/callback nullability, and behavior-to-Rust test mapping remain open; do not treat the listed source API families as a completed signature audit.
+## Conformance scenario coverage expansion
+
+The behavior catalog now contains **184 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added by reconciling the public interface methods and extension hooks above. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
+
+| Domain | IDs | Scenarios | Coverage focus |
+|---|---|---:|---|
+| Chart lifecycle | `CH-001..018` | 18 | Instance isolation, options, remove/resize, events, scale handles, panes, snapshots and host boundary. |
+| Series/data | `SR-001..029` | 29 | Built-in data shapes, set/update/historical/pop/readback, formatting, ownership, order, visibility and primitive lifecycle. |
+| Time scale | `TS-001..027` | 27 | Time/logical/pixel conversion, ranges, scroll/zoom, events, size and options. |
+| Price scale | `PS-001..017` | 17 | Transforms, autoscale, ranges, options, width, manual/auto mode and scale registry. |
+| Panes | `PN-001..015` | 15 | Create/remove/reorder/resize, series ownership, empty policy, primitives and stretch factors. |
+| Crosshair/events | `CR-001..010` | 10 | Modes, magnet selection, per-series data, external position, hovered metadata and event payloads. |
+| Input | `IN-001..009` | 9 | Drag, axis interactions, touch/pinch, wheel deltas and cancellation. |
+| Extensions | `EX-001..016` | 16 | Markers, series/pane primitives, view caching, autoscale hooks, custom series and hit testing. |
+| Drawing | `DR-001..009` | 9 | Anchoring, tool registry, hit testing, lock/visibility, edit cancellation and serialization. |
+| Formatting/export | `FM-001..015` | 15 | Price/time/locale, label layout, visual defaults, watermarks, screenshot and attribution. |
+| Performance/resources | `PF-001..019` | 19 | Large data, append/historical/pop, crosshair, invalidation, multi-pane, allocations and teardown. |
+
+The count is derived from the actual scenario ID rows in `lightweight-charts-v5.3-conformance-catalog.md`; all 184 IDs are unique. This is a test plan, not a statement that the behaviors have already passed. Scenarios marked Missing/Partial remain implementation and conformance obligations.
 ## Outstanding audit work
 
 - Reconcile every root-reachable public declaration, including signatures, generic bounds, public fields, associated items, aliases, deprecated members and visibility, against the pinned v5.3.0 package entrypoint and declarations.
