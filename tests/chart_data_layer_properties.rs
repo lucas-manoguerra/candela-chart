@@ -49,7 +49,8 @@ fn assert_matches_reference(
         for (observation_index, (time, value)) in expected.iter().enumerate() {
             let observation = &actual[observation_index];
             prop_assert_eq!(observation.time(), timestamp(*time));
-            prop_assert_eq!(observation.value_ref(), Some(&FiniteValue::new(*value).unwrap()));
+            let expected_value = FiniteValue::new(*value).unwrap();
+            prop_assert_eq!(observation.value_ref(), Some(&expected_value));
 
             let logical_index = chart.data().shared_time_domain().index_of(timestamp(*time)).unwrap();
             prop_assert_eq!(
