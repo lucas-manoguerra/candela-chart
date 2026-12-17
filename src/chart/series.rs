@@ -77,6 +77,56 @@ pub enum SeriesDataInput {
     Ohlc(Vec<crate::data::Observation<crate::values::Ohlc>>),
 }
 
+/// Typed latest-point update for one built-in series.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SeriesUpdateInput {
+    Scalar(crate::data::Observation<crate::values::FiniteValue>),
+    Volume(crate::data::Observation<crate::values::VolumeValue>),
+    Ohlc(crate::data::Observation<crate::values::Ohlc>),
+}
+
+/// Associates one latest-point update with its chart-owned series handle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeriesUpdate {
+    handle: SeriesHandle,
+    input: SeriesUpdateInput,
+}
+
+impl SeriesUpdate {
+    pub fn new(handle: SeriesHandle, input: SeriesUpdateInput) -> Self {
+        Self { handle, input }
+    }
+
+    pub fn scalar(
+        handle: SeriesHandle,
+        observation: crate::data::Observation<crate::values::FiniteValue>,
+    ) -> Self {
+        Self::new(handle, SeriesUpdateInput::Scalar(observation))
+    }
+
+    pub fn volume(
+        handle: SeriesHandle,
+        observation: crate::data::Observation<crate::values::VolumeValue>,
+    ) -> Self {
+        Self::new(handle, SeriesUpdateInput::Volume(observation))
+    }
+
+    pub fn ohlc(
+        handle: SeriesHandle,
+        observation: crate::data::Observation<crate::values::Ohlc>,
+    ) -> Self {
+        Self::new(handle, SeriesUpdateInput::Ohlc(observation))
+    }
+
+    pub const fn handle(&self) -> SeriesHandle {
+        self.handle
+    }
+
+    pub fn input(self) -> SeriesUpdateInput {
+        self.input
+    }
+}
+
 /// Associates a complete data replacement with its chart-owned series handle.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SeriesDataReplacement {
