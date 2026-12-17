@@ -1,0 +1,671 @@
+use super::{
+    ChartDataLayer, ChartError, ChartId, SeriesDefinition, SeriesHandle, SeriesId, SeriesKind,
+    SeriesValueKind,
+};
+use crate::{
+    data::{Observation, UpdateOutcome},
+    values::{FiniteValue, Ohlc, VolumeValue},
+};
+use std::collections::BTreeMap;
+
+/// Stateful owner for one renderer-neutral chart instance.
+#[derive(Debug, PartialEq)]
+pub struct ChartModel {
+    id: ChartId,
+    next_series_id: u64,
+    series: BTreeMap<SeriesId, SeriesDefinition>,
+    order: Vec<SeriesId>,
+    data: ChartDataLayer,
+    removed: bool,
+}
+impl ChartModel {
+    pub fn new() -> Result<Self, ChartError> {
+        Ok(Self {
+            id: ChartId::allocate()?,
+            next_series_id: 1,
+            series: BTreeMap::new(),
+            order: Vec::new(),
+            data: ChartDataLayer::new(),
+            removed: false,
+        })
+    }
+    pub const fn id(&self) -> ChartId {
+        self.id
+    }
+    pub fn is_removed(&self) -> bool {
+        self.removed
+    }
+    pub fn series_count(&self) -> usize {
+        self.series.len()
+    }
+    pub fn data(&self) -> &ChartDataLayer {
+        &self.data
+    }
+    pub fn add_series(
+        &mut self,
+        k: SeriesKind,
+        v: SeriesValueKind,
+    ) -> Result<SeriesHandle, ChartError> {
+        self.active()?;
+        if !k.accepts(v) {
+            return Err(ChartError::SeriesValueKindMismatch);
+        }
+        let id = SeriesId::new(self.next_series_id);
+        self.next_series_id = self
+            .next_series_id
+            .checked_add(1)
+            .ok_or(ChartError::SeriesIdExhausted)?;
+        let h = SeriesHandle::new(self.id, id);
+        self.data.insert_series(id, v)?;
+        self.series
+            .insert(id, SeriesDefinition::new(h, k, v, self.order.len()));
+        self.order.push(id);
+        Ok(h)
+    }
+    pub fn series(&self, h: SeriesHandle) -> Result<&SeriesDefinition, ChartError> {
+        self.validate(h)?;
+        self.series
+            .get(&h.series_id())
+            .ok_or(ChartError::UnknownSeries)
+    }
+    pub fn series_in_order(&self) -> impl Iterator<Item = &SeriesDefinition> {
+        self.order.iter().filter_map(|id| self.series.get(id))
+    }
+    pub fn remove_series(&mut self, h: SeriesHandle) -> Result<(), ChartError> {
+        self.validate(h)?;
+        self.data.remove_series(h.series_id())?;
+        self.series.remove(&h.series_id());
+        self.order.retain(|id| *id != h.series_id());
+        self.refresh_order();
+        Ok(())
+    }
+    pub fn set_series_order(&mut self, hs: &[SeriesHandle]) -> Result<(), ChartError> {
+        self.active()?;
+        if hs.len() != self.series.len() {
+            return Err(ChartError::InvalidSeriesOrder);
+        }
+        let mut ids = Vec::with_capacity(hs.len());
+        for h in hs {
+            self.validate(*h)?;
+            if ids.contains(&h.series_id()) {
+                return Err(ChartError::InvalidSeriesOrder);
+            }
+            ids.push(h.series_id())
+        }
+        self.order = ids;
+        self.refresh_order();
+        Ok(())
+    }
+    pub fn set_scalar_data(
+        &mut self,
+        h: SeriesHandle,
+        d: Vec<Observation<FiniteValue>>,
+    ) -> Result<(), ChartError> {
+        self.validate(h)?;
+        self.data.set_scalar_data(h.series_id(), d)
+    }
+    pub fn set_volume_data(
+        &mut self,
+        h: SeriesHandle,
+        d: Vec<Observation<VolumeValue>>,
+    ) -> Result<(), ChartError> {
+        self.validate(h)?;
+        self.data.set_volume_data(h.series_id(), d)
+    }
+    pub fn set_ohlc_data(
+        &mut self,
+        h: SeriesHandle,
+        d: Vec<Observation<Ohlc>>,
+    ) -> Result<(), ChartError> {
+        self.validate(h)?;
+        self.data.set_ohlc_data(h.series_id(), d)
+    }
+    pub fn update_scalar(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<FiniteValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_scalar(h.series_id(), p)
+    }
+    pub fn update_volume(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<VolumeValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_volume(h.series_id(), p)
+    }
+    pub fn update_ohlc(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<Ohlc>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_ohlc(h.series_id(), p)
+    }
+    pub fn update_scalar_historical(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<FiniteValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_scalar_historical(h.series_id(), p)
+    }
+    pub fn update_volume_historical(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<VolumeValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_volume_historical(h.series_id(), p)
+    }
+    pub fn update_ohlc_historical(
+        &mut self,
+        h: SeriesHandle,
+        p: Observation<Ohlc>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.validate(h)?;
+        self.data.update_ohlc_historical(h.series_id(), p)
+    }
+    pub fn pop_scalar(
+        &mut self,
+        h: SeriesHandle,
+        n: usize,
+    ) -> Result<Vec<Observation<FiniteValue>>, ChartError> {
+        self.validate(h)?;
+        self.data.pop_scalar(h.series_id(), n)
+    }
+    pub fn pop_volume(
+        &mut self,
+        h: SeriesHandle,
+        n: usize,
+    ) -> Result<Vec<Observation<VolumeValue>>, ChartError> {
+        self.validate(h)?;
+        self.data.pop_volume(h.series_id(), n)
+    }
+    pub fn pop_ohlc(
+        &mut self,
+        h: SeriesHandle,
+        n: usize,
+    ) -> Result<Vec<Observation<Ohlc>>, ChartError> {
+        self.validate(h)?;
+        self.data.pop_ohlc(h.series_id(), n)
+    }
+    pub fn remove(&mut self) {
+        self.data.clear();
+        self.series.clear();
+        self.order.clear();
+        self.removed = true
+    }
+    fn validate(&self, h: SeriesHandle) -> Result<(), ChartError> {
+        self.active()?;
+        if h.chart_id() != self.id {
+            return Err(ChartError::ForeignSeriesHandle);
+        }
+        if !self.series.contains_key(&h.series_id()) {
+            return Err(ChartError::UnknownSeries);
+        }
+        Ok(())
+    }
+    fn active(&self) -> Result<(), ChartError> {
+        if self.removed {
+            Err(ChartError::ChartRemoved)
+        } else {
+            Ok(())
+        }
+    }
+    fn refresh_order(&mut self) {
+        for (i, id) in self.order.iter().enumerate() {
+            if let Some(s) = self.series.get_mut(id) {
+                *s = s.with_order(i)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time::{CalendarDate, TimePoint, UtcTimestamp};
+
+    fn timestamp(milliseconds: i64) -> TimePoint {
+        TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(milliseconds).unwrap())
+    }
+
+    fn scalar(time: TimePoint, value: f64) -> Observation<FiniteValue> {
+        Observation::value(time, FiniteValue::new(value).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn rejects_handles_from_another_chart() {
+        let mut first = ChartModel::new().unwrap();
+        let second = ChartModel::new().unwrap();
+        let handle = first
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+
+        assert_eq!(second.series(handle), Err(ChartError::ForeignSeriesHandle));
+    }
+
+    #[test]
+    fn maintains_one_shared_domain_and_incremental_series_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+
+        chart
+            .set_scalar_data(
+                line,
+                vec![
+                    scalar(timestamp(1_000), 10.0),
+                    scalar(timestamp(3_000), 30.0),
+                ],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(area, vec![scalar(timestamp(2_000), 20.0)])
+            .unwrap();
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 3);
+        assert_eq!(
+            chart
+                .data()
+                .index_map(line.series_id())
+                .unwrap()
+                .observation_count(),
+            2
+        );
+        assert_eq!(
+            chart
+                .data()
+                .index_map(area.series_id())
+                .unwrap()
+                .observation_count(),
+            1
+        );
+
+        chart
+            .update_scalar(line, scalar(timestamp(4_000), 40.0))
+            .unwrap();
+        assert_eq!(chart.data().shared_time_domain().len(), 4);
+        assert_eq!(
+            chart
+                .data()
+                .index_map(line.series_id())
+                .unwrap()
+                .observation_count(),
+            3
+        );
+        assert_eq!(
+            chart
+                .data()
+                .index_map(area.series_id())
+                .unwrap()
+                .shared_domain_len(),
+            4
+        );
+    }
+
+    #[test]
+    fn incremental_update_reuses_a_coordinate_already_in_the_shared_domain() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+
+        chart
+            .set_scalar_data(line, vec![scalar(timestamp(1_000), 1.0)])
+            .unwrap();
+        chart
+            .set_scalar_data(area, vec![scalar(timestamp(2_000), 2.0)])
+            .unwrap();
+
+        chart
+            .update_scalar(line, scalar(timestamp(2_000), 3.0))
+            .unwrap();
+
+        let index = chart.data().index_map(line.series_id()).unwrap();
+        assert_eq!(chart.data().shared_time_domain().len(), 2);
+        assert_eq!(index.observation_count(), 2);
+        assert_eq!(
+            index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(1)
+        );
+        assert_eq!(
+            chart.data().scalar_data(line.series_id()).unwrap()[1].value_ref(),
+            Some(&FiniteValue::new(3.0).unwrap())
+        );
+    }
+
+    #[test]
+    fn incremental_append_before_another_series_tail_rebuilds_shifted_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(2_000), 2.0)],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(1_000), 10.0),
+                    scalar(timestamp(3_000), 30.0),
+                ],
+            )
+            .unwrap();
+
+        assert_eq!(
+            chart.update_scalar(line, scalar(timestamp(2_500), 2.5)),
+            Ok(UpdateOutcome::Appended)
+        );
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 4);
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(2)),
+            Some(timestamp(2_500))
+        );
+        let line_index = chart.data().index_map(line.series_id()).unwrap();
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(
+            line_index.observation_index_at(crate::data::LogicalIndex::new(2)),
+            Some(2)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(3)),
+            Some(1)
+        );
+        assert_eq!(area_index.shared_domain_len(), 4);
+    }
+    #[test]
+    fn historical_insertions_rebuild_indexes_without_cloning_series_buffers() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(3_000), 3.0)],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(2_000), 20.0),
+                    scalar(timestamp(4_000), 40.0),
+                ],
+            )
+            .unwrap();
+
+        assert_eq!(
+            chart.update_scalar_historical(line, scalar(timestamp(2_000), 2.0)),
+            Ok(UpdateOutcome::InsertedHistorical)
+        );
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 4);
+        let line_index = chart.data().index_map(line.series_id()).unwrap();
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(
+            line_index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(1)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(0)
+        );
+
+        let before = line_index.clone();
+        assert_eq!(
+            chart.update_scalar_historical(line, scalar(timestamp(2_000), 22.0)),
+            Ok(UpdateOutcome::ReplacedHistorical)
+        );
+        assert_eq!(chart.data().index_map(line.series_id()).unwrap(), &before);
+        assert_eq!(
+            chart.data().scalar_data(line.series_id()).unwrap()[1].value_ref(),
+            Some(&FiniteValue::new(22.0).unwrap())
+        );
+    }
+
+    #[test]
+    fn pop_rebuilds_indexes_from_retained_data_without_losing_shared_coordinates() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+
+        chart
+            .set_scalar_data(
+                line,
+                vec![
+                    scalar(timestamp(1_000), 1.0),
+                    scalar(timestamp(2_000), 2.0),
+                    scalar(timestamp(3_000), 3.0),
+                ],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(2_000), 20.0),
+                    scalar(timestamp(3_000), 30.0),
+                    scalar(timestamp(4_000), 40.0),
+                ],
+            )
+            .unwrap();
+
+        assert!(chart.pop_scalar(line, 0).unwrap().is_empty());
+        assert_eq!(chart.pop_scalar(line, 3).unwrap().len(), 3);
+        assert!(
+            chart
+                .data()
+                .scalar_data(line.series_id())
+                .unwrap()
+                .is_empty()
+        );
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 3);
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(0)),
+            Some(timestamp(2_000))
+        );
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(2)),
+            Some(timestamp(4_000))
+        );
+
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(area_index.observation_count(), 3);
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(0)),
+            Some(0)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(2)),
+            Some(2)
+        );
+
+        assert_eq!(
+            chart.pop_scalar(area, 4),
+            Err(ChartError::Data(
+                crate::data::DataError::PopCountExceedsSeriesLength
+            ))
+        );
+        assert_eq!(chart.data().shared_time_domain().len(), 3);
+        assert_eq!(chart.data().scalar_data(area.series_id()).unwrap().len(), 3);
+
+        chart.pop_scalar(area, 3).unwrap();
+        assert!(chart.data().shared_time_domain().is_empty());
+        assert_eq!(
+            chart
+                .data()
+                .index_map(line.series_id())
+                .unwrap()
+                .shared_domain_len(),
+            0
+        );
+        assert_eq!(
+            chart
+                .data()
+                .index_map(area.series_id())
+                .unwrap()
+                .shared_domain_len(),
+            0
+        );
+    }
+
+    #[test]
+    fn rejected_incremental_update_preserves_series_and_shared_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(3_000), 3.0)],
+            )
+            .unwrap();
+
+        let before = chart.data().scalar_data(line.series_id()).unwrap().to_vec();
+        let domain_len = chart.data().shared_time_domain().len();
+        let index_len = chart
+            .data()
+            .index_map(line.series_id())
+            .unwrap()
+            .observation_count();
+
+        assert_eq!(
+            chart.update_scalar(line, scalar(timestamp(2_000), 2.0)),
+            Err(ChartError::Data(crate::data::DataError::OutOfOrder))
+        );
+        assert_eq!(chart.data().scalar_data(line.series_id()).unwrap(), before);
+        assert_eq!(chart.data().shared_time_domain().len(), domain_len);
+        assert_eq!(
+            chart
+                .data()
+                .index_map(line.series_id())
+                .unwrap()
+                .observation_count(),
+            index_len
+        );
+    }
+
+    #[test]
+    fn rejects_invalid_series_order_without_mutating_order() {
+        let mut chart = ChartModel::new().unwrap();
+        let first = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let second = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+
+        assert_eq!(
+            chart.set_series_order(&[first, first]),
+            Err(ChartError::InvalidSeriesOrder)
+        );
+        let order: Vec<_> = chart
+            .series_in_order()
+            .map(|series| series.handle())
+            .collect();
+        assert_eq!(order, vec![first, second]);
+    }
+
+    #[test]
+    fn removal_invalidates_handles_and_releases_data() {
+        let mut chart = ChartModel::new().unwrap();
+        let handle = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(handle, vec![scalar(timestamp(1_000), 1.0)])
+            .unwrap();
+
+        chart.remove();
+        assert!(chart.is_removed());
+        assert_eq!(chart.series(handle), Err(ChartError::ChartRemoved));
+        assert!(chart.data().shared_time_domain().is_empty());
+    }
+
+    #[test]
+    fn mixed_time_domains_fail_without_publishing_replacement() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(line, vec![scalar(timestamp(1_000), 1.0)])
+            .unwrap();
+
+        let date = CalendarDate::new(2026, 12, 17).unwrap();
+        let invalid = scalar(TimePoint::CalendarDate(date), 2.0);
+        assert_eq!(
+            chart.set_scalar_data(area, vec![invalid]),
+            Err(ChartError::Data(crate::data::DataError::MixedTimeDomains))
+        );
+        assert_eq!(chart.data().series_len(area.series_id()), Some(0));
+        assert_eq!(chart.data().shared_time_domain().len(), 1);
+    }
+}
+
+#[cfg(test)]
+mod index_alignment_tests {
+    use super::*;
+    use crate::time::{TimePoint, UtcTimestamp};
+
+    #[test]
+    fn newly_added_empty_series_maps_the_existing_shared_domain() {
+        let mut chart = ChartModel::new().unwrap();
+        let first = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let time = TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(1_000).unwrap());
+        chart
+            .set_scalar_data(
+                first,
+                vec![Observation::value(time, FiniteValue::new(1.0).unwrap()).unwrap()],
+            )
+            .unwrap();
+
+        let second = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        let index = chart.data().index_map(second.series_id()).unwrap();
+        assert_eq!(index.observation_count(), 0);
+        assert_eq!(index.shared_domain_len(), 1);
+        assert_eq!(
+            index.observation_index_at(crate::data::LogicalIndex::new(0)),
+            None
+        );
+    }
+}

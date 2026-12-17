@@ -17,6 +17,8 @@ pub enum DataError {
     OutOfOrder,
     #[error("series observation time is not present in the shared time domain")]
     ObservationTimeNotInSharedDomain,
+    #[error("cannot remove more observations than the series contains")]
+    PopCountExceedsSeriesLength,
 }
 
 #[cfg(test)]

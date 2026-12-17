@@ -1,0 +1,22 @@
+use crate::data::DataError;
+use thiserror::Error;
+/// Errors returned by chart ownership and coordinated data operations.
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
+pub enum ChartError {
+    #[error(transparent)]
+    Data(#[from] DataError),
+    #[error("chart identity space is exhausted")]
+    ChartIdExhausted,
+    #[error("series identity space is exhausted")]
+    SeriesIdExhausted,
+    #[error("series handle belongs to a different chart")]
+    ForeignSeriesHandle,
+    #[error("series handle is no longer present in this chart")]
+    UnknownSeries,
+    #[error("series kind does not accept the selected value kind")]
+    SeriesValueKindMismatch,
+    #[error("series order must contain every current handle exactly once")]
+    InvalidSeriesOrder,
+    #[error("chart has been removed")]
+    ChartRemoved,
+}

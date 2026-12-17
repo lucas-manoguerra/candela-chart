@@ -37,13 +37,21 @@ impl SeriesIndexMap {
             }
         }
 
-        let mut observation_to_logical = Vec::with_capacity(series.len());
+        Self::new_from_observations(series.observations(), shared_domain)
+    }
+
+    /// Builds a mapping from a validated ordered view without copying its observations.
+    pub(crate) fn new_from_observations<T: ChartValue>(
+        observations: &[crate::data::Observation<T>],
+        shared_domain: &SharedTimeDomain,
+    ) -> Result<Self, DataError> {
+        let mut observation_to_logical = Vec::with_capacity(observations.len());
         let mut logical_to_observation = vec![None; shared_domain.len()];
         let mut shared_points = shared_domain.iter().peekable();
 
         // Both inputs are strictly ordered, so a merge walk builds the maps
         // in O(n + m) rather than performing one binary search per observation.
-        for (observation_index, observation) in series.observations().iter().enumerate() {
+        for (observation_index, observation) in observations.iter().enumerate() {
             let logical_index = loop {
                 let Some((logical_index, shared_time)) = shared_points.peek().copied() else {
                     return Err(DataError::ObservationTimeNotInSharedDomain);
@@ -51,6 +59,67 @@ impl SeriesIndexMap {
 
                 match shared_time
                     .cmp_same_domain(observation.time())
+                    .ok_or(DataError::MixedTimeDomains)?
+                {
+                    core::cmp::Ordering::Less => {
+                        shared_points.next();
+                    }
+                    core::cmp::Ordering::Equal => {
+                        shared_points.next();
+                        break logical_index;
+                    }
+                    core::cmp::Ordering::Greater => {
+                        return Err(DataError::ObservationTimeNotInSharedDomain);
+                    }
+                }
+            };
+
+            let shared_index = usize::try_from(logical_index.get())
+                .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?;
+            logical_to_observation[shared_index] = Some(observation_index);
+            observation_to_logical.push(logical_index);
+        }
+
+        Ok(Self {
+            observation_to_logical,
+            logical_to_observation,
+        })
+    }
+
+    /// Builds a mapping for a series with one not-yet-published historical insertion.
+    pub(crate) fn new_with_inserted_time<T: ChartValue>(
+        observations: &[crate::data::Observation<T>],
+        insertion_index: usize,
+        inserted_time: crate::time::TimePoint,
+        shared_domain: &SharedTimeDomain,
+    ) -> Result<Self, DataError> {
+        if insertion_index > observations.len() {
+            return Err(DataError::ObservationTimeNotInSharedDomain);
+        }
+
+        let mut observation_to_logical = Vec::with_capacity(observations.len() + 1);
+        let mut logical_to_observation = vec![None; shared_domain.len()];
+        let mut shared_points = shared_domain.iter().peekable();
+
+        for observation_index in 0..=observations.len() {
+            let time = if observation_index == insertion_index {
+                inserted_time
+            } else {
+                let source_index = observation_index
+                    .checked_sub(usize::from(observation_index > insertion_index))
+                    .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
+                observations
+                    .get(source_index)
+                    .ok_or(DataError::ObservationTimeNotInSharedDomain)?
+                    .time()
+            };
+
+            let logical_index = loop {
+                let Some((logical_index, shared_time)) = shared_points.peek().copied() else {
+                    return Err(DataError::ObservationTimeNotInSharedDomain);
+                };
+                match shared_time
+                    .cmp_same_domain(time)
                     .ok_or(DataError::MixedTimeDomains)?
                 {
                     core::cmp::Ordering::Less => {
@@ -134,6 +203,62 @@ impl SeriesIndexMap {
     /// Iterates over series-local positions and their shared logical indices.
     pub fn iter(&self) -> impl ExactSizeIterator<Item = (usize, LogicalIndex)> + '_ {
         self.observation_to_logical.iter().copied().enumerate()
+    }
+
+    pub(crate) fn append_shared_coordinate(&mut self) {
+        self.logical_to_observation.push(None);
+    }
+
+    pub(crate) fn can_append_observation(
+        &self,
+        logical_index: LogicalIndex,
+        observation_index: usize,
+        coordinate_is_new: bool,
+    ) -> bool {
+        if observation_index != self.observation_to_logical.len() {
+            return false;
+        }
+        let Ok(shared_index) = usize::try_from(logical_index.get()) else {
+            return false;
+        };
+        let Some(expected_len) = self
+            .logical_to_observation
+            .len()
+            .checked_add(usize::from(coordinate_is_new))
+        else {
+            return false;
+        };
+        if shared_index >= expected_len {
+            return false;
+        }
+        if coordinate_is_new {
+            shared_index == self.logical_to_observation.len()
+        } else {
+            self.logical_to_observation
+                .get(shared_index)
+                .is_some_and(Option::is_none)
+        }
+    }
+    pub(crate) fn append_observation(
+        &mut self,
+        logical_index: LogicalIndex,
+        observation_index: usize,
+    ) -> bool {
+        if observation_index != self.observation_to_logical.len() {
+            return false;
+        }
+        let Ok(shared_index) = usize::try_from(logical_index.get()) else {
+            return false;
+        };
+        let Some(slot) = self.logical_to_observation.get_mut(shared_index) else {
+            return false;
+        };
+        if slot.is_some() {
+            return false;
+        }
+        *slot = Some(observation_index);
+        self.observation_to_logical.push(logical_index);
+        true
     }
 
     fn lower_bound(&self, logical_index: LogicalIndex) -> usize {
