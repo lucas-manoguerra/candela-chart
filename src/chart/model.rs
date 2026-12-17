@@ -177,7 +177,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let previous_domain_len = self.data.shared_time_domain().len();
         self.data.remove_series(h.series_id())?;
-        self.panes.unregister_series(h).map_err(ChartError::Pane)?;        self.series.remove(&h.series_id());
+        self.panes.unregister_series(h).map_err(ChartError::Pane)?;
+        self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
         self.refresh_order();
         let range = self.full_logical_range();
