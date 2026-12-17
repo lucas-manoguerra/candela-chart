@@ -28,3 +28,7 @@ proptest = { version = "=1.9.0", default-features = false, features = ["std"] }
 [[bench]]
 name = "price_scale"
 harness = false
+
+[[bench]]
+name = "chart_data_layer"
+harness = false
