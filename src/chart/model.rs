@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
-    layout::{PaneId, PaneSpec},
+    layout::{ChartLayout, LayoutOptions, LayoutError, PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
@@ -106,6 +106,17 @@ impl ChartModel {
     pub fn set_pane_order(&mut self, order: &[PaneId]) -> Result<(), ChartError> {
         self.active()?;
         self.panes.set_pane_order(order).map_err(ChartError::Pane)
+    }
+
+    /// Computes renderer-neutral geometry from the chart's current pane state.
+    pub fn compute_layout(
+        &self,
+        width: f64,
+        height: f64,
+        options: LayoutOptions,
+    ) -> Result<ChartLayout, ChartError> {
+        self.active()?;
+        ChartLayout::compute(width, height, self.panes.panes(), options).map_err(ChartError::Layout)
     }
 
     pub const fn data_revision(&self) -> u64 {
@@ -1148,6 +1159,24 @@ mod pane_lifecycle_tests {
         assert_eq!(chart.panes().series_count(), 0);
         chart.remove_pane(secondary).unwrap();
         assert_eq!(chart.panes().panes().len(), 1);
+    }
+
+    #[test]
+    fn chart_layout_uses_current_pane_ownership_and_order() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let secondary = chart.add_pane(3.0, 40.0).unwrap();
+        chart.set_pane_order(&[secondary, primary]).unwrap();
+
+        let layout = chart
+            .compute_layout(800.0, 600.0, LayoutOptions::new(64.0, 24.0, 4.0).unwrap())
+            .unwrap();
+
+        assert_eq!(layout.panes().len(), 2);
+        assert_eq!(layout.panes()[0].id(), secondary);
+        assert_eq!(layout.panes()[1].id(), primary);
+        assert_eq!(layout.panes()[0].bounds().y(), 0.0);
+        assert!(layout.panes()[1].bounds().y() > layout.panes()[0].bounds().y());
     }
 
     #[test]
