@@ -1,5 +1,5 @@
-use crate::data::LogicalIndex;
 use super::SeriesHandle;
+use crate::data::LogicalIndex;
 
 /// Semantic category of a successful chart data mutation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -57,7 +57,12 @@ impl ChartDataChange {
         series: Vec<SeriesHandle>,
         logical_range: Option<LogicalRange>,
     ) -> Self {
-        Self { revision, kind, series, logical_range }
+        Self {
+            revision,
+            kind,
+            series,
+            logical_range,
+        }
     }
 
     pub const fn revision(&self) -> u64 {
@@ -91,7 +96,11 @@ impl DataChangeBatch {
         history_truncated: bool,
         changes: Vec<ChartDataChange>,
     ) -> Self {
-        Self { current_revision, history_truncated, changes }
+        Self {
+            current_revision,
+            history_truncated,
+            changes,
+        }
     }
 
     pub const fn current_revision(&self) -> u64 {
