@@ -1,5 +1,7 @@
 use candela_chart::{
-    chart::{ChartModel, SeriesDataReplacement, SeriesHandle, SeriesKind, SeriesUpdate, SeriesValueKind},
+    chart::{
+        ChartModel, SeriesDataReplacement, SeriesHandle, SeriesKind, SeriesUpdate, SeriesValueKind,
+    },
     data::Observation,
     time::{TimePoint, UtcTimestamp},
     values::FiniteValue,
@@ -215,7 +217,6 @@ mod batch_replacement {
     }
 }
 
-
 #[divan::bench_group(sample_count = 20, sample_size = 20)]
 mod batch_streaming {
     use super::*;
@@ -228,10 +229,7 @@ mod batch_streaming {
                 for (index, handle) in handles.iter().copied().enumerate() {
                     let result = chart.update_scalar(
                         handle,
-                        observation(
-                            i64::try_from(DATA_POINTS * 2).unwrap(),
-                            index as f64 + 1.0,
-                        ),
+                        observation(i64::try_from(DATA_POINTS * 2).unwrap(), index as f64 + 1.0),
                     );
                     black_box(result.unwrap());
                 }

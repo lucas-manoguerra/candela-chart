@@ -124,7 +124,9 @@ impl SharedTimeDomain {
     pub(crate) fn append_validated(&mut self, point: TimePoint) {
         debug_assert!(self.domain.is_none_or(|domain| domain == point.domain()));
         debug_assert!(self.points.last().is_none_or(|latest| {
-            latest.cmp_same_domain(point).is_some_and(|ordering| ordering.is_lt())
+            latest
+                .cmp_same_domain(point)
+                .is_some_and(|ordering| ordering.is_lt())
         }));
         self.points.push(point);
         self.domain = Some(point.domain());

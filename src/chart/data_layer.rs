@@ -1,7 +1,10 @@
 use super::series::SeriesDataInput;
 use super::{ChartError, SeriesId, SeriesValueKind};
 use crate::{
-    data::{DataError, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain, UpdateOutcome, UpdatePlan},
+    data::{
+        DataError, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain,
+        UpdateOutcome, UpdatePlan,
+    },
     time::TimePoint,
     values::{FiniteValue, Ohlc, VolumeValue},
 };
@@ -209,7 +212,9 @@ impl PreparedSeriesUpdate {
 
     fn time(&self) -> TimePoint {
         match self {
-            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => *time,
+            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => {
+                *time
+            }
         }
     }
 
@@ -223,15 +228,27 @@ impl PreparedSeriesUpdate {
 
     fn observation_index(&self) -> usize {
         match self {
-            Self::Scalar { observation_index, .. }
-            | Self::Volume { observation_index, .. }
-            | Self::Ohlc { observation_index, .. } => *observation_index,
+            Self::Scalar {
+                observation_index, ..
+            }
+            | Self::Volume {
+                observation_index, ..
+            }
+            | Self::Ohlc {
+                observation_index, ..
+            } => *observation_index,
         }
     }
 
     fn apply(self, series: &mut BTreeMap<SeriesId, SeriesData>) -> UpdateOutcome {
         match self {
-            Self::Scalar { id, observation, plan, outcome, .. } => {
+            Self::Scalar {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Scalar(buffer)) = series.get_mut(&id) else {
                     unreachable!("validated scalar series kind changed during batch preparation");
                 };
@@ -239,7 +256,13 @@ impl PreparedSeriesUpdate {
                 debug_assert_eq!(applied, outcome);
                 applied
             }
-            Self::Volume { id, observation, plan, outcome, .. } => {
+            Self::Volume {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Volume(buffer)) = series.get_mut(&id) else {
                     unreachable!("validated volume series kind changed during batch preparation");
                 };
@@ -247,7 +270,13 @@ impl PreparedSeriesUpdate {
                 debug_assert_eq!(applied, outcome);
                 applied
             }
-            Self::Ohlc { id, observation, plan, outcome, .. } => {
+            Self::Ohlc {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Ohlc(buffer)) = series.get_mut(&id) else {
                     unreachable!("validated OHLC series kind changed during batch preparation");
                 };
@@ -338,30 +367,48 @@ impl ChartDataLayer {
             let input = update.input();
             let data = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
             let update = match (data, input) {
-                (SeriesData::Scalar(buffer), super::series::SeriesUpdateInput::Scalar(observation)) => {
+                (
+                    SeriesData::Scalar(buffer),
+                    super::series::SeriesUpdateInput::Scalar(observation),
+                ) => {
                     self.ensure_domain(observation.time())?;
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_update(&observation)?;
                     let outcome = plan.outcome();
-                    if outcome == UpdateOutcome::Appended && self.requires_historical_rebuild(observation.time()) {
+                    if outcome == UpdateOutcome::Appended
+                        && self.requires_historical_rebuild(observation.time())
+                    {
                         return Err(DataError::ObservationTimeNotInSharedDomain.into());
                     }
                     PreparedSeriesUpdate::Scalar {
-                        id, time: observation.time(), observation_index: buffer.len(), observation,
-                        plan, outcome,
+                        id,
+                        time: observation.time(),
+                        observation_index: buffer.len(),
+                        observation,
+                        plan,
+                        outcome,
                     }
                 }
-                (SeriesData::Volume(buffer), super::series::SeriesUpdateInput::Volume(observation)) => {
+                (
+                    SeriesData::Volume(buffer),
+                    super::series::SeriesUpdateInput::Volume(observation),
+                ) => {
                     self.ensure_domain(observation.time())?;
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_update(&observation)?;
                     let outcome = plan.outcome();
-                    if outcome == UpdateOutcome::Appended && self.requires_historical_rebuild(observation.time()) {
+                    if outcome == UpdateOutcome::Appended
+                        && self.requires_historical_rebuild(observation.time())
+                    {
                         return Err(DataError::ObservationTimeNotInSharedDomain.into());
                     }
                     PreparedSeriesUpdate::Volume {
-                        id, time: observation.time(), observation_index: buffer.len(), observation,
-                        plan, outcome,
+                        id,
+                        time: observation.time(),
+                        observation_index: buffer.len(),
+                        observation,
+                        plan,
+                        outcome,
                     }
                 }
                 (SeriesData::Ohlc(buffer), super::series::SeriesUpdateInput::Ohlc(observation)) => {
@@ -369,12 +416,18 @@ impl ChartDataLayer {
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_update(&observation)?;
                     let outcome = plan.outcome();
-                    if outcome == UpdateOutcome::Appended && self.requires_historical_rebuild(observation.time()) {
+                    if outcome == UpdateOutcome::Appended
+                        && self.requires_historical_rebuild(observation.time())
+                    {
                         return Err(DataError::ObservationTimeNotInSharedDomain.into());
                     }
                     PreparedSeriesUpdate::Ohlc {
-                        id, time: observation.time(), observation_index: buffer.len(), observation,
-                        plan, outcome,
+                        id,
+                        time: observation.time(),
+                        observation_index: buffer.len(),
+                        observation,
+                        plan,
+                        outcome,
                     }
                 }
                 _ => return Err(ChartError::SeriesValueKindMismatch),
@@ -394,7 +447,10 @@ impl ChartDataLayer {
         });
         new_times.dedup();
 
-        let final_domain_len = self.domain.len().checked_add(new_times.len())
+        let final_domain_len = self
+            .domain
+            .len()
+            .checked_add(new_times.len())
             .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
         let mut logical_indices = Vec::with_capacity(prepared.len());
         for update in &prepared {
@@ -406,22 +462,34 @@ impl ChartDataLayer {
             let logical = if let Some(existing) = self.domain.index_of(time) {
                 existing
             } else {
-                let position = new_times.binary_search_by(|candidate| {
-                    candidate.cmp_same_domain(time)
-                        .expect("batch timestamps share one validated domain")
-                }).map_err(|_| DataError::ObservationTimeNotInSharedDomain)?;
-                let index = self.domain.len().checked_add(position)
+                let position = new_times
+                    .binary_search_by(|candidate| {
+                        candidate
+                            .cmp_same_domain(time)
+                            .expect("batch timestamps share one validated domain")
+                    })
+                    .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?;
+                let index = self
+                    .domain
+                    .len()
+                    .checked_add(position)
                     .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
-                LogicalIndex::new(i64::try_from(index)
-                    .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?)
+                LogicalIndex::new(
+                    i64::try_from(index)
+                        .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?,
+                )
             };
-            let index = self.indexes.get(&update.id()).ok_or(ChartError::UnknownSeries)?;
+            let index = self
+                .indexes
+                .get(&update.id())
+                .ok_or(ChartError::UnknownSeries)?;
             if index.shared_domain_len() != self.domain.len()
                 || index.observation_count() != update.observation_index()
                 || usize::try_from(logical.get()).map_or(true, |value| value >= final_domain_len)
-                || self.domain.index_of(time).is_some_and(|_| {
-                    index.observation_index_at(logical).is_some()
-                })
+                || self
+                    .domain
+                    .index_of(time)
+                    .is_some_and(|_| index.observation_index_at(logical).is_some())
             {
                 return Err(DataError::ObservationTimeNotInSharedDomain.into());
             }
@@ -445,7 +513,9 @@ impl ChartDataLayer {
             if outcome == UpdateOutcome::Appended {
                 let logical = logical.expect("appended updates have a prepared logical index");
                 debug_assert_eq!(self.domain.time_at(logical), Some(time));
-                let index = self.indexes.get_mut(&id)
+                let index = self
+                    .indexes
+                    .get_mut(&id)
                     .expect("series index was validated before publishing the batch");
                 let appended = index.append_observation(logical, index.observation_count());
                 debug_assert!(appended);
