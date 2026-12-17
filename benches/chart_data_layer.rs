@@ -1,6 +1,7 @@
 use candela_chart::{
     chart::{
-        ChartModel, SeriesDataReplacement, SeriesHandle, SeriesHistoricalUpdate, SeriesKind, SeriesUpdate, SeriesValueKind,
+        ChartModel, SeriesDataReplacement, SeriesHandle, SeriesHistoricalUpdate, SeriesKind,
+        SeriesUpdate, SeriesValueKind,
     },
     data::Observation,
     time::{TimePoint, UtcTimestamp},
@@ -262,7 +263,6 @@ mod batch_streaming {
     }
 }
 
-
 #[divan::bench_group(sample_count = 10, sample_size = 2)]
 mod historical_batch {
     use super::*;
@@ -275,7 +275,10 @@ mod historical_batch {
                 for (index, handle) in handles.iter().copied().enumerate() {
                     let result = chart.update_scalar_historical(
                         handle,
-                        observation(1_001 + i64::try_from(index * 2).unwrap(), index as f64 + 1.0),
+                        observation(
+                            1_001 + i64::try_from(index * 2).unwrap(),
+                            index as f64 + 1.0,
+                        ),
                     );
                     black_box(result.unwrap());
                 }
@@ -295,7 +298,10 @@ mod historical_batch {
                     .map(|(index, handle)| {
                         SeriesHistoricalUpdate::scalar(
                             handle,
-                            observation(1_001 + i64::try_from(index * 2).unwrap(), index as f64 + 1.0),
+                            observation(
+                                1_001 + i64::try_from(index * 2).unwrap(),
+                                index as f64 + 1.0,
+                            ),
                         )
                     })
                     .collect();

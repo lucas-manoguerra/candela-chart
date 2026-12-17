@@ -1,7 +1,6 @@
 use super::{
     ChartDataLayer, ChartError, ChartId, SeriesDataReplacement, SeriesDefinition, SeriesHandle,
-    SeriesHistoricalUpdate,
-    SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
+    SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
 };
 use crate::{
     data::{Observation, UpdateOutcome},

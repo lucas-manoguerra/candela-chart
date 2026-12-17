@@ -321,7 +321,9 @@ impl PreparedHistoricalUpdate {
 
     fn time(&self) -> TimePoint {
         match self {
-            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => *time,
+            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => {
+                *time
+            }
         }
     }
 
@@ -337,25 +339,49 @@ impl PreparedHistoricalUpdate {
 
     fn apply(self, series: &mut BTreeMap<SeriesId, SeriesData>) -> UpdateOutcome {
         match self {
-            Self::Scalar { id, observation, plan, outcome, .. } => {
+            Self::Scalar {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Scalar(buffer)) = series.get_mut(&id) else {
-                    unreachable!("validated scalar series kind changed during historical batch preparation");
+                    unreachable!(
+                        "validated scalar series kind changed during historical batch preparation"
+                    );
                 };
                 let applied = buffer.apply_historical_update(observation, plan);
                 debug_assert_eq!(applied, outcome);
                 applied
             }
-            Self::Volume { id, observation, plan, outcome, .. } => {
+            Self::Volume {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Volume(buffer)) = series.get_mut(&id) else {
-                    unreachable!("validated volume series kind changed during historical batch preparation");
+                    unreachable!(
+                        "validated volume series kind changed during historical batch preparation"
+                    );
                 };
                 let applied = buffer.apply_historical_update(observation, plan);
                 debug_assert_eq!(applied, outcome);
                 applied
             }
-            Self::Ohlc { id, observation, plan, outcome, .. } => {
+            Self::Ohlc {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
                 let Some(SeriesData::Ohlc(buffer)) = series.get_mut(&id) else {
-                    unreachable!("validated OHLC series kind changed during historical batch preparation");
+                    unreachable!(
+                        "validated OHLC series kind changed during historical batch preparation"
+                    );
                 };
                 let applied = buffer.apply_historical_update(observation, plan);
                 debug_assert_eq!(applied, outcome);
@@ -625,10 +651,7 @@ impl ChartDataLayer {
             let input = update.input();
             let data = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
             let correction = match (data, input) {
-                (
-                    SeriesData::Scalar(buffer),
-                    SeriesHistoricalUpdateInput::Scalar(observation),
-                ) => {
+                (SeriesData::Scalar(buffer), SeriesHistoricalUpdateInput::Scalar(observation)) => {
                     self.ensure_domain(observation.time())?;
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_historical_update(&observation)?;
@@ -640,10 +663,7 @@ impl ChartDataLayer {
                         plan,
                     }
                 }
-                (
-                    SeriesData::Volume(buffer),
-                    SeriesHistoricalUpdateInput::Volume(observation),
-                ) => {
+                (SeriesData::Volume(buffer), SeriesHistoricalUpdateInput::Volume(observation)) => {
                     self.ensure_domain(observation.time())?;
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_historical_update(&observation)?;
@@ -655,10 +675,7 @@ impl ChartDataLayer {
                         plan,
                     }
                 }
-                (
-                    SeriesData::Ohlc(buffer),
-                    SeriesHistoricalUpdateInput::Ohlc(observation),
-                ) => {
+                (SeriesData::Ohlc(buffer), SeriesHistoricalUpdateInput::Ohlc(observation)) => {
                     self.ensure_domain(observation.time())?;
                     validate_batch_domain(&mut batch_domain, observation.time())?;
                     let plan = buffer.preview_historical_update(&observation)?;
@@ -704,11 +721,7 @@ impl ChartDataLayer {
                     let index = if let Some((_, insertion_index, time)) =
                         insertions.iter().find(|(target, _, _)| target == id)
                     {
-                        data.index_map_with_inserted_time(
-                            &domain,
-                            *insertion_index,
-                            *time,
-                        )?
+                        data.index_map_with_inserted_time(&domain, *insertion_index, *time)?
                     } else {
                         data.index_map(&domain, data.len())?
                     };
@@ -721,11 +734,7 @@ impl ChartDataLayer {
                     let data = self.series.get(id).ok_or(ChartError::UnknownSeries)?;
                     indexes.insert(
                         *id,
-                        data.index_map_with_inserted_time(
-                            &self.domain,
-                            *insertion_index,
-                            *time,
-                        )?,
+                        data.index_map_with_inserted_time(&self.domain, *insertion_index, *time)?,
                     );
                 }
                 Some((None, indexes))
