@@ -18,6 +18,8 @@
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
 
+Current disposition tally: **2 Implemented**, **120 Partial**, **56 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
+
 ## A. Chart instance API and lifecycle
 
 Upstream: `src/api/ichart-api.ts`, `src/model/chart-model.ts`, chart creation/options.
