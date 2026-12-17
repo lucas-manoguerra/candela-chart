@@ -213,12 +213,20 @@ impl ChartDataLayer {
         if outcome == UpdateOutcome::Appended
             && self.requires_historical_rebuild(observation.time())
         {
-            let mut candidate = self.series.clone();
-            let Some(SeriesData::Scalar(buffer)) = candidate.get_mut(&id) else {
-                return Err(ChartError::UnknownSeries);
+            let insertion_index = match self.series.get(&id) {
+                Some(SeriesData::Scalar(buffer)) => buffer.len(),
+                Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+                None => return Err(ChartError::UnknownSeries),
             };
-            buffer.apply_update(observation, plan);
-            self.commit(candidate)?;
+            let (domain, indexes) =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
+                unreachable!("series kind was validated before preparing the append");
+            };
+            let applied = buffer.apply_update(observation, plan);
+            debug_assert_eq!(applied, outcome);
+            self.domain = domain;
+            self.indexes = indexes;
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
@@ -245,12 +253,20 @@ impl ChartDataLayer {
         if outcome == UpdateOutcome::Appended
             && self.requires_historical_rebuild(observation.time())
         {
-            let mut candidate = self.series.clone();
-            let Some(SeriesData::Volume(buffer)) = candidate.get_mut(&id) else {
-                return Err(ChartError::UnknownSeries);
+            let insertion_index = match self.series.get(&id) {
+                Some(SeriesData::Volume(buffer)) => buffer.len(),
+                Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+                None => return Err(ChartError::UnknownSeries),
             };
-            buffer.apply_update(observation, plan);
-            self.commit(candidate)?;
+            let (domain, indexes) =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
+                unreachable!("series kind was validated before preparing the append");
+            };
+            let applied = buffer.apply_update(observation, plan);
+            debug_assert_eq!(applied, outcome);
+            self.domain = domain;
+            self.indexes = indexes;
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
@@ -277,12 +293,20 @@ impl ChartDataLayer {
         if outcome == UpdateOutcome::Appended
             && self.requires_historical_rebuild(observation.time())
         {
-            let mut candidate = self.series.clone();
-            let Some(SeriesData::Ohlc(buffer)) = candidate.get_mut(&id) else {
-                return Err(ChartError::UnknownSeries);
+            let insertion_index = match self.series.get(&id) {
+                Some(SeriesData::Ohlc(buffer)) => buffer.len(),
+                Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+                None => return Err(ChartError::UnknownSeries),
             };
-            buffer.apply_update(observation, plan);
-            self.commit(candidate)?;
+            let (domain, indexes) =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
+                unreachable!("series kind was validated before preparing the append");
+            };
+            let applied = buffer.apply_update(observation, plan);
+            debug_assert_eq!(applied, outcome);
+            self.domain = domain;
+            self.indexes = indexes;
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
@@ -570,10 +594,11 @@ impl ChartDataLayer {
         }
 
         if coordinate_is_new {
+            // All ordering and index invariants were checked above. The insert
+            // can now only append, so no recoverable error remains after the
+            // first mutation of the published state.
             let inserted = self.domain.insert(time)?;
-            if inserted != crate::data::InsertTimeOutcome::Appended {
-                return Err(DataError::ObservationTimeNotInSharedDomain.into());
-            }
+            debug_assert_eq!(inserted, crate::data::InsertTimeOutcome::Appended);
             for index in self.indexes.values_mut() {
                 index.append_shared_coordinate();
             }
@@ -722,32 +747,5 @@ impl ChartDataLayer {
         self.domain = domain;
         self.indexes = indexes;
         Ok(())
-    }
-
-    fn commit(&mut self, c: BTreeMap<SeriesId, SeriesData>) -> Result<(), ChartError> {
-        let (d, i) = Self::build_indexes(&c)?;
-        self.series = c;
-        self.domain = d;
-        self.indexes = i;
-        Ok(())
-    }
-    fn build_indexes(
-        s: &BTreeMap<SeriesId, SeriesData>,
-    ) -> Result<(SharedTimeDomain, BTreeMap<SeriesId, SeriesIndexMap>), ChartError> {
-        let mut points = Vec::new();
-        for d in s.values() {
-            d.append_times(&mut points)
-        }
-        let domain = SharedTimeDomain::from_time_points(points)?;
-        let mut indexes = BTreeMap::new();
-        for (id, d) in s {
-            let m = match d {
-                SeriesData::Scalar(b) => SeriesIndexMap::new(b, &domain)?,
-                SeriesData::Volume(b) => SeriesIndexMap::new(b, &domain)?,
-                SeriesData::Ohlc(b) => SeriesIndexMap::new(b, &domain)?,
-            };
-            indexes.insert(*id, m);
-        }
-        Ok((domain, indexes))
     }
 }
