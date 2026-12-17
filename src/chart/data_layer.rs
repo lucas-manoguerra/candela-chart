@@ -145,16 +145,29 @@ impl ChartDataLayer {
         observation: Observation<FiniteValue>,
     ) -> Result<UpdateOutcome, ChartError> {
         self.ensure_domain(observation.time())?;
-        let mut staged = match self.series.get(&id) {
-            Some(SeriesData::Scalar(buffer)) => SeriesData::Scalar(buffer.clone()),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => buffer.preview_update(&observation)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = match &mut staged {
-            SeriesData::Scalar(buffer) => buffer.update(observation.clone())?,
-            _ => unreachable!("staged variant is known"),
+        let outcome = plan.outcome();
+        if outcome == UpdateOutcome::Appended
+            && self.requires_historical_rebuild(observation.time())
+        {
+            let mut candidate = self.series.clone();
+            let Some(SeriesData::Scalar(buffer)) = candidate.get_mut(&id) else {
+                return Err(ChartError::UnknownSeries);
+            };
+            buffer.apply_update(observation, plan);
+            self.commit(candidate)?;
+            return Ok(outcome);
+        }
+        self.commit_update(id, observation.time(), outcome)?;
+        let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before committing the update");
         };
-        self.commit_update(id, staged, observation.time(), outcome)?;
+        let applied = buffer.apply_update(observation, plan);
+        debug_assert_eq!(applied, outcome);
         Ok(outcome)
     }
 
@@ -164,16 +177,29 @@ impl ChartDataLayer {
         observation: Observation<VolumeValue>,
     ) -> Result<UpdateOutcome, ChartError> {
         self.ensure_domain(observation.time())?;
-        let mut staged = match self.series.get(&id) {
-            Some(SeriesData::Volume(buffer)) => SeriesData::Volume(buffer.clone()),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => buffer.preview_update(&observation)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = match &mut staged {
-            SeriesData::Volume(buffer) => buffer.update(observation.clone())?,
-            _ => unreachable!("staged variant is known"),
+        let outcome = plan.outcome();
+        if outcome == UpdateOutcome::Appended
+            && self.requires_historical_rebuild(observation.time())
+        {
+            let mut candidate = self.series.clone();
+            let Some(SeriesData::Volume(buffer)) = candidate.get_mut(&id) else {
+                return Err(ChartError::UnknownSeries);
+            };
+            buffer.apply_update(observation, plan);
+            self.commit(candidate)?;
+            return Ok(outcome);
+        }
+        self.commit_update(id, observation.time(), outcome)?;
+        let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before committing the update");
         };
-        self.commit_update(id, staged, observation.time(), outcome)?;
+        let applied = buffer.apply_update(observation, plan);
+        debug_assert_eq!(applied, outcome);
         Ok(outcome)
     }
 
@@ -183,16 +209,29 @@ impl ChartDataLayer {
         observation: Observation<Ohlc>,
     ) -> Result<UpdateOutcome, ChartError> {
         self.ensure_domain(observation.time())?;
-        let mut staged = match self.series.get(&id) {
-            Some(SeriesData::Ohlc(buffer)) => SeriesData::Ohlc(buffer.clone()),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => buffer.preview_update(&observation)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = match &mut staged {
-            SeriesData::Ohlc(buffer) => buffer.update(observation.clone())?,
-            _ => unreachable!("staged variant is known"),
+        let outcome = plan.outcome();
+        if outcome == UpdateOutcome::Appended
+            && self.requires_historical_rebuild(observation.time())
+        {
+            let mut candidate = self.series.clone();
+            let Some(SeriesData::Ohlc(buffer)) = candidate.get_mut(&id) else {
+                return Err(ChartError::UnknownSeries);
+            };
+            buffer.apply_update(observation, plan);
+            self.commit(candidate)?;
+            return Ok(outcome);
+        }
+        self.commit_update(id, observation.time(), outcome)?;
+        let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before committing the update");
         };
-        self.commit_update(id, staged, observation.time(), outcome)?;
+        let applied = buffer.apply_update(observation, plan);
+        debug_assert_eq!(applied, outcome);
         Ok(outcome)
     }
 
@@ -287,6 +326,19 @@ impl ChartDataLayer {
         self.indexes.clear();
         self.domain.clear();
     }
+    fn requires_historical_rebuild(&self, time: TimePoint) -> bool {
+        self.domain.index_of(time).is_none()
+            && self
+                .domain
+                .last_index()
+                .and_then(|index| self.domain.time_at(index))
+                .is_some_and(|latest| {
+                    latest
+                        .cmp_same_domain(time)
+                        .is_some_and(|ordering| !ordering.is_lt())
+                })
+    }
+
     fn ensure_domain(&self, t: TimePoint) -> Result<(), ChartError> {
         if self.domain.domain().is_some_and(|d| d != t.domain()) {
             Err(DataError::MixedTimeDomains.into())
@@ -297,12 +349,10 @@ impl ChartDataLayer {
     fn commit_update(
         &mut self,
         id: SeriesId,
-        staged: SeriesData,
         time: TimePoint,
         outcome: UpdateOutcome,
     ) -> Result<(), ChartError> {
         if outcome != UpdateOutcome::Appended {
-            self.series.insert(id, staged);
             return Ok(());
         }
 
@@ -331,15 +381,10 @@ impl ChartDataLayer {
             // A different series may already extend beyond this observation.
             // Historical changes shift logical coordinates, so rebuild all
             // maps off to the side and publish only after validation.
-            let mut candidate = self.series.clone();
-            candidate.insert(id, staged);
-            return self.commit(candidate);
+            return Err(DataError::ObservationTimeNotInSharedDomain.into());
         }
 
-        let observation_index = staged
-            .len()
-            .checked_sub(1)
-            .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
+        let observation_index = self.series.get(&id).ok_or(ChartError::UnknownSeries)?.len();
         let logical_index = match insertion {
             crate::data::InsertTimeOutcome::AlreadyPresent => {
                 existing_logical_index.ok_or(DataError::ObservationTimeNotInSharedDomain)?
@@ -365,24 +410,41 @@ impl ChartDataLayer {
             return Err(DataError::ObservationTimeNotInSharedDomain.into());
         }
 
-        if insertion == crate::data::InsertTimeOutcome::Appended {
-            let inserted = self.domain.insert(time)?;
-            debug_assert_eq!(inserted, crate::data::InsertTimeOutcome::Appended);
-            for (series_id, index) in &mut self.indexes {
-                if insertion == crate::data::InsertTimeOutcome::Appended {
-                    index.append_shared_coordinate();
-                }
-                if *series_id == id && !index.append_observation(logical_index, observation_index) {
-                    return Err(DataError::ObservationTimeNotInSharedDomain.into());
-                }
+        let coordinate_is_new = insertion == crate::data::InsertTimeOutcome::Appended;
+        if !self.indexes.contains_key(&id) {
+            return Err(ChartError::UnknownSeries);
+        }
+        for (series_id, index) in &self.indexes {
+            if index.shared_domain_len() != self.domain.len() {
+                return Err(DataError::ObservationTimeNotInSharedDomain.into());
             }
-        } else {
-            let index = self.indexes.get_mut(&id).ok_or(ChartError::UnknownSeries)?;
-            if !index.append_observation(logical_index, observation_index) {
+            if *series_id == id
+                && !index.can_append_observation(
+                    logical_index,
+                    observation_index,
+                    coordinate_is_new,
+                )
+            {
                 return Err(DataError::ObservationTimeNotInSharedDomain.into());
             }
         }
-        self.series.insert(id, staged);
+
+        if coordinate_is_new {
+            let inserted = self.domain.insert(time)?;
+            if inserted != crate::data::InsertTimeOutcome::Appended {
+                return Err(DataError::ObservationTimeNotInSharedDomain.into());
+            }
+            for index in self.indexes.values_mut() {
+                index.append_shared_coordinate();
+            }
+        }
+
+        let index = self
+            .indexes
+            .get_mut(&id)
+            .expect("series index was validated before publishing the update");
+        let appended = index.append_observation(logical_index, observation_index);
+        debug_assert!(appended);
         Ok(())
     }
 

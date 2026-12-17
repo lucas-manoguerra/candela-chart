@@ -152,7 +152,13 @@ impl SeriesIndexMap {
         let Ok(shared_index) = usize::try_from(logical_index.get()) else {
             return false;
         };
-        let expected_len = self.logical_to_observation.len() + usize::from(coordinate_is_new);
+        let Some(expected_len) = self
+            .logical_to_observation
+            .len()
+            .checked_add(usize::from(coordinate_is_new))
+        else {
+            return false;
+        };
         if shared_index >= expected_len {
             return false;
         }

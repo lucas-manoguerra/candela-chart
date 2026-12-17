@@ -35,6 +35,21 @@ impl<T: ChartValue> Default for SeriesBuffer<T> {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum UpdatePlan {
+    Append { initialize_domain: bool },
+    ReplaceLatest { index: usize },
+}
+
+impl UpdatePlan {
+    pub(crate) const fn outcome(self) -> UpdateOutcome {
+        match self {
+            Self::Append { .. } => UpdateOutcome::Appended,
+            Self::ReplaceLatest { .. } => UpdateOutcome::ReplacedLatest,
+        }
+    }
+}
+
 impl<T: ChartValue> SeriesBuffer<T> {
     pub fn new() -> Self {
         Self::default()
@@ -81,16 +96,20 @@ impl<T: ChartValue> SeriesBuffer<T> {
         Ok(())
     }
 
-    /// Appends a newer observation or replaces the latest observation.
-    /// Older observations must use update_historical.
-    pub fn update(&mut self, observation: Observation<T>) -> Result<UpdateOutcome, DataError> {
-        validate_observation(&observation)?;
+    /// Validates an incremental update without changing the buffer.
+    ///
+    /// The returned plan is valid only while this buffer remains unchanged.
+    pub(crate) fn preview_update(
+        &self,
+        observation: &Observation<T>,
+    ) -> Result<UpdatePlan, DataError> {
+        validate_observation(observation)?;
         self.validate_time_domain(observation.time())?;
 
         let Some(latest_time) = self.observations.last().map(Observation::time) else {
-            self.domain = Some(observation.time().domain());
-            self.observations.push(observation);
-            return Ok(UpdateOutcome::Appended);
+            return Ok(UpdatePlan::Append {
+                initialize_domain: true,
+            });
         };
 
         match observation
@@ -98,17 +117,46 @@ impl<T: ChartValue> SeriesBuffer<T> {
             .cmp_same_domain(latest_time)
             .ok_or(DataError::MixedTimeDomains)?
         {
-            Ordering::Greater => {
-                self.observations.push(observation);
-                Ok(UpdateOutcome::Appended)
-            }
-            Ordering::Equal => {
-                let latest_index = self.observations.len() - 1;
-                self.observations[latest_index] = observation;
-                Ok(UpdateOutcome::ReplacedLatest)
-            }
+            Ordering::Greater => Ok(UpdatePlan::Append {
+                initialize_domain: false,
+            }),
+            Ordering::Equal => Ok(UpdatePlan::ReplaceLatest {
+                index: self.observations.len() - 1,
+            }),
             Ordering::Less => Err(DataError::OutOfOrder),
         }
+    }
+
+    /// Applies a previously validated plan without introducing a fallible path.
+    ///
+    /// Callers must not mutate this buffer between preview_update and this
+    /// method. The chart data layer coordinates its shared domain and indexes
+    /// before applying the observation.
+    pub(crate) fn apply_update(
+        &mut self,
+        observation: Observation<T>,
+        plan: UpdatePlan,
+    ) -> UpdateOutcome {
+        match plan {
+            UpdatePlan::Append { initialize_domain } => {
+                if initialize_domain {
+                    self.domain = Some(observation.time().domain());
+                }
+                self.observations.push(observation);
+            }
+            UpdatePlan::ReplaceLatest { index } => {
+                debug_assert_eq!(index + 1, self.observations.len());
+                self.observations[index] = observation;
+            }
+        }
+        plan.outcome()
+    }
+
+    /// Appends a newer observation or replaces the latest observation.
+    /// Older observations must use update_historical.
+    pub fn update(&mut self, observation: Observation<T>) -> Result<UpdateOutcome, DataError> {
+        let plan = self.preview_update(&observation)?;
+        Ok(self.apply_update(observation, plan))
     }
 
     /// Inserts or replaces an observation at any time while preserving order.
