@@ -5,7 +5,7 @@
 - Parent parity program: [#101](https://github.com/lucas-manoguerra/candela-chart/issues/101)
 - Research task: [#104](https://github.com/lucas-manoguerra/candela-chart/issues/104)
 - Companion: [parity matrix](lightweight-charts-v5.3-parity-matrix.md)
-- Scenario inventory: **184 unique stable IDs** across 11 domains (CH 18, SR 29, TS 27, PS 17, PN 15, CR 10, IN 9, EX 16, DR 9, FM 15, PF 19).
+- Scenario inventory: **189 unique stable IDs** across 11 domains (CH 18, SR 31, TS 28, PS 17, PN 15, CR 10, IN 9, EX 18, DR 9, FM 15, PF 19).
 - Each scenario's final evidence cell includes an existing Rust test/source target or a proposed test target where the chart-level contract is not implemented yet.
 
 This catalog specifies observable behavior to reproduce. It is independently authored; it does not copy upstream implementation or tests. Scenario IDs are stable references for future Rust tests. A scenario is not passing merely because a lower-level primitive exists.
@@ -70,6 +70,8 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | SR-027 | Toggle series visibility | Hidden series effects on autoscale, crosshair, markers, time domain and hit testing match the documented policy | No series visibility model; target `tests/series_visibility.rs`; Missing |
 | SR-028 | Read series data at logical index with mismatch direction | Exact/nearest-left/nearest-right/none and out-of-range results are stable across sparse series | `SeriesIndexMap`; target `tests/series_readback.rs`; Partial |
 | SR-029 | Change common and type-specific series options | Per-type fields do not leak across series types; price format, visibility, last-value and price-line settings update dependent views | Focused scene styles only; target `tests/series_options.rs`; Partial |
+| SR-030 | Create, enumerate and remove price lines | Stable handles and ordering; duplicate/foreign handles rejected; remove releases line/axis-label/hit-test state; repeated removal is deterministic | `src/annotations/price_line_collection.rs`: `inserts_in_stable_order_and_never_reuses_removed_handles`, `rejects_duplicate_user_ids_without_consuming_handles`, `replacement_preserves_identity_order_and_unique_ids`, `clear_preserves_monotonic_handle_allocation`; Partial (collection primitive, not series-owned API) |
+| SR-031 | Apply and read back price-line options | Partial option update preserves omitted fields; readback includes effective defaults; invalid/non-finite price leaves prior state and scene unchanged | `src/annotations/price_line.rs`: `set_price_preserves_options_and_rejects_non_finite_values_transactionally`, `updates_price_without_replacing_identity_or_visual_options`, `defaults_match_the_established_custom_price_line_contract`, `builder_options_preserve_independent_line_and_axis_visibility`; Partial |
 
 ## C. Horizontal/time scale and viewport
 
@@ -102,6 +104,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | TS-025 | Set visible time range with partial overlap | Clamp to available time domain; preserve requested direction policy; empty and reversed ranges are rejected/no-op as specified | `TimeScale`/`HorizontalViewport`; `tests/time_scale.rs`; Partial |
 | TS-026 | Convert coordinates outside loaded data | Logical extrapolation is supported where specified; time conversion returns null when no actual time point exists | `HorizontalScaleTransform`/`TimeScale`; `tests/time_scale.rs`; Partial |
 | TS-027 | Scroll to a position with animation | Immediate and animated paths converge to the same final range; cancellation/teardown does not leave an active transition | No animation clock; target `tests/time_scale_animation.rs`; Missing |
+| TS-028 | Distinguish business-day and UTC-timestamp values | Date-only and absolute-time variants are classified without timezone reinterpretation; wrong-domain values are rejected by time conversion | `src/time/time_point.rs`: `identifies_and_compares_time_domains`; `src/time/calendar_date.rs`: `parses_and_formats_iso_calendar_dates`, `rejects_invalid_month_day_and_year`; `src/time/utc_timestamp.rs`: `parses_and_formats_timezone_qualified_instants`, `orders_timestamps_by_exact_instant`; Partial (typed domain behavior exists; public guard functions are absent) |
 
 ## D. Price scales and series autoscale
 
@@ -189,6 +192,8 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | EX-014 | Custom series data and whitespace | Builder returns valid price value or whitespace; data remains time-aligned; invalid builder output is rejected | Custom-series spec only; `tests/custom_series_extension.rs`; Partial |
 | EX-015 | Custom series renderer and hit testing | Renderer updates only on relevant data/viewport changes; hit-test metadata is stable and tied to custom object identity | Custom-series extension partial; target `tests/custom_series_rendering.rs`; Partial |
 | EX-016 | Update series markers transactionally | Replace/update marker set; preserve ordering, shape/position, whitespace association and z-order; invalid marker leaves prior state | Marker scene builders only; target `tests/series_markers.rs`; Partial |
+| EX-017 | Use the series-markers plugin API | Create plugin; set/read marker collection; empty set clears markers; detach is idempotent and releases primitive subscriptions/views | Scene-level tests only: `render::price_axis_marker_scene::tests::appends_fixed_line_label_background_and_text`, `render::time_axis_marker_scene::tests::appends_line_segments_for_each_pane_and_axis_label`; no series-owned plugin wrapper tests; Partial |
+| EX-018 | Use the up/down-markers plugin API | Validate supported series; apply options; setData/update (including historical updates); derive marker transitions; read/set/clear markers; detach cleans subscriptions | No up/down plugin or automatic marker state machine; target `tests/up_down_markers.rs`; Missing |
 | DR-001 | Drawing coordinate anchoring | Time/logical + price/pixel anchors; scale/pane ownership | Drawing subsystem exists; audit required; test target: src/drawing/model.rs; src/drawing/renderer.rs (inline unit tests)|
 | DR-002 | Drawing edit lifecycle | Select, handles, move, resize, lock, hide, delete, cancel and undo policy | Drawing subsystem exists; audit required; test target: src/drawing/editing.rs; src/drawing/interaction.rs (inline unit tests)|
 | DR-003 | Drawing serialization | Versioned stable representation; invalid/missing object handling | Audit required; test target: tests/drawing_serialization.rs (planned; persistence format missing)|

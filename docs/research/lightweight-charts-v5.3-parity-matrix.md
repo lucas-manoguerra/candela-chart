@@ -7,6 +7,7 @@
 - Repository source, public-root-module and upstream attribution findings are tracked in the [Phase 0 source and attribution audit](phase-0-source-attribution-audit.md). It is an evidence log, not completion of the declaration/test reconciliation gate.
 - The 211-symbol root-reachable Rust re-export inventory is recorded in [rust-public-api-inventory.md](rust-public-api-inventory.md), with 984 associated declarations indexed in [rust-public-associated-api-inventory.md](rust-public-associated-api-inventory.md); signature-level upstream reconciliation remains open.
 - The published v5.3.0 package declaration bundle is independently inventoried in [lightweight-charts-v5.3-public-api-inventory.md](lightweight-charts-v5.3-public-api-inventory.md): 221 top-level declarations with explicit Candela disposition and scenario crosswalk.
+- Core published API member signatures are reconciled per method in [lightweight-charts-v5.3-method-signature-crosswalk.md](lightweight-charts-v5.3-method-signature-crosswalk.md).
 
 ## Status vocabulary
 
@@ -206,8 +207,8 @@ Upstream: chart model/data layer/series/time scale/renderers and tests.
 | Capability | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
 | Shared sorted domain/index maps | SharedTimeDomain, SeriesIndexMap | Partial | Full chart data layer transactions |
-| Binary-search visible slices | SeriesIndexMap/visible range | Implemented | End-to-end multi-series benchmarks |
-| Allocation-aware scene composition | RenderScene append/move, builders | Implemented | Chart-wide scene cache/invalidation |
+| Binary-search visible slices | `src/data/series_index_map.rs` (`lower_bound`, `upper_bound`, `observation_range` use `slice::partition_point`); `tests/series_index_map.rs`: `maps_sparse_series_in_both_directions`, `maps_each_series_independently_over_the_same_domain`, `rebuilding_after_historical_insertion_updates_shifted_indices` | Implemented | End-to-end multi-series benchmarks and chart-owned data coordinator |
+| Allocation-aware scene composition | `src/render/scene.rs` (`RenderScene::append_scene` moves commands via `Vec::append`); inline `append_scene_moves_validated_commands_in_order`; `tests/render_scene_composition.rs`: `distinct_series_builders_append_to_one_scene_and_keep_their_layers`, `sorting_composed_series_is_stable_within_each_layer` | Implemented | Chart-wide scene cache/invalidation |
 | Selective invalidation levels | No chart invalidation model | Missing | Data/scale/layout/overlay/interaction levels |
 | Visible-range geometry preparation | Selected builders accept visible slices | Partial | Uniform all-series adapter |
 | Data conflation | None | Missing | Threshold/cache/reducer and semantic tests |

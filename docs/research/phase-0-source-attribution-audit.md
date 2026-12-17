@@ -190,23 +190,23 @@ Note: `IChartApi` redeclares `applyOptions` with the time-specific `ChartOptions
 The package/build audit is complete at the manifest, root-entrypoint and published declaration-inventory level. Exact member signatures, overloads, generic constraints, callback nullability and behavior-to-Rust test mapping remain open; do not treat declaration-name inventory as completed signature or behavior conformance.
 ## Conformance scenario coverage expansion
 
-The prioritized dependency/exit-evidence register and explicit product decisions are recorded in [lightweight-charts-v5.3-phase-0-gap-register.md](lightweight-charts-v5.3-phase-0-gap-register.md). The behavior catalog now contains **184 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added by reconciling the public interface methods and extension hooks above. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
+The prioritized dependency/exit-evidence register and explicit product decisions are recorded in [lightweight-charts-v5.3-phase-0-gap-register.md](lightweight-charts-v5.3-phase-0-gap-register.md). The behavior catalog now contains **189 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added in the initial API reconciliation; five more method-specific scenarios now cover price-line lifecycle, time type guards and marker-plugin API lifecycle. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
 
 | Domain | IDs | Scenarios | Coverage focus |
 |---|---|---:|---|
 | Chart lifecycle | `CH-001..018` | 18 | Instance isolation, options, remove/resize, events, scale handles, panes, snapshots and host boundary. |
-| Series/data | `SR-001..029` | 29 | Built-in data shapes, set/update/historical/pop/readback, formatting, ownership, order, visibility and primitive lifecycle. |
-| Time scale | `TS-001..027` | 27 | Time/logical/pixel conversion, ranges, scroll/zoom, events, size and options. |
+| Series/data | `SR-001..031` | 31 | Built-in data shapes, set/update/historical/pop/readback, formatting, ownership, order, visibility and primitive lifecycle. |
+| Time scale | `TS-001..028` | 28 | Time/logical/pixel conversion, ranges, scroll/zoom, events, size and options. |
 | Price scale | `PS-001..017` | 17 | Transforms, autoscale, ranges, options, width, manual/auto mode and scale registry. |
 | Panes | `PN-001..015` | 15 | Create/remove/reorder/resize, series ownership, empty policy, primitives and stretch factors. |
 | Crosshair/events | `CR-001..010` | 10 | Modes, magnet selection, per-series data, external position, hovered metadata and event payloads. |
 | Input | `IN-001..009` | 9 | Drag, axis interactions, touch/pinch, wheel deltas and cancellation. |
-| Extensions | `EX-001..016` | 16 | Markers, series/pane primitives, view caching, autoscale hooks, custom series and hit testing. |
+| Extensions | `EX-001..018` | 18 | Markers, series/pane primitives, view caching, autoscale hooks, custom series and hit testing. |
 | Drawing | `DR-001..009` | 9 | Anchoring, tool registry, hit testing, lock/visibility, edit cancellation and serialization. |
 | Formatting/export | `FM-001..015` | 15 | Price/time/locale, label layout, visual defaults, watermarks, screenshot and attribution. |
 | Performance/resources | `PF-001..019` | 19 | Large data, append/historical/pop, crosshair, invalidation, multi-pane, allocations and teardown. |
 
-The count is derived from the actual scenario ID rows in `lightweight-charts-v5.3-conformance-catalog.md`; all 184 IDs are unique. This is a test plan, not a statement that the behaviors have already passed. Scenarios marked Missing/Partial remain implementation and conformance obligations.
+The count is derived from the actual scenario ID rows in `lightweight-charts-v5.3-conformance-catalog.md`; all 189 IDs are unique. This is a test plan, not a statement that the behaviors have already passed. Scenarios marked Missing/Partial remain implementation and conformance obligations.
 ## Published package declaration inventory and attribution audit
 
 The upstream source tag does not commit the generated declaration bundle. The exact published package artifact was therefore retrieved from the versioned npm distribution URL `https://unpkg.com/lightweight-charts@5.3.0/dist/typings.d.ts` and retained only as an ignored local audit input at `target/upstream-audit/typings-v5.3.0.d.ts` (not committed). The artifact is 158,551 bytes, 5,077 lines, SHA-256 `1984f2ce777aa16da94ee9a2d66185d1d2f9c21a6d902a0959bd65c566cc879`. Its first line identifies `dts-bundle-generator v9.5.1`. The pinned repository `dts-config.json` (blob `4a39c8aa45a19de5a86f08485d95d95c97caa791`) confirms the generated output path is `dist/typings.d.ts` and its source entry is `lib/prod/src/index.d.ts`.
@@ -230,7 +230,7 @@ version(): string
 ```
 
 
-The complete 221-symbol inventory, with declaration kind, generated-bundle line, API family and explicit Candela disposition, is recorded in [the published public API inventory](lightweight-charts-v5.3-public-api-inventory.md). Disposition totals after API-family review: 169 Partial, 41 Missing, 11 N/A by language boundary. These labels are conservative mapping decisions, not evidence that the behavior scenarios pass. The Rust-side inventories now also annotate each of the 211 root-reachable symbols and all 984 reachable associated declarations with an explicit direct-upstream disposition. Drawing and indicator APIs are marked as Candela-native extensions rather than falsely treated as Lightweight Charts exports.
+The complete 221-symbol inventory, with declaration kind, generated-bundle line, API family and explicit Candela disposition, is recorded in [the published public API inventory](lightweight-charts-v5.3-public-api-inventory.md). The 154 method/function-property signatures across 18 central interfaces are crosswalked individually in [the method signature crosswalk](lightweight-charts-v5.3-method-signature-crosswalk.md), including scenario IDs and Rust disposition. Disposition totals after API-family review: 169 Partial, 41 Missing, 11 N/A by language boundary. These labels are conservative mapping decisions, not evidence that the behavior scenarios pass. The Rust-side inventories now also annotate each of the 211 root-reachable symbols and all 984 reachable associated declarations with an explicit direct-upstream disposition. Drawing and indicator APIs are marked as Candela-native extensions rather than falsely treated as Lightweight Charts exports.
 
 ### Upstream license and notice facts
 
