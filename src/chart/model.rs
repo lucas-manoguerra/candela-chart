@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
-    layout::{ChartLayout, LayoutOptions, LayoutError, PaneId, PaneSpec},
+    layout::{ChartLayout, LayoutError, LayoutOptions, PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
@@ -1134,7 +1134,10 @@ mod index_alignment_tests {
 #[cfg(test)]
 mod pane_lifecycle_tests {
     use super::*;
-    use crate::{chart::PaneRegistryError, layout::{LayoutError, PaneId}};
+    use crate::{
+        chart::PaneRegistryError,
+        layout::{LayoutError, PaneId},
+    };
 
     #[test]
     fn chart_model_owns_series_pane_lifecycle() {
