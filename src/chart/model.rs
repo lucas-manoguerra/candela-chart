@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
-    layout::{LayoutError, PaneId, PaneSpec},
+    layout::{PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
@@ -565,7 +565,7 @@ impl ChartModel {
     pub fn remove(&mut self) {
         let handles: Vec<_> = self
             .series_in_order()
-            .map(SeriesDefinition::handle)
+            .map(|definition| definition.handle())
             .collect();
         for handle in handles {
             let _ = self.panes.unregister_series(handle);
@@ -1123,7 +1123,7 @@ mod index_alignment_tests {
 #[cfg(test)]
 mod pane_lifecycle_tests {
     use super::*;
-    use crate::layout::PaneId;
+    use crate::{chart::PaneRegistryError, layout::{LayoutError, PaneId}};
 
     #[test]
     fn chart_model_owns_series_pane_lifecycle() {
