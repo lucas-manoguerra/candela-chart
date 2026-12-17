@@ -1,11 +1,12 @@
-# Phase 0 — source and attribution audit (working record)
+# Phase 0 â€” source and attribution audit (working record)
 
 This record captures repository facts verified against the `candela-chart` checkout and the pinned upstream tag. It is deliberately an audit log, not a claim that Phase 0 acceptance is complete.
 
 ## Repository baseline
 
 - Audited branch: `docs/104-v5.3-behavior-conformance`.
-- Audited head at inspection: `612f69982fb03d06d3eeef7c4e48e8fbec07dbeb`.
+- Audited documentation head at the latest rustdoc regeneration: `5943c68ce75c077ddc80531053ea5218fc058f74`.
+- Audited source baseline (merge base): `245bc767374a2186151d64e9e2bb278a84e2eae4`.
 - Upstream reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
 - Package: `candela-chart` 0.1.0, library target `candela_chart`, Rust edition 2024, declared MSRV 1.85.
 - The project is a single Cargo package, not a multi-crate workspace.
@@ -42,7 +43,7 @@ $env:RUSTC_BOOTSTRAP = '1'
 cargo +1.100.1 rustdoc --lib -- -Z unstable-options --output-format json
 ```
 
-The generated artifact is `target/doc/candela_chart.json` (~4.53 MB at inspection); it is a build artifact and is not committed. Its crate root resolves to exactly the same 11 public modules declared by `src/lib.rs`. The module entrypoints contain the following explicit `pub use` statement counts:
+The generated artifact is `target/doc/candela_chart.json` (~4.53 MB at inspection; SHA-256 `9e6f32411c38619bf4ad9a2cd6839a8c4fc22178069abeb5aab3169376b648d5`); it is a build artifact and is not committed. The current Rust source/manifest tree is unchanged between the original inventory baseline `f2be5b248e36fc79342240807cc00e6e759370fe` and merge-base `245bc767374a2186151d64e9e2bb278a84e2eae4`, so the original source line spans remain valid; rustdoc JSON was regenerated at the current documentation head. Its crate root resolves to exactly the same 11 public modules declared by `src/lib.rs`. The module entrypoints contain the following explicit `pub use` statement counts:
 
 | Public module | Re-export statements | Entrypoint |
 |---|---:|---|
@@ -65,7 +66,7 @@ These are statement counts, not symbol counts: grouped `pub use` declarations ma
 
 `cargo +1.100.1 metadata --no-deps --format-version 1` confirms `publish = []`, `license = null`, `license_file = null`, no feature flags, and no repository/homepage/documentation URL. `Cargo.toml` declares edition 2024 and MSRV 1.85; the lockfile resolves `euclid 0.22.14`, `jiff 1.1.0`, `thiserror 2.0.21`, `divan 0.1.21`, and `proptest 1.9.0`. The README's License section states that no project license has been selected and all rights are reserved. These facts are consistent; none authorizes reuse of project source or adoption of upstream licensing terms.
 
-### Matrix status reconciliation — first conservative pass
+### Matrix status reconciliation â€” first conservative pass
 
 The following matrix rows were downgraded from `Implemented` to `Partial` because their own gap column identified missing chart-level ownership, option integration, event composition, or lifecycle behavior. The underlying Rust primitives remain useful and their tests remain valid; the downgrade prevents primitive-level implementation from being mistaken for full Lightweight Charts behavior parity:
 
@@ -102,7 +103,7 @@ These filenames are candidate evidence locations only. A test file name is not p
 Files were fetched from the exact `v5.3.0` tag, not `master`:
 
 - Upstream `LICENSE`: Apache License 2.0; file blob `174e92640b47a53b080f369188c83cced8cde52e`.
-- Upstream `NOTICE`: contains `TradingView Lightweight Charts™` and `Copyright (с) 2025 TradingView, Inc. https://www.tradingview.com/`; file blob `37971d0b7b5ec7110b759e73301c8fede45db174`.
+- Upstream `NOTICE`: contains `TradingView Lightweight Chartsâ„¢` and `Copyright (Ñ) 2025 TradingView, Inc. https://www.tradingview.com/`; file blob `37971d0b7b5ec7110b759e73301c8fede45db174`.
 
 Relevant Apache-2.0 redistribution conditions include providing a copy of the license, retaining applicable copyright/patent/trademark/attribution notices, marking modified files when modifying covered source, and reproducing applicable NOTICE attributions in an allowed location when redistributing a derivative work. The license does not grant general trademark rights.
 
@@ -140,28 +141,53 @@ The package `exports` map exposes the package manifest and one root entry (`.`) 
 
 The following source declarations were verified at the pinned tag and are the primary API roots for subsequent signature/behavior comparison:
 
-- `src/api/ichart-api.ts` — chart base API, event payloads, chart lifecycle and chart options.
-- `src/api/iseries-api.ts` — series data/readback, update/pop, options, price lines, markers and data-change events.
-- `src/api/itime-scale-api.ts` — visible ranges, coordinate conversion, scrolling, zoom and range subscriptions.
-- `src/api/iprice-scale-api.ts` — scale options, visible range, autoscale and width.
-- `src/api/ipane-api.ts` — pane height/order/series, primitive lifecycle, price-scale lookup and empty-pane policy.
-- `src/api/create-chart.ts`, `src/api/create-yield-curve-chart.ts`, `src/api/create-options-chart.ts` — standard, generic horizontal behavior, yield-curve and price-horizontal chart constructors.
+- `src/api/ichart-api.ts` â€” chart base API, event payloads, chart lifecycle and chart options.
+- `src/api/iseries-api.ts` â€” series data/readback, update/pop, options, price lines, markers and data-change events.
+- `src/api/itime-scale-api.ts` â€” visible ranges, coordinate conversion, scrolling, zoom and range subscriptions.
+- `src/api/iprice-scale-api.ts` â€” scale options, visible range, autoscale and width.
+- `src/api/ipane-api.ts` â€” pane height/order/series, primitive lifecycle, price-scale lookup and empty-pane policy.
+- `src/api/create-chart.ts`, `src/api/create-yield-curve-chart.ts`, `src/api/create-options-chart.ts` â€” standard, generic horizontal behavior, yield-curve and price-horizontal chart constructors.
 
 The pinned API interface files were also indexed for their public method surfaces:
 
 | Upstream interface | Blob SHA | Public methods / members | Principal behavior families |
 |---|---|---:|---|
-| `IChartApiBase` + `IChartApi` | `355032357499d6a6248afb33de81b43feeadb7ab` | 24 base methods + chart `applyOptions` | Remove/resize, series removal, click/double-click/crosshair subscriptions, scale handles, options, screenshot, panes, external crosshair, pane size, horizontal behavior. |
+| `IChartApiBase` + `IChartApi` | `355032357499d6a6248afb33de81b43feeadb7ab` | 26 base methods; `IChartApi` redeclares typed `applyOptions` | Remove/resize, series removal, click/double-click/crosshair subscriptions, scale handles, options, screenshot, panes, external crosshair, pane size, horizontal behavior. |
 | `ISeriesApi` | `7d8ab11de2f21da8bc38e3c8277e89c8d2f1a2f3` | 25 methods | Format/coordinate conversion, logical-range bars, options, setData/update/historical update/pop, readback, data-change events, price lines, primitives, pane/order ownership. |
 | `ITimeScaleApi` | `5d15d8e42298214fcfb44698baf292af5c961035` | 24 methods | Scroll/real-time, visible time/logical ranges, fit/reset, conversions, dimensions, range/size subscriptions, options. |
 | `IPriceScaleApi` | `921fb9298ad7445a1f20a5df9b3a57f66b28ddcd` | 6 methods | Options, width, visible range, autoscale. |
-| `IPaneApi` | `0bcd193d1013261304848b0da26f6cee51e2ee7f` | 13 methods | Height/order, series enumeration, DOM element, primitive attach/detach, scale lookup, preserve-empty and stretch factor. |
+| `IPaneApi` | `0bcd193d1013261304848b0da26f6cee51e2ee7f` | 15 methods | Height/order, series enumeration, DOM element, primitive attach/detach, scale lookup, preserve-empty and stretch factor. |
 | `IPriceLine` | `5521d2b4da541dcedbe29ac63ab535f05ddb0719` | 2 methods | Apply/read price-line options. |
 | `ISeriesPrimitiveBase` | `8e6914acd20a820474da41ae65bf7796be8be88c` | 10 optional hooks | View invalidation, pane/axis views, autoscale contribution, attached/detached lifecycle, hit testing. |
 | `IPanePrimitiveBase` | `f6c6e72c78b751f22d9f3667494b77ea168bcfc5` | 5 optional hooks | View invalidation, pane views, attached/detached lifecycle, hit testing. |
+| `IHorzScaleBehavior` | `745c1fe5d76ba1779c2a2d9e62cda249bdcb237c` | 13 methods | Generic time-key conversion, sorting keys, data preprocessing, localization and tick weighting. |
+| `IYieldCurveChartApi` | `38a494156435981fe30aa83e3ad0cf899e0bd63a` | 1 own method | Replaces the base `addSeries` contract with Area/Line series over numeric horizontal scale; inherits the other chart methods. |
+| `ICustomSeriesPaneView` | `1fc2d3ce7b7e4b7bafefbdae48b227c9d1962926` | 7 methods/hooks | Renderer, update, price-value builder, whitespace check, defaults, destroy and conflation reducer. |
+| `ICustomSeriesPaneRenderer` | `1fc2d3ce7b7e4b7bafefbdae48b227c9d1962926` | 2 methods | Draw and optional hit test. |
+| `ISeriesPrimitiveWrapper` | `6364072c0c65bceffe6671efffef462e08ab1eef` | 3 methods | Detach, resolve owning series, optional applyOptions. |
+| `IPanePrimitiveWrapper` | `2653a9eae1325d697d0ef3c72249d62f2047b96a` | 3 methods | Detach, resolve owning pane, optional applyOptions. |
+| `IPriceFormatter` | `6afd401836fd13d463de2d5c6ce60a15378c320b` | 2 methods | Format individual prices and batch tick marks. |
+| `ISeriesMarkersPluginApi` | `131813c81ae94295aa368209227a9e8edd42a2ba` | 3 own methods | Set/read markers and detach; inherits series primitive wrapper methods. |
+| `ISeriesUpDownMarkerPluginApi` | `ab675aa8e3664ba3228b123c256b3fc735fc2032` | 6 own methods | Apply options, setData/update, read/set/clear markers; inherits series primitive wrapper methods. |
 
-The counts above are source interface member counts, not counts of all inherited generic members or generated declaration aliases. `IChartApi` adds one chart-specific `applyOptions` method to `IChartApiBase`. Primitive interfaces also depend on renderer/view contracts in the same source files; those contracts include axis labels, pane renderers, z-order and hit-test metadata. The Rust matrix currently marks chart ownership/lifecycle as Missing, while series, time/price scales, panes, price lines and primitive behavior are Partial where only lower-level reusable primitives exist.
-This package/build audit is complete at the manifest and root-entrypoint level. Exhaustive `dist/typings.d.ts` symbol reconciliation, all overloads/generic constraints/callback nullability, and behavior-to-Rust test mapping remain open; do not treat the listed source API families as a completed signature audit.
+The counts above are source interface member counts, not counts of all inherited generic members or generated declaration aliases.
+The following method-name lists were extracted from the corresponding pinned interface bodies after stripping comments; optional hooks are included. These are source-surface inventories, not proof of Rust equivalence:
+
+| Interface | Member names |
+|---|---|
+| `IChartApiBase` (26) | `remove`, `resize`, `addCustomSeries`, `addSeries`, `removeSeries`, `subscribeClick`, `unsubscribeClick`, `subscribeDblClick`, `unsubscribeDblClick`, `subscribeCrosshairMove`, `unsubscribeCrosshairMove`, `priceScale`, `timeScale`, `applyOptions`, `options`, `takeScreenshot`, `addPane`, `panes`, `removePane`, `swapPanes`, `autoSizeActive`, `chartElement`, `setCrosshairPosition`, `clearCrosshairPosition`, `paneSize`, `horzBehaviour` |
+| `ISeriesApi` (25) | `priceFormatter`, `priceToCoordinate`, `coordinateToPrice`, `barsInLogicalRange`, `applyOptions`, `options`, `priceScale`, `setData`, `update`, `pop`, `dataByIndex`, `data`, `subscribeDataChanged`, `unsubscribeDataChanged`, `createPriceLine`, `removePriceLine`, `priceLines`, `seriesType`, `lastValueData`, `attachPrimitive`, `detachPrimitive`, `moveToPane`, `seriesOrder`, `setSeriesOrder`, `getPane` |
+| `ITimeScaleApi` (24) | `scrollPosition`, `scrollToPosition`, `scrollToRealTime`, `getVisibleRange`, `setVisibleRange`, `getVisibleLogicalRange`, `setVisibleLogicalRange`, `resetTimeScale`, `fitContent`, `logicalToCoordinate`, `coordinateToLogical`, `timeToIndex`, `timeToCoordinate`, `coordinateToTime`, `width`, `height`, `subscribeVisibleTimeRangeChange`, `unsubscribeVisibleTimeRangeChange`, `subscribeVisibleLogicalRangeChange`, `unsubscribeVisibleLogicalRangeChange`, `subscribeSizeChange`, `unsubscribeSizeChange`, `applyOptions`, `options` |
+| `IPriceScaleApi` (6) | `applyOptions`, `options`, `width`, `setVisibleRange`, `getVisibleRange`, `setAutoScale` |
+| `IPaneApi` (15) | `getHeight`, `setHeight`, `moveTo`, `paneIndex`, `getSeries`, `getHTMLElement`, `attachPrimitive`, `detachPrimitive`, `priceScale`, `setPreserveEmptyPane`, `preserveEmptyPane`, `getStretchFactor`, `setStretchFactor`, `addCustomSeries`, `addSeries` |
+| `IPriceLine` (2) | `applyOptions`, `options` |
+| `IHorzScaleBehavior` (13) | `options`, `setOptions`, `preprocessData`, `convertHorzItemToInternal`, `createConverterToInternalObj`, `key`, `cacheKey`, `updateFormatter`, `formatHorzItem`, `formatTickmark`, `maxTickMarkWeight`, `fillWeightsForPoints`, `shouldResetTickmarkLabels` |
+| `ISeriesPrimitiveBase` (10 optional hooks) | `updateAllViews`, `priceAxisViews`, `timeAxisViews`, `paneViews`, `priceAxisPaneViews`, `timeAxisPaneViews`, `autoscaleInfo`, `attached`, `detached`, `hitTest` |
+| `IPanePrimitiveBase` (5 optional hooks) | `updateAllViews`, `paneViews`, `attached`, `detached`, `hitTest` |
+| `ICustomSeriesPaneView` (7) | `renderer`, `update`, `priceValueBuilder`, `isWhitespace`, `defaultOptions`, `destroy`, `conflationReducer` |
+| `ICustomSeriesPaneRenderer` (2) | `draw`, `hitTest` |
+Note: `IChartApi` redeclares `applyOptions` with the time-specific `ChartOptions` type; it does not add a new method name to the base surface. Primitive interfaces also depend on renderer/view contracts in the same source files; those contracts include axis labels, pane renderers, z-order and hit-test metadata. The Rust matrix currently marks chart ownership/lifecycle as Missing, while series, time/price scales, panes, price lines and primitive behavior are Partial where only lower-level reusable primitives exist.
+The package/build audit is complete at the manifest, root-entrypoint and published declaration-inventory level. Exact member signatures, overloads, generic constraints, callback nullability and behavior-to-Rust test mapping remain open; do not treat declaration-name inventory as completed signature or behavior conformance.
 ## Conformance scenario coverage expansion
 
 The behavior catalog now contains **184 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added by reconciling the public interface methods and extension hooks above. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
@@ -181,6 +207,36 @@ The behavior catalog now contains **184 unique stable scenario IDs** across 11 d
 | Performance/resources | `PF-001..019` | 19 | Large data, append/historical/pop, crosshair, invalidation, multi-pane, allocations and teardown. |
 
 The count is derived from the actual scenario ID rows in `lightweight-charts-v5.3-conformance-catalog.md`; all 184 IDs are unique. This is a test plan, not a statement that the behaviors have already passed. Scenarios marked Missing/Partial remain implementation and conformance obligations.
+## Published package declaration inventory and attribution audit
+
+The upstream source tag does not commit the generated declaration bundle. The exact published package artifact was therefore retrieved from the versioned npm distribution URL `https://unpkg.com/lightweight-charts@5.3.0/dist/typings.d.ts` and retained only as an ignored local audit input at `target/upstream-audit/typings-v5.3.0.d.ts` (not committed). The artifact is 158,551 bytes, 5,077 lines, SHA-256 `1984f2ce777aa16da94ee9a2d66185d1d2f9c21a6d902a0959bd65c566cc879`. Its first line identifies `dts-bundle-generator v9.5.1`. The pinned repository `dts-config.json` (blob `4a39c8aa45a19de5a86f08485d95d95c97caa791`) confirms the generated output path is `dist/typings.d.ts` and its source entry is `lib/prod/src/index.d.ts`.
+
+A top-level declaration scan of the published artifact found **221 declarations**: 7 constants, 1 const enum, 10 enums, 12 functions, 110 interfaces and 81 type aliases. Six constants (`areaSeries`, `barSeries`, `baselineSeries`, `candlestickSeries`, `histogramSeries`, `lineSeries`) are exported through aliases as the public built-in definitions `AreaSeries`, `BarSeries`, `BaselineSeries`, `CandlestickSeries`, `HistogramSeries`, and `LineSeries`. The remaining declarations are exported directly from the generated bundle. This captures transitive declaration types required by the published signatures, including types not listed as explicit named exports in `src/index.ts`.
+The 12 public top-level function signatures in the generated bundle are:
+
+```ts
+createChart(container: string | HTMLElement, options?: DeepPartial<ChartOptions>): IChartApi
+createChartEx<HorzScaleItem, THorzScaleBehavior extends IHorzScaleBehavior<HorzScaleItem>>(container: string | HTMLElement, horzScaleBehavior: THorzScaleBehavior, options?: DeepPartial<ReturnType<THorzScaleBehavior["options"]>>): IChartApiBase<HorzScaleItem>
+createImageWatermark<T>(pane: IPaneApi<T>, imageUrl: string, options: DeepPartial<ImageWatermarkOptions>): IImageWatermarkPluginApi<T>
+createOptionsChart(container: string | HTMLElement, options?: DeepPartial<PriceChartOptions>): IChartApiBase<number>
+createSeriesMarkers<HorzScaleItem>(series: ISeriesApi<SeriesType, HorzScaleItem>, markers?: SeriesMarker<HorzScaleItem>[], options?: DeepPartial<SeriesMarkersOptions>): ISeriesMarkersPluginApi<HorzScaleItem>
+createTextWatermark<T>(pane: IPaneApi<T>, options: DeepPartial<TextWatermarkOptions>): ITextWatermarkPluginApi<T>
+createUpDownMarkers<T>(series: ISeriesApi<SeriesType, T>, options?: Partial<UpDownMarkersPluginOptions>): ISeriesUpDownMarkerPluginApi<T>
+createYieldCurveChart(container: string | HTMLElement, options?: DeepPartial<YieldCurveChartOptions>): IYieldCurveChartApi
+defaultHorzScaleBehavior(): new () => IHorzScaleBehavior<Time>
+isBusinessDay(time: Time): time is BusinessDay
+isUTCTimestamp(time: Time): time is UTCTimestamp
+version(): string
+```
+
+
+The complete 221-symbol inventory, with declaration kind, generated-bundle line, API family and explicit Candela disposition, is recorded in [the published public API inventory](lightweight-charts-v5.3-public-api-inventory.md). Disposition totals after API-family review: 169 Partial, 41 Missing, 11 N/A by language boundary. These labels are conservative mapping decisions, not evidence that the behavior scenarios pass. The Rust-side inventories now also annotate each of the 211 root-reachable symbols and all 984 reachable associated declarations with an explicit direct-upstream disposition. Drawing and indicator APIs are marked as Candela-native extensions rather than falsely treated as Lightweight Charts exports.
+
+### Upstream license and notice facts
+
+At the pinned tag, `package.json` (blob `ae148f738987abf28ebd19682d991efb12d5692e`) declares `license: Apache-2.0`, `version: 5.3.0`, runtime dependency `fancy-canvas: 2.1.0`, and Node engine `>=22.3`. Upstream `LICENSE` (blob `174e92640b47a53b080f369188c83cced8cde52e`) is Apache License 2.0. Upstream `NOTICE` (blob `37971d0b7b5ec7110b759e73301c8fede45db174`) contains the TradingView Lightweight Charts attribution and copyright line. Upstream `README.md` (blob `f9d02d99f4b44bb339e8d646f84e02175eedfe95`, License section) states that use of the library requires specifying TradingView as product creator, including the NOTICE attribution and a link to TradingView on the user-facing website/application page; it describes the chart `attributionLogo` option as one way to satisfy the link requirement.
+
+Candela's current `Cargo.toml` has no license/license-file metadata, no root `LICENSE`, `NOTICE` or `COPYING` file is tracked, and the README states that the project has not selected a license and all rights are reserved. No upstream source, tests, fonts, logos, generated declarations or other assets were copied into Candela. This audit records the upstream terms and project state; it is not a legal opinion on whether or how attribution obligations apply to a clean-room implementation that reproduces observable behavior. Before distributing Candela, product ownership must decide its own license and obtain legal review of attribution wording/placement. If any upstream-covered material is later reused or redistributed, re-evaluate Apache-2.0 conditions, NOTICE preservation and third-party notices before that change is accepted.
 ## Outstanding audit work
 
 - Reconcile every root-reachable public declaration, including signatures, generic bounds, public fields, associated items, aliases, deprecated members and visibility, against the pinned v5.3.0 package entrypoint and declarations.
