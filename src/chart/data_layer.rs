@@ -322,22 +322,20 @@ impl ChartDataLayer {
     /// shared domain and all reverse maps are extended once per new coordinate;
     /// existing series buffers are never cloned or rebuilt on the live path.
     /// Historical corrections must use the explicit historical-update APIs.
-    pub fn update_series(
+    pub(crate) fn update_series(
         &mut self,
-        updates: Vec<(SeriesId, super::series::SeriesUpdateInput)>,
+        updates: Vec<super::series::SeriesUpdate>,
     ) -> Result<Vec<UpdateOutcome>, ChartError> {
         if updates.is_empty() {
             return Ok(Vec::new());
         }
 
-        let mut seen = std::collections::BTreeSet::new();
         let mut batch_domain = self.domain.domain();
         let mut prepared = Vec::with_capacity(updates.len());
 
-        for (id, input) in updates {
-            if !seen.insert(id) {
-                return Err(ChartError::DuplicateSeriesDataUpdate);
-            }
+        for update in updates {
+            let id = update.handle().series_id();
+            let input = update.input();
             let data = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
             let update = match (data, input) {
                 (SeriesData::Scalar(buffer), super::series::SeriesUpdateInput::Scalar(observation)) => {
