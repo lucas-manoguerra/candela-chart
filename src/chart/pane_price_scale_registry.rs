@@ -54,6 +54,29 @@ pub struct PanePriceScaleRegistry {
     next_scale_id: u64,
 }
 
+
+impl PartialEq for PanePriceScale {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.pane == other.pane
+            && self.side == other.side
+            && self.options == other.options
+            && self.state.range() == other.state.range()
+            && self.state.is_auto_scale_enabled() == other.state.is_auto_scale_enabled()
+            && self.state.is_interacting() == other.state.is_interacting()
+    }
+}
+
+impl PartialEq for PanePriceScaleRegistry {
+    fn eq(&self, other: &Self) -> bool {
+        self.chart_id == other.chart_id
+            && self.scales == other.scales
+            && self.pane_defaults == other.pane_defaults
+            && self.series == other.series
+            && self.next_scale_id == other.next_scale_id
+    }
+}
+
 impl PanePriceScaleRegistry {
     /// Creates a registry with one default right-side scale for the primary pane.
     pub fn new(chart_id: ChartId, primary_pane: PaneId, options: PriceScaleOptions) -> Self {
@@ -81,7 +104,7 @@ impl PanePriceScaleRegistry {
 
     /// Adds a pane and creates its independent default right-side scale.
     pub fn add_pane(&mut self, pane: PaneId, options: PriceScaleOptions) -> Result<PriceScaleId, PanePriceScaleRegistryError> {
-        if self.pane_defaults.contains_key(&pane) { return Err(PanePriceScaleRegistryError::UnknownPane); }
+        if self.pane_defaults.contains_key(&pane) { return Err(PanePriceScaleRegistryError::DuplicatePane); }
         let id = self.allocate_id()?;
         self.insert_scale(id, pane, PriceAxisSide::Right, options);
         self.pane_defaults.insert(pane, id);
