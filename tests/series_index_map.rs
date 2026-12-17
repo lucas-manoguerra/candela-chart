@@ -204,3 +204,66 @@ fn rebuilding_after_historical_insertion_updates_shifted_indices() {
         Some(LogicalIndex::new(2))
     );
 }
+
+
+proptest::proptest! {
+    #[test]
+    fn generated_sparse_series_indexes_are_bidirectionally_consistent(
+        times in proptest::collection::btree_set(-1_000i64..1_000, 0..100),
+        selected in proptest::collection::vec(proptest::bool::ANY, 0..100),
+    ) {
+        let ordered_times = times.into_iter().collect::<Vec<_>>();
+        let domain = shared_domain(&ordered_times);
+        let selected_times = ordered_times
+            .iter()
+            .copied()
+            .enumerate()
+            .filter_map(|(index, time)| {
+                selected
+                    .get(index)
+                    .copied()
+                    .unwrap_or(index % 2 == 0)
+                    .then_some(time)
+            })
+            .collect::<Vec<_>>();
+
+        let mut series = SeriesBuffer::<FiniteValue>::new();
+        for (index, time) in selected_times.iter().copied().enumerate() {
+            series
+                .update(
+                    Observation::value(
+                        timestamp(time),
+                        FiniteValue::new(index as f64).unwrap(),
+                    )
+                    .unwrap(),
+                )
+                .unwrap();
+        }
+
+        let map = SeriesIndexMap::new(&series, &domain).unwrap();
+        prop_assert_eq!(map.observation_count(), selected_times.len());
+        prop_assert_eq!(map.shared_domain_len(), ordered_times.len());
+
+        for (observation_index, time) in selected_times.iter().copied().enumerate() {
+            let logical_index = domain.index_of(timestamp(time)).unwrap();
+            prop_assert_eq!(
+                map.logical_index_for_observation(observation_index),
+                Some(logical_index)
+            );
+            prop_assert_eq!(
+                map.observation_index_at(logical_index),
+                Some(observation_index)
+            );
+        }
+
+        for (logical_index, time) in domain.iter() {
+            let expected = selected_times
+                .binary_search(&match time {
+                    TimePoint::UtcTimestamp(value) => value.as_unix_nanoseconds() as i64,
+                    TimePoint::CalendarDate(_) => unreachable!(),
+                })
+                .ok();
+            prop_assert_eq!(map.observation_index_at(logical_index), expected);
+        }
+    }
+}
