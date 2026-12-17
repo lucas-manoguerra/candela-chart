@@ -382,3 +382,130 @@ fn whitespace_replacement_policy_controls_transition_snapshot_compensation() {
         .unwrap();
     assert_eq!(following_transition, original);
 }
+
+#[test]
+fn historical_insertion_after_the_visible_range_keeps_existing_logical_view_fixed() {
+    let mut state = viewport();
+    state.pan_by(-50.0).unwrap();
+    let before = state.visible_range().unwrap();
+
+    state
+        .update_data_domain(HorizontalDataDomainChange::HistoricalInsertion {
+            insertion_index: LogicalIndex::new(80),
+            new_base_index: LogicalIndex::new(104),
+        })
+        .unwrap();
+
+    assert_eq!(state.base_index(), LogicalIndex::new(104));
+    assert_eq!(state.visible_range().unwrap(), before);
+    assert_eq!(state.right_offset(), -53.0);
+}
+
+#[test]
+fn historical_insertion_before_the_visible_range_shifts_the_logical_anchor_with_data() {
+    let mut state = viewport();
+    let before = state.visible_range().unwrap();
+
+    state
+        .update_data_domain(HorizontalDataDomainChange::HistoricalInsertion {
+            insertion_index: LogicalIndex::new(1),
+            new_base_index: LogicalIndex::new(100),
+        })
+        .unwrap();
+
+    assert_eq!(state.base_index(), LogicalIndex::new(100));
+    assert_eq!(state.right_offset(), 2.0);
+    close(
+        state.visible_range().unwrap().from().get(),
+        before.from().get() + 1.0,
+    );
+    close(
+        state.visible_range().unwrap().to().get(),
+        before.to().get() + 1.0,
+    );
+}
+
+#[test]
+fn historical_insertion_inside_the_visible_range_preserves_the_right_data_anchor() {
+    let mut state = viewport();
+    let before = state.visible_range().unwrap();
+
+    state
+        .update_data_domain(HorizontalDataDomainChange::HistoricalInsertion {
+            insertion_index: LogicalIndex::new(50),
+            new_base_index: LogicalIndex::new(100),
+        })
+        .unwrap();
+
+    assert_eq!(state.right_offset(), 2.0);
+    close(
+        state.visible_range().unwrap().to().get(),
+        before.to().get() + 1.0,
+    );
+}
+
+#[test]
+fn historical_insertion_compensates_an_active_transition_only_when_it_is_after_view() {
+    let mut state = viewport();
+    state.pan_by(-50.0).unwrap();
+    let mut transition = Some(state.transition_snapshot());
+    let original = transition.unwrap();
+
+    state
+        .update_data_domain_with_transition(
+            HorizontalDataDomainChange::HistoricalInsertion {
+                insertion_index: LogicalIndex::new(80),
+                new_base_index: LogicalIndex::new(104),
+            },
+            &mut transition,
+        )
+        .unwrap();
+
+    assert_eq!(
+        transition.unwrap().right_offset(),
+        original.right_offset() - 5.0
+    );
+    assert_eq!(transition.unwrap().bar_spacing(), original.bar_spacing());
+}
+
+#[test]
+fn invalid_historical_insertion_is_transactional() {
+    for change in [
+        HorizontalDataDomainChange::HistoricalInsertion {
+            insertion_index: LogicalIndex::new(101),
+            new_base_index: LogicalIndex::new(100),
+        },
+        HorizontalDataDomainChange::HistoricalInsertion {
+            insertion_index: LogicalIndex::new(50),
+            new_base_index: LogicalIndex::new(99),
+        },
+    ] {
+        let mut state = viewport();
+        let original = state;
+        assert_eq!(
+            state.update_data_domain(change),
+            Err(ViewportError::InvalidDataDomainTransition)
+        );
+        assert_eq!(state, original);
+    }
+}
+
+#[test]
+fn historical_insertion_before_or_inside_the_visible_range_does_not_compensate_transition_snapshot()
+{
+    let mut state = viewport();
+    let mut transition = Some(state.transition_snapshot());
+    let original = transition.unwrap();
+
+    state
+        .update_data_domain_with_transition(
+            HorizontalDataDomainChange::HistoricalInsertion {
+                insertion_index: LogicalIndex::new(50),
+                new_base_index: LogicalIndex::new(100),
+            },
+            &mut transition,
+        )
+        .unwrap();
+
+    assert_eq!(transition.unwrap(), original);
+}

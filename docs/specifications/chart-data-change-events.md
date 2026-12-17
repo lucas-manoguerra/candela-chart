@@ -12,7 +12,8 @@ Each ChartDataChange contains:
 - a strictly increasing revision,
 - a semantic kind: full replacement, incremental update, historical correction, truncation or series removal,
 - the affected chart-owned series handles,
-- an optional inclusive logical range.
+- an optional inclusive logical range covering all changed observations.
+- an optional `domain_change_index` identifying the earliest newly inserted coordinate. It is deliberately separate from the changed logical range because a heterogeneous historical batch may also replace an older observation before its first insertion.
 
 A successful batch operation emits exactly one event, not one event per series. Failed operations and empty batch updates do not advance the revision or emit notifications.
 

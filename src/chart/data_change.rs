@@ -75,6 +75,7 @@ pub struct ChartDataChange {
     domain_change: ChartDataDomainChange,
     previous_domain_len: usize,
     current_domain_len: usize,
+    domain_change_index: Option<LogicalIndex>,
     series: Vec<SeriesHandle>,
     logical_range: Option<LogicalRange>,
 }
@@ -84,6 +85,7 @@ impl ChartDataChange {
         kind: ChartDataChangeKind,
         previous_domain_len: usize,
         current_domain_len: usize,
+        domain_change_index: Option<LogicalIndex>,
         series: Vec<SeriesHandle>,
         logical_range: Option<LogicalRange>,
     ) -> Self {
@@ -97,6 +99,7 @@ impl ChartDataChange {
             ),
             previous_domain_len,
             current_domain_len,
+            domain_change_index,
             series,
             logical_range,
         }
@@ -115,6 +118,10 @@ impl ChartDataChange {
     }
     pub const fn current_domain_len(&self) -> usize {
         self.current_domain_len
+    }
+    /// Earliest newly inserted logical coordinate, when the domain was reindexed.
+    pub const fn domain_change_index(&self) -> Option<LogicalIndex> {
+        self.domain_change_index
     }
     pub fn series(&self) -> &[SeriesHandle] {
         &self.series

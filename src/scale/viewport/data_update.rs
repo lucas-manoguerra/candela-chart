@@ -1,4 +1,7 @@
-use crate::data::LogicalIndex;
+use crate::{
+    chart::{ChartDataChange, ChartDataChangeKind, ChartDataDomainChange},
+    data::LogicalIndex,
+};
 
 use super::super::{HorizontalScaleTransform, ViewportError};
 use super::{HorizontalViewport, HorizontalViewportTransitionSnapshot};
@@ -13,8 +16,46 @@ pub enum HorizontalDataDomainChange {
     },
     /// The first time point moved left, shifting existing logical indices.
     LeftEdgeShifted { new_base_index: LogicalIndex },
+    /// A historical coordinate was inserted into the existing logical domain.
+    /// When it is after the visible range, preserve existing visible indices by
+    /// compensating the right offset. Otherwise preserve the right-side data anchor.
+    HistoricalInsertion {
+        insertion_index: LogicalIndex,
+        new_base_index: LogicalIndex,
+    },
+    /// The domain was replaced or rebuilt; no viewport compensation is applied.
+    /// Tail coordinates were removed while the remaining domain stayed non-empty.
+    PointsRemovedFromRight { new_base_index: LogicalIndex },
     /// The domain was replaced or rebuilt; no viewport compensation is applied.
     Reset { new_base_index: LogicalIndex },
+}
+
+impl HorizontalDataDomainChange {
+    /// Maps a committed chart mutation to the corresponding viewport transition.
+    /// Returns `None` when the shared logical domain did not change or became empty.
+    pub fn from_chart_data_change(change: &ChartDataChange) -> Option<Self> {
+        let current_last = i64::try_from(change.current_domain_len().checked_sub(1)?).ok()?;
+        let new_base_index = LogicalIndex::new(current_last);
+        match change.domain_change() {
+            ChartDataDomainChange::Unchanged => None,
+            ChartDataDomainChange::ExtendedRight => Some(Self::PointsAddedToRight {
+                new_base_index,
+                replaced_whitespace: false,
+            }),
+            ChartDataDomainChange::HistoricalInsertion => Some(Self::HistoricalInsertion {
+                insertion_index: change.domain_change_index()?,
+                new_base_index,
+            }),
+            ChartDataDomainChange::Contracted
+                if change.kind() == ChartDataChangeKind::Truncation =>
+            {
+                Some(Self::PointsRemovedFromRight { new_base_index })
+            }
+            ChartDataDomainChange::Contracted | ChartDataDomainChange::Replaced => {
+                Some(Self::Reset { new_base_index })
+            }
+        }
+    }
 }
 
 impl HorizontalViewport {
@@ -86,6 +127,32 @@ impl HorizontalViewport {
                 let delta =
                     ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
                 (new_base_index, !should_follow, delta)
+            }
+            HorizontalDataDomainChange::HistoricalInsertion {
+                insertion_index,
+                new_base_index,
+            } => {
+                if new_base_index <= old_base_index
+                    || insertion_index.get() < 0
+                    || insertion_index > new_base_index
+                {
+                    return Err(ViewportError::InvalidDataDomainTransition);
+                }
+                let visible = self.visible_range()?;
+                let insertion_is_after_view = insertion_index.get() as f64 > visible.to().get();
+                let delta =
+                    ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
+                (new_base_index, insertion_is_after_view, delta)
+            }
+            HorizontalDataDomainChange::PointsRemovedFromRight { new_base_index } => {
+                if new_base_index >= old_base_index || new_base_index.get() < 0 {
+                    return Err(ViewportError::InvalidDataDomainTransition);
+                }
+                let visible = self.visible_range()?;
+                let removal_is_after_view = visible.to().get() <= new_base_index.get() as f64;
+                let delta =
+                    ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
+                (new_base_index, removal_is_after_view, delta)
             }
             HorizontalDataDomainChange::LeftEdgeShifted { new_base_index } => {
                 if new_base_index <= old_base_index {
