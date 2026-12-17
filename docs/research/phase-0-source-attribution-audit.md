@@ -190,7 +190,7 @@ Note: `IChartApi` redeclares `applyOptions` with the time-specific `ChartOptions
 The package/build audit is complete at the manifest, root-entrypoint and published declaration-inventory level. Exact member signatures, overloads, generic constraints, callback nullability and behavior-to-Rust test mapping remain open; do not treat declaration-name inventory as completed signature or behavior conformance.
 ## Conformance scenario coverage expansion
 
-The behavior catalog now contains **184 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added by reconciling the public interface methods and extension hooks above. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
+The prioritized dependency/exit-evidence register and explicit product decisions are recorded in [lightweight-charts-v5.3-phase-0-gap-register.md](lightweight-charts-v5.3-phase-0-gap-register.md). The behavior catalog now contains **184 unique stable scenario IDs** across 11 domains. The first 88 scenarios were retained and 96 additional scenarios were added by reconciling the public interface methods and extension hooks above. Each row now carries either an existing Rust source/test target or an explicit proposed test path for behavior that is not implemented yet. Proposed paths are not passing tests; they make the future conformance obligation concrete.
 
 | Domain | IDs | Scenarios | Coverage focus |
 |---|---|---:|---|

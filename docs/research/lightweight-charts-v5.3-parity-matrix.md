@@ -736,5 +736,6 @@ Root export semantics:
 ## V. Behavior-level conformance catalog
 
 The declaration and option inventory above is complemented by the scenario catalog in [lightweight-charts-v5.3-conformance-catalog.md](lightweight-charts-v5.3-conformance-catalog.md). It defines stable scenario IDs across chart/series lifecycle, data updates, horizontal and price scales, panes, crosshair/input, extension lifecycle, formatting, export and performance.
+The prioritized engineering gaps, dependencies, exit evidence and unresolved product decisions are tracked in the [Phase 0 gap register](lightweight-charts-v5.3-phase-0-gap-register.md).
 
 A scenario definition is not passing evidence. Status remains Partial/Missing until a test exercises the corresponding public Rust contract. The catalog also records unresolved product decisions and dependency-ordered Phase 0 gaps.
