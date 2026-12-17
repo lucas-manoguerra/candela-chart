@@ -1,8 +1,8 @@
 # Lightweight Charts v5.3.0 - upstream documentation, examples and test behavior audit
 
 - Reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
-- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **158 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
-- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md). The pinned repository tree contains 69 e2e coverage cases; all 69 are individually inspected. The 34-case e2e interaction suite is also fully inspected in this audit and 0 remain to triage. Graphics snapshots and interaction suites are additional sources beyond that coverage directory.
+- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **174 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
+- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md). The pinned repository tree contains 69 e2e coverage cases; all 69 are individually inspected. The 34-case e2e interaction suite is also fully inspected; 16 of 345 graphics cases are individually inspected in this audit and 0 remain to triage. Graphics snapshots and interaction suites are additional sources beyond that coverage directory.
 - This audit supplements, but does not replace, the 190-scenario catalog or the assertion-level Rust test mapping required by G-002.
 
 ## 1. Data-layer behavior
@@ -206,6 +206,28 @@ All **34 of 34** pinned v5.3.0 interaction cases are individually inspected belo
 | `tests/e2e/interactions/test-cases/touch/dont-vertical-page-scroll-when-handle-scroll-is-enabled.js` (lines 1-75) | `0a0d468c41fe23456d60f6079f8d7fff3c7f3f01` | With vertical touch drag enabled, vertical chart gesture prevents browser page scrolling. | IN-007, IN-006 (browser host boundary) |
 | `tests/e2e/interactions/test-cases/touch/horz-page-scroll-when-handle-scroll-is-disabled.js` (lines 1-81) | `cc4d882fd98d1d651ac17e7ad6888cffb4140913` | With horizontal touch drag disabled, horizontal gesture remains available to browser page scrolling. | IN-007, IN-006 (browser host boundary) |
 | `tests/e2e/interactions/test-cases/touch/vertical-page-scroll-when-handle-scroll-is-disabled.js` (lines 1-75) | `ad4f4abacb9c7d8dba8a0360587cdafafd0b7171` | With vertical touch drag disabled, vertical gesture remains available to browser page scrolling. | IN-007, IN-006 (browser host boundary) |
+## 5.11. API-oriented graphics snapshot cases
+
+The v5.3.0 graphics suite contains 345 golden-image cases. The following 16 API-oriented cases were individually inspected for additional public behavior beyond the coverage and interaction suites; they are visual regression evidence, not a substitute for semantic assertions.
+
+| Upstream source | Blob SHA | Observable API sequence / contract | Candela scenarios |
+|---|---|---|---|
+| `tests/e2e/graphics/test-cases/api/series-data-by-index.js` (lines 1-155) | `2c5c73a30fca11c18d050f6ecbc37ea7761eb03d` | `dataByIndex` returns null outside the data domain; NearestRight/NearestLeft resolve the boundary point; built-in series return type-specific data shapes. | SR-026, SR-028 |
+| `tests/e2e/graphics/test-cases/api/series-data-last-value.js` (lines 1-52) | `d7311cefcc6847249cfe998ee095d5ae645753bf` | `lastValueData(false)` returns last visible value/color; `lastValueData(true)` returns global latest value/color, even when latest is outside the viewport. | SR-020 |
+| `tests/e2e/graphics/test-cases/api/series-markers.js` (lines 1-58) | `62b6d9b4943123aa689ce936c120648030e43e99` | `createSeriesMarkers` exposes `markers()` readback identical to the supplied marker list; marker plugin coexists with text watermark on the pane. | EX-016..017, FM-017 |
+| `tests/e2e/graphics/test-cases/api/subscribe-crosshair-move.js` (lines 1-42) | `c9565edb16df26c821aac54e95f36a646fabfa65` | Crosshair-move subscription receives pointer movement and updates a pane text watermark from the event payload. | CR-005, CR-010 |
+| `tests/e2e/graphics/test-cases/api/time-scale-coordinate-to-logical.js` (lines 1-49) | `4054d36a7df692bcaf2b34597183e59fe4063adf` | Coordinate-to-logical maps plot edges to logical indices, rounds to the occupied bar slot and returns null when data is empty. | TS-001..003 |
+| `tests/e2e/graphics/test-cases/api/time-scale-coordinate-to-time.js` (lines 1-49) | `ddcae74afbbc8a9597d32a48a9ae542c2618c7ee` | Coordinate-to-time returns the bar time at in-range coordinates, aligns interior coordinates to a bar, and returns null outside loaded data. | TS-001..003 |
+| `tests/e2e/graphics/test-cases/api/time-scale-logical-to-coordinate.js` (lines 1-51) | `097a2824dc7243643d359de0e995168953e21265` | Logical-to-coordinate maps first/last bar centers to plot edges within tolerance and returns null for empty data. | TS-001..003 |
+| `tests/e2e/graphics/test-cases/api/time-scale-time-to-coordinate.js` (lines 1-52) | `f717b57ad9e468c02738aa08829c03f1ab597011` | Time-to-coordinate resolves exact loaded times only; times before, after or between loaded observations return null. | TS-001..003, TS-028 |
+| `tests/e2e/graphics/test-cases/api/change-series-order.js` (lines 1-101) | `b15e7652a36b3e306de17b0fcfcf5d07d406f3d6` | Series order is readable, mutable and stable after multiple reorder operations and price-scale reassignment. | SR-024, SR-029, PS-015 |
+| `tests/e2e/graphics/test-cases/api/getting-series-price-scale.js` (lines 1-13) | `bb95c51dc2e334463e40eee8a6eb3b97764a6903` | Series exposes its current owning price-scale handle. | SR-018, PS-016 |
+| `tests/e2e/graphics/test-cases/api/hovered-area-series-on-top.js` (lines 1-65) | `893c3170085e05dd4e125d9c7593d289f791cfca` | Hovered area fill/line/point marker priority is visible over overlapping series content. | EX-006, EX-013, SR-029 |
+| `tests/e2e/graphics/test-cases/api/price-scale-width.js` (lines 1-34) | `a431b130a00d8f0d59a6c10e06feab87eef23731` | Invisible left scale and overlay scale report width zero; visible right scale reports positive width. | PS-011, PS-014..016 |
+| `tests/e2e/graphics/test-cases/applying-options/fix-both-edges.js` (lines 1-38) | `00072a075893eaaaee8ee1875b2f05bbb83d45db` | Fixed left/right edge options constrain horizontal viewport movement at both ends. | TS-008..009, TS-025 |
+| `tests/e2e/graphics/test-cases/applying-options/make-series-hidden.js` (lines 1-51) | `0de1af6d6dbbfa5598fa3c9a563cc08688679100` | Hiding a series updates its rendering/visibility while preserving configured scale mode and marker state. | SR-027, SR-029, PS-017 |
+| `tests/e2e/graphics/test-cases/applying-options/move-series-to-overlay.js` (lines 1-37) | `bfad25f4742d389478830e38d645f5b39896468e` | A series can move from a regular price scale to an overlay scale by changing `priceScaleId`. | PS-014..016, SR-018 |
+| `tests/e2e/graphics/test-cases/applying-options/watermark.js` (lines 1-68) | `fbade829b96647d8c362e994889878cad68d6f87` | Text watermark options are changed after attachment and visual output reflects updated visibility/text. | FM-017 |
 ## 6. Public examples and documentation
 
 | Upstream source | Blob SHA | Observable behavior documented | Candela scenarios |
