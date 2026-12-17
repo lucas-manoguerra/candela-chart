@@ -72,3 +72,24 @@ Explicit product exclusions: order execution/routing, brokerage trading connecti
 - Lifecycle/resource tests for chart, series, pane, primitive and subscription teardown.
 - Benchmarks for large histories, dense visible windows, frequent updates, many series/panes, crosshair, drawing hit tests and scene composition.
 - No speculative optimization: establish representative workloads and profile before adding caches, parallelism, arenas or conflation.
+
+
+## Phase 0 conformance gate
+
+The declaration/option matrix is paired with the [behavior conformance catalog](research/lightweight-charts-v5.3-conformance-catalog.md). Phase 0 remains open until every public declaration has an explicit disposition and every applicable API family has normal, boundary, invalid-input and lifecycle scenarios tied to a concrete Rust public contract and test.
+
+Do not start broad chart-model implementation by treating low-level primitives as completed API families. The first implementation increment should establish the chart-owned identity/lifecycle and transactional multi-series data model together, because series replacement, shared time-domain reconciliation, historical updates, event scope and pane ownership all depend on a coherent owner.
+
+### Dependency-ordered implementation increments after Phase 0
+
+1. Chart model foundation: typed chart/series/pane IDs, chart instance lifecycle, ownership and deterministic teardown.
+2. Atomic data layer: transactional multi-series replacement, append/latest replacement, historical updates, whitespace reconciliation, pop/readback and change scopes.
+3. Series API and options: built-in type definitions, common/type-specific options, defaults, validation, readback and series-owned price lines.
+4. Horizontal-scale behavior and viewport API: time/logical/pixel conversion, custom behavior contract, visible ranges, fit/scroll/zoom and update compensation.
+5. Pane/price-scale composition: runtime pane collection, left/right/overlay scale registry, series assignment and autoscale ownership.
+6. Crosshair/events/interactions: chart-wide series data snapshots, event payloads/subscriptions, pointer/touch policies and cancellation.
+7. Extensions: custom series, series/pane primitives, markers, hit testing and destruction.
+8. Formatting/visual/export: exact defaults, format callbacks, watermarks and renderer-host snapshot boundary.
+9. Indicator and drawing product extensions, then a separately pinned Supercharts analysis baseline.
+
+Each increment should be delivered as one cohesive, substantial PR with public API, implementation, unit/property/integration tests and relevant benchmarks together. Keep renderer-specific GPUI work in candela; do not introduce dependencies or generic frameworks without measured/product evidence.
