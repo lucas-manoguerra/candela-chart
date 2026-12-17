@@ -1,12 +1,12 @@
 use super::{
-    ChartDataLayer, ChartError, ChartId, SeriesDefinition, SeriesHandle, SeriesId, SeriesKind,
-    SeriesValueKind,
+    ChartDataLayer, ChartError, ChartId, SeriesDataReplacement, SeriesDefinition, SeriesHandle,
+    SeriesId, SeriesKind, SeriesValueKind,
 };
 use crate::{
     data::{Observation, UpdateOutcome},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Stateful owner for one renderer-neutral chart instance.
 #[derive(Debug, PartialEq)]
@@ -103,6 +103,29 @@ impl ChartModel {
     ) -> Result<(), ChartError> {
         self.validate(h)?;
         self.data.set_scalar_data(h.series_id(), d)
+    }
+
+    /// Atomically replaces data for multiple series with one shared-domain rebuild.
+    ///
+    /// Handles must belong to this chart and may occur only once. All series
+    /// kinds, observations, time domains, and derived indexes are validated
+    /// before any replacement becomes visible.
+    pub fn set_series_data(
+        &mut self,
+        replacements: Vec<SeriesDataReplacement>,
+    ) -> Result<(), ChartError> {
+        self.active()?;
+        let mut seen = BTreeSet::new();
+        let mut prepared = Vec::with_capacity(replacements.len());
+        for replacement in replacements {
+            let handle = replacement.handle();
+            self.validate(handle)?;
+            if !seen.insert(handle.series_id()) {
+                return Err(ChartError::DuplicateSeriesDataReplacement);
+            }
+            prepared.push((handle.series_id(), replacement.data()));
+        }
+        self.data.set_series_data(prepared)
     }
     pub fn set_volume_data(
         &mut self,
