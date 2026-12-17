@@ -7,6 +7,7 @@ use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
     layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
+    scale::{PriceScaleOptions},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
@@ -24,6 +25,7 @@ pub struct ChartModel {
     removed: bool,
     panes: super::PaneRegistry,
     next_pane_id: u64,
+    price_scales: super::PanePriceScaleRegistry,
 }
 impl ChartModel {
     pub fn new() -> Result<Self, ChartError> {
@@ -40,6 +42,7 @@ impl ChartModel {
             removed: false,
             panes: super::PaneRegistry::new(id, primary_pane),
             next_pane_id: 2,
+            price_scales: super::PanePriceScaleRegistry::new(id, PaneId::new(1), PriceScaleOptions::default()),
         })
     }
     pub const fn id(&self) -> ChartId {
@@ -60,6 +63,27 @@ impl ChartModel {
         &self.panes
     }
 
+    /// Returns the chart-owned price-scale registry.
+    pub fn price_scales(&self) -> &super::PanePriceScaleRegistry { &self.price_scales }
+
+    pub fn price_scales_mut(&mut self) -> &mut super::PanePriceScaleRegistry { &mut self.price_scales }
+
+    /// Adds an additional independent price axis to a pane.
+    pub fn add_price_scale(&mut self, pane: PaneId, side: crate::scale::PriceAxisSide, options: PriceScaleOptions) -> Result<crate::scale::PriceScaleId, ChartError> {
+        self.active()?;
+        self.price_scales.add_scale(pane, side, options).map_err(ChartError::PriceScale)
+    }
+
+    pub fn remove_price_scale(&mut self, scale: crate::scale::PriceScaleId) -> Result<(), ChartError> {
+        self.active()?;
+        self.price_scales.remove_scale(scale).map_err(ChartError::PriceScale)
+    }
+
+    pub fn set_series_price_scale(&mut self, handle: SeriesHandle, scale: crate::scale::PriceScaleId) -> Result<crate::scale::PriceScaleId, ChartError> {
+        self.validate(handle)?;
+        self.price_scales.set_series_scale(handle, scale).map_err(ChartError::PriceScale)
+    }
+
     /// Adds a pane and assigns its stable chart-local identity.
     pub fn add_pane(&mut self, weight: f64, min_height: f64) -> Result<PaneId, ChartError> {
         self.active()?;
@@ -70,6 +94,7 @@ impl ChartModel {
         let id = PaneId::new(self.next_pane_id);
         let spec = PaneSpec::new(id, weight, min_height).map_err(ChartError::Layout)?;
         self.panes.add_pane(spec).map_err(ChartError::Pane)?;
+        self.price_scales.add_pane(id, PriceScaleOptions::default()).map_err(ChartError::PriceScale)?;
         self.next_pane_id = next;
         Ok(id)
     }
@@ -83,6 +108,7 @@ impl ChartModel {
     /// Removes an empty non-primary pane.
     pub fn remove_pane(&mut self, pane: PaneId) -> Result<(), ChartError> {
         self.active()?;
+        self.price_scales.remove_pane(pane).map_err(ChartError::PriceScale)?;
         self.panes.remove_pane(pane).map_err(ChartError::Pane)
     }
 
@@ -93,9 +119,14 @@ impl ChartModel {
         target: PaneId,
     ) -> Result<PaneId, ChartError> {
         self.validate(handle)?;
-        self.panes
-            .move_series(handle, target)
-            .map_err(ChartError::Pane)
+        let previous_scale = self.price_scales.move_series_to_pane(handle, target).map_err(ChartError::PriceScale)?;
+        match self.panes.move_series(handle, target) {
+            Ok(previous_pane) => Ok(previous_pane),
+            Err(error) => {
+                let _ = self.price_scales.move_series_to_pane(handle, previous_scale.0);
+                Err(ChartError::Pane(error))
+            }
+        }
     }
 
     pub fn pane_for_series(&self, handle: SeriesHandle) -> Result<PaneId, ChartError> {
@@ -154,7 +185,12 @@ impl ChartModel {
         self.panes
             .register_series(h, primary_pane)
             .map_err(ChartError::Pane)?;
+        if let Err(error) = self.price_scales.register_series(h, primary_pane) {
+            let _ = self.panes.unregister_series(h);
+            return Err(ChartError::PriceScale(error));
+        }
         if let Err(error) = self.data.insert_series(id, v) {
+            let _ = self.price_scales.unregister_series(h);
             let _ = self.panes.unregister_series(h);
             return Err(error);
         }
@@ -177,6 +213,7 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let previous_domain_len = self.data.shared_time_domain().len();
         self.data.remove_series(h.series_id())?;
+        self.price_scales.unregister_series(h).map_err(ChartError::PriceScale)?;
         self.panes.unregister_series(h).map_err(ChartError::Pane)?;
         self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
@@ -579,6 +616,7 @@ impl ChartModel {
             .map(|definition| definition.handle())
             .collect();
         for handle in handles {
+            let _ = self.price_scales.unregister_series(handle);
             let _ = self.panes.unregister_series(handle);
         }
         self.data.clear();
