@@ -151,6 +151,19 @@ impl<T: ChartValue> SeriesBuffer<T> {
         Ok(UpdateOutcome::InsertedHistorical)
     }
 
+    /// Removes exactly `count` tail observations, preserving state on invalid counts.
+    pub fn pop(&mut self, count: usize) -> Result<Vec<Observation<T>>, DataError> {
+        if count > self.observations.len() {
+            return Err(DataError::PopCountExceedsSeriesLength);
+        }
+        let retained_len = self.observations.len() - count;
+        let removed = self.observations.split_off(retained_len);
+        if self.observations.is_empty() {
+            self.domain = None;
+        }
+        Ok(removed)
+    }
+
     pub fn clear(&mut self) {
         self.observations.clear();
         self.domain = None;
