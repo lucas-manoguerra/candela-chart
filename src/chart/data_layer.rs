@@ -218,6 +218,14 @@ impl PreparedSeriesUpdate {
         }
     }
 
+    fn outcome(&self) -> UpdateOutcome {
+        match self {
+            Self::Scalar { outcome, .. }
+            | Self::Volume { outcome, .. }
+            | Self::Ohlc { outcome, .. } => *outcome,
+        }
+    }
+
     fn observation_index(&self) -> usize {
         match self {
             Self::Scalar {
@@ -314,14 +322,6 @@ impl PreparedHistoricalUpdate {
     fn time(&self) -> TimePoint {
         match self {
             Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => *time,
-        }
-    }
-
-    fn outcome(&self) -> UpdateOutcome {
-        match self {
-            Self::Scalar { outcome, .. }
-            | Self::Volume { outcome, .. }
-            | Self::Ohlc { outcome, .. } => *outcome,
         }
     }
 
