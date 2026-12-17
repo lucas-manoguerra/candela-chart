@@ -57,7 +57,7 @@ mod chart_data_layer {
     fn append_new_tail(bencher: Bencher, series_count: usize) {
         bencher
             .with_inputs(|| fixture(series_count))
-            .bench_local_values(|(mut chart, handles)| {
+            .bench_local_refs(|(chart, handles)| {
                 let result = chart.update_scalar(
                     handles[0],
                     observation(i64::try_from(DATA_POINTS * 2).unwrap(), 42.0),
@@ -70,7 +70,7 @@ mod chart_data_layer {
     fn replace_latest(bencher: Bencher, series_count: usize) {
         bencher
             .with_inputs(|| fixture(series_count))
-            .bench_local_values(|(mut chart, handles)| {
+            .bench_local_refs(|(chart, handles)| {
                 let result = chart.update_scalar(
                     handles[0],
                     observation(i64::try_from((DATA_POINTS - 1) * 2).unwrap(), 42.0),
@@ -83,7 +83,7 @@ mod chart_data_layer {
     fn insert_historical(bencher: Bencher, series_count: usize) {
         bencher
             .with_inputs(|| fixture(series_count))
-            .bench_local_values(|(mut chart, handles)| {
+            .bench_local_refs(|(chart, handles)| {
                 let result = chart.update_scalar_historical(
                     handles[0],
                     observation(i64::try_from((DATA_POINTS / 2) * 2 + 1).unwrap(), 42.0),
@@ -96,7 +96,7 @@ mod chart_data_layer {
     fn pop_tail(bencher: Bencher, series_count: usize) {
         bencher
             .with_inputs(|| fixture(series_count))
-            .bench_local_values(|(mut chart, handles)| {
+            .bench_local_refs(|(chart, handles)| {
                 let removed = chart.pop_scalar(handles[0], 1).unwrap();
                 black_box(removed.len());
             });
