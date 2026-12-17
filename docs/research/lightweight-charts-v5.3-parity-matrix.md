@@ -4,6 +4,7 @@
 - Candela baseline audited: `70976eb6267f6020243fc991e34449d5b2ed04f4`.
 - Parent: [#101](https://github.com/lucas-manoguerra/candela-chart/issues/101). Research: [#102](https://github.com/lucas-manoguerra/candela-chart/issues/102).
 - This is a status snapshot, not a parity claim. A primitive builder is not equivalent to a complete chart/series API.
+- Repository source, public-root-module and upstream attribution findings are tracked in the [Phase 0 source and attribution audit](phase-0-source-attribution-audit.md). It is an evidence log, not completion of the declaration/test reconciliation gate.
 
 ## Status vocabulary
 
