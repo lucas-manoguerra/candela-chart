@@ -105,20 +105,26 @@ impl SeriesData {
     }
 
     fn contains_time(&self, time: TimePoint) -> bool {
-        let observations = match self {
-            Self::Scalar(buffer) => buffer.observations(),
-            Self::Volume(buffer) => buffer.observations(),
-            Self::Ohlc(buffer) => buffer.observations(),
-        };
-        observations
-            .binary_search_by(|observation| {
-                observation
-                    .time()
-                    .cmp_same_domain(time)
-                    .expect("all chart series share one validated time domain")
-            })
-            .is_ok()
+        match self {
+            Self::Scalar(buffer) => observations_contain_time(buffer.observations(), time),
+            Self::Volume(buffer) => observations_contain_time(buffer.observations(), time),
+            Self::Ohlc(buffer) => observations_contain_time(buffer.observations(), time),
+        }
     }
+}
+
+fn observations_contain_time<T: crate::values::ChartValue>(
+    observations: &[Observation<T>],
+    time: TimePoint,
+) -> bool {
+    observations
+        .binary_search_by(|observation| {
+            observation
+                .time()
+                .cmp_same_domain(time)
+                .expect("all chart series share one validated time domain")
+        })
+        .is_ok()
 }
 
 enum PreparedPop {
