@@ -389,3 +389,13 @@ Candela represents these transitions in `PriceScaleInteraction`, separate from i
 
 Pinned source:
 - [price-scale.ts at 0bad38a](https://github.com/tradingview/lightweight-charts/blob/0bad38a070220e6315aa779bb80483fe97cf6d1b/src/model/price-scale.ts)
+
+## Exhaustive parity status matrix
+
+The row-level comparison of the pinned public v5.3.0 API against the Rust crate is maintained separately in [lightweight-charts-v5.3-parity-matrix.md](lightweight-charts-v5.3-parity-matrix.md). It includes the chart/series/time-scale/price-scale/pane method inventories, options families, interaction/extension behavior, current Rust evidence and explicit gaps. It also maintains a separate post-Lightweight-Charts inventory for indicators and drawing tools so those product extensions are not incorrectly counted as upstream API parity.
+
+The matrix audit is based on the tagged public declarations (including `ichart-api.ts`, `iseries-api.ts`, `itime-scale-api.ts`, `iprice-scale-api.ts`, `ipane-api.ts`, custom series and primitive contracts) and the current Rust module/specification/test surface. It is an evolving research artifact: the public package export graph, every option field, enum, alias, callback and deprecated API still require final reconciliation before Phase 0 can be closed.
+
+## Rust dependency policy
+
+The current dependency graph is intentionally small: `euclid` for typed geometry, `jiff` for calendar/time behavior, `thiserror` for typed errors, `divan` for benchmarks, and `proptest` for property tests. Candidate crates such as `smallvec`, `slotmap`, `rstar`, `rayon`, `rust_decimal`, and `serde` are evaluated in the parity matrix; none should be adopted without license, maintenance, MSRV, footprint, allocation and measured-benefit review. The workspace MSRV target is Rust 1.100.1.
