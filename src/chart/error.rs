@@ -17,6 +17,8 @@ pub enum ChartError {
     SeriesValueKindMismatch,
     #[error("series order must contain every current handle exactly once")]
     InvalidSeriesOrder,
+    #[error("a series may appear only once in a batch data replacement")]
+    DuplicateSeriesDataReplacement,
     #[error("chart has been removed")]
     ChartRemoved,
 }
