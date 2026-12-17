@@ -84,7 +84,11 @@ fn assert_matches_reference(
 }
 
 proptest! {
-    #![proptest_config(ProptestConfig::with_cases(128))]
+    #![proptest_config(ProptestConfig {
+        cases: 128,
+        failure_persistence: None,
+        ..ProptestConfig::default()
+    })]
 
     #[test]
     fn arbitrary_multi_series_updates_and_pops_preserve_domain_and_index_invariants(
