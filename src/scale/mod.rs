@@ -1,4 +1,5 @@
 mod bar_spacing;
+mod chart_pan_input_router;
 mod edge_constraints;
 mod horizontal;
 mod price_axis_label;
@@ -40,6 +41,10 @@ mod visible_range;
 mod visible_series_price_range;
 
 pub use bar_spacing::BarSpacingConstraints;
+pub use chart_pan_input_router::{
+    ChartPanInputError, ChartPanInputEvent, ChartPanInputOutcome, ChartPanInputRouter,
+    ChartPointerPosition,
+};
 pub use edge_constraints::HorizontalEdgeConstraints;
 pub use horizontal::{HorizontalScaleTransform, LogicalCoordinate, ScaleError, ScreenCoordinate};
 pub use price_axis_label::PriceAxisLabel;
