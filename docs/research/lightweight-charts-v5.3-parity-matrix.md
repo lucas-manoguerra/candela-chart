@@ -5,7 +5,7 @@
 - Parent: [#101](https://github.com/lucas-manoguerra/candela-chart/issues/101). Research: [#102](https://github.com/lucas-manoguerra/candela-chart/issues/102).
 - This is a status snapshot, not a parity claim. A primitive builder is not equivalent to a complete chart/series API.
 - Repository source, public-root-module and upstream attribution findings are tracked in the [Phase 0 source and attribution audit](phase-0-source-attribution-audit.md). It is an evidence log, not completion of the declaration/test reconciliation gate.
-- The 211-symbol root-reachable Rust re-export inventory is recorded in [rust-public-api-inventory.md](rust-public-api-inventory.md); associated-item signatures and upstream symbol-by-symbol reconciliation remain open.
+- The 211-symbol root-reachable Rust re-export inventory is recorded in [rust-public-api-inventory.md](rust-public-api-inventory.md), with 984 associated declarations indexed in [rust-public-associated-api-inventory.md](rust-public-associated-api-inventory.md); signature-level upstream reconciliation remains open.
 
 ## Status vocabulary
 
