@@ -355,17 +355,13 @@ impl ChartDataLayer {
             }
         };
 
-        // Prepare and validate the only map that receives an observation
-        // before mutating any published state.
-        let mut updated_index = self
-            .indexes
-            .get(&id)
-            .ok_or(ChartError::UnknownSeries)?
-            .clone();
-        if insertion == crate::data::InsertTimeOutcome::Appended {
-            updated_index.append_shared_coordinate();
-        }
-        if !updated_index.append_observation(logical_index, observation_index) {
+        // Validate the affected map before publishing any part of the update.
+        let index = self.indexes.get(&id).ok_or(ChartError::UnknownSeries)?;
+        if !index.can_append_observation(
+            logical_index,
+            observation_index,
+            insertion == crate::data::InsertTimeOutcome::Appended,
+        ) {
             return Err(DataError::ObservationTimeNotInSharedDomain.into());
         }
 
@@ -373,13 +369,19 @@ impl ChartDataLayer {
             let inserted = self.domain.insert(time)?;
             debug_assert_eq!(inserted, crate::data::InsertTimeOutcome::Appended);
             for (series_id, index) in &mut self.indexes {
-                if *series_id != id {
+                if insertion == crate::data::InsertTimeOutcome::Appended {
                     index.append_shared_coordinate();
                 }
+                if *series_id == id && !index.append_observation(logical_index, observation_index) {
+                    return Err(DataError::ObservationTimeNotInSharedDomain.into());
+                }
+            }
+        } else {
+            let index = self.indexes.get_mut(&id).ok_or(ChartError::UnknownSeries)?;
+            if !index.append_observation(logical_index, observation_index) {
+                return Err(DataError::ObservationTimeNotInSharedDomain.into());
             }
         }
-
-        self.indexes.insert(id, updated_index);
         self.series.insert(id, staged);
         Ok(())
     }

@@ -140,6 +140,30 @@ impl SeriesIndexMap {
         self.logical_to_observation.push(None);
     }
 
+    pub(crate) fn can_append_observation(
+        &self,
+        logical_index: LogicalIndex,
+        observation_index: usize,
+        coordinate_is_new: bool,
+    ) -> bool {
+        if observation_index != self.observation_to_logical.len() {
+            return false;
+        }
+        let Ok(shared_index) = usize::try_from(logical_index.get()) else {
+            return false;
+        };
+        let expected_len = self.logical_to_observation.len() + usize::from(coordinate_is_new);
+        if shared_index >= expected_len {
+            return false;
+        }
+        if coordinate_is_new {
+            shared_index == self.logical_to_observation.len()
+        } else {
+            self.logical_to_observation
+                .get(shared_index)
+                .is_some_and(Option::is_none)
+        }
+    }
     pub(crate) fn append_observation(
         &mut self,
         logical_index: LogicalIndex,
