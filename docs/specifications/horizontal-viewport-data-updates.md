@@ -8,20 +8,21 @@ The viewport remains independent of SeriesBuffer and SharedTimeDomain mutation. 
 
 ## Update classification
 
-HorizontalDataDomainChange has three variants:
+HorizontalDataDomainChange has four variants:
 
-- PointsAddedToRight: the base index advances while the first shared time point remains unchanged. This includes new right-side points and insertions after the first shared point. replaced_whitespace indicates that an existing whitespace point was replaced by real data.
+- PointsAddedToRight: the base index advances while the first shared time point remains unchanged. This is reserved for new rightmost coordinates; insertions within the existing domain use HistoricalInsertion. replaced_whitespace indicates that an existing whitespace point was replaced by real data.
 - LeftEdgeShifted: the first shared time point moved earlier, shifting existing logical indices. No append compensation is applied.
+- HistoricalInsertion: one or more coordinates were inserted into the existing domain. The caller supplies the earliest inserted logical index and the new base index. If the insertion is strictly after the visible range, the right offset is compensated to preserve all visible logical coordinates. If it is before or inside the visible range, the right-side data anchor follows the reindexed domain.
 - Reset: the domain was replaced or rebuilt. No append compensation is applied.
 
-A PointsAddedToRight or LeftEdgeShifted transition must advance the base index. Reset may move it in either direction and always requires a concrete new base index. Clearing SharedTimeDomain is not a viewport Reset; see the [empty-domain composition specification](horizontal-viewport-empty-domain.md).
+A PointsAddedToRight, LeftEdgeShifted or HistoricalInsertion transition must advance the base index. Reset may move it in either direction and always requires a concrete new base index. Clearing SharedTimeDomain is not a viewport Reset; see the [empty-domain composition specification](horizontal-viewport-empty-domain.md).
 
 ## Mapping from the shared time domain
 
 The caller can map SharedTimeDomain outcomes without making the scale module depend on the data module:
 
 - InsertTimeOutcome::Appended maps to PointsAddedToRight.
-- InsertTimeOutcome::InsertedHistorical maps to LeftEdgeShifted only when the first shared time point moved earlier; otherwise it maps to PointsAddedToRight.
+- InsertTimeOutcome::InsertedHistorical maps to LeftEdgeShifted when the first shared time point moved earlier. An insertion within the existing domain maps to HistoricalInsertion with its new logical index.
 - A full domain replacement/rebuild maps to Reset.
 - InsertTimeOutcome::AlreadyPresent does not advance the shared base index and does not require a viewport domain update.
 
@@ -48,18 +49,18 @@ right_offset' = right_offset - (new_base_index - old_base_index)
 
 This preserves the visible logical interval, subject to active bar-spacing, data-bound, and fixed-edge constraints.
 
-When the caller supplies an active `HorizontalViewportTransitionSnapshot` through `update_data_domain_with_transition`, the same appended logical-index delta is subtracted from its captured right offset. This keeps an in-progress scroll/scale transition anchored to the compensated viewport instead of restoring its pre-append absolute offset. The snapshot bar spacing is retained. Snapshot and viewport candidates are committed together; validation failure leaves both unchanged. Follow-new-bar, left-edge-shift, and reset transitions do not compensate the snapshot.
+When the caller supplies an active `HorizontalViewportTransitionSnapshot` through `update_data_domain_with_transition`, the same appended logical-index delta is subtracted from its captured right offset. This keeps an in-progress scroll/scale transition anchored to the compensated viewport instead of restoring its pre-append absolute offset. The snapshot bar spacing is retained. Snapshot and viewport candidates are committed together; validation failure leaves both unchanged. Follow-new-bar, left-edge-shift, reset, and historical insertions at or before the visible range do not compensate the snapshot. A historical insertion strictly after the visible range compensates the snapshot by the full base-index delta.
 
 When the viewport follows, the right offset is not shifted, so the visible logical range advances with the new base.
 
-LeftEdgeShifted and Reset update the base without append compensation.
+LeftEdgeShifted and Reset update the base without append compensation. HistoricalInsertion applies anchor-aware compensation only when the inserted coordinate is after the visible range.
 
 ## API
 
 - set_shift_visible_range_on_new_bar and shift_visible_range_on_new_bar configure/read follow behavior.
 - set_allow_shift_visible_range_on_whitespace_replacement and its getter configure/read whitespace replacement behavior.
 - update_data_domain applies a classified domain transition transactionally.
-- Invalid append/left-edge transitions return InvalidDataDomainTransition without mutating the viewport.
+- Invalid append/left-edge/historical-insertion transitions return InvalidDataDomainTransition without mutating the viewport.
 
 ## Deferred behavior
 

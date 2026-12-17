@@ -13,6 +13,13 @@ pub enum HorizontalDataDomainChange {
     },
     /// The first time point moved left, shifting existing logical indices.
     LeftEdgeShifted { new_base_index: LogicalIndex },
+    /// A historical coordinate was inserted into the existing logical domain.
+    /// When it is after the visible range, preserve existing visible indices by
+    /// compensating the right offset. Otherwise preserve the right-side data anchor.
+    HistoricalInsertion {
+        insertion_index: LogicalIndex,
+        new_base_index: LogicalIndex,
+    },
     /// The domain was replaced or rebuilt; no viewport compensation is applied.
     Reset { new_base_index: LogicalIndex },
 }
@@ -86,6 +93,22 @@ impl HorizontalViewport {
                 let delta =
                     ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
                 (new_base_index, !should_follow, delta)
+            }
+            HorizontalDataDomainChange::HistoricalInsertion {
+                insertion_index,
+                new_base_index,
+            } => {
+                if new_base_index <= old_base_index
+                    || insertion_index.get() < 0
+                    || insertion_index > new_base_index
+                {
+                    return Err(ViewportError::InvalidDataDomainTransition);
+                }
+                let visible = self.visible_range()?;
+                let insertion_is_after_view = insertion_index.get() as f64 > visible.to().get();
+                let delta =
+                    ((new_base_index.get() as i128) - (old_base_index.get() as i128)) as f64;
+                (new_base_index, insertion_is_after_view, delta)
             }
             HorizontalDataDomainChange::LeftEdgeShifted { new_base_index } => {
                 if new_base_index <= old_base_index {
