@@ -117,6 +117,19 @@ impl SharedTimeDomain {
         }
     }
 
+    /// Appends a prevalidated coordinate without another fallible lookup.
+    ///
+    /// The chart data coordinator calls this only after validating the complete
+    /// batch, including time-domain compatibility and strict tail ordering.
+    pub(crate) fn append_validated(&mut self, point: TimePoint) {
+        debug_assert!(self.domain.is_none_or(|domain| domain == point.domain()));
+        debug_assert!(self.points.last().is_none_or(|latest| {
+            latest.cmp_same_domain(point).is_some_and(|ordering| ordering.is_lt())
+        }));
+        self.points.push(point);
+        self.domain = Some(point.domain());
+    }
+
     /// Returns the logical index for an exact time coordinate.
     pub fn index_of(&self, point: TimePoint) -> Option<LogicalIndex> {
         if self.domain != Some(point.domain()) {
