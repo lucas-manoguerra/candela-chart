@@ -321,6 +321,14 @@ impl RenderScene {
         Ok(())
     }
 
+    /// Moves commands from a fully validated scene while preserving their order.
+    ///
+    /// Builders use this only after all fallible geometry work has completed,
+    /// keeping destination mutation transactional without cloning primitives.
+    pub(crate) fn append_scene(&mut self, mut other: Self) {
+        self.commands.append(&mut other.commands);
+    }
+
     pub fn commands(&self) -> &[SceneCommand] {
         &self.commands
     }
@@ -439,6 +447,66 @@ mod tests {
             ),
             Err(SceneError::NonPositiveRadius)
         );
+    }
+
+    #[test]
+    fn append_scene_moves_validated_commands_in_order() {
+        let color = Color::rgba(1, 2, 3, 255);
+        let mut destination = RenderScene::new();
+        destination
+            .push(
+                7,
+                Primitive::Rectangle {
+                    bounds: Rect::new(point(0.0, 0.0), 2.0, 2.0).unwrap(),
+                    fill: Some(color),
+                    stroke: None,
+                },
+            )
+            .unwrap();
+
+        let points = vec![point(1.0, 1.0), point(2.0, 2.0)];
+        let points_ptr = points.as_ptr();
+        let mut pending = RenderScene::new();
+        pending
+            .push(
+                -2,
+                Primitive::Polyline {
+                    points,
+                    stroke: stroke(),
+                },
+            )
+            .unwrap();
+        pending
+            .push(
+                4,
+                Primitive::Text {
+                    origin: point(3.0, 3.0),
+                    content: "moved".into(),
+                    size: 10.0,
+                    color,
+                },
+            )
+            .unwrap();
+
+        destination.append_scene(pending);
+
+        assert_eq!(destination.len(), 3);
+        assert_eq!(
+            destination
+                .commands()
+                .iter()
+                .map(SceneCommand::layer)
+                .collect::<Vec<_>>(),
+            [7, -2, 4]
+        );
+        assert!(matches!(
+            destination.commands()[1].primitive(),
+            Primitive::Polyline { points, .. } if points.as_ptr() == points_ptr
+        ));
+        assert!(matches!(
+            destination.commands()[2].primitive(),
+            Primitive::Text { content, .. } if content == "moved"
+        ));
     }
 
     #[test]
