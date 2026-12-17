@@ -22,11 +22,7 @@ fn time_point(milliseconds: i64) -> TimePoint {
 }
 
 fn observation(milliseconds: i64, value: f64) -> Observation<FiniteValue> {
-    Observation::value(
-        time_point(milliseconds),
-        FiniteValue::new(value).unwrap(),
-    )
-    .unwrap()
+    Observation::value(time_point(milliseconds), FiniteValue::new(value).unwrap()).unwrap()
 }
 
 /// Builds each fixture before Divan starts timing the measured operation.
