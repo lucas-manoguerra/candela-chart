@@ -1,5 +1,5 @@
 use candela_chart::{
-    chart::{ChartModel, SeriesHandle, SeriesKind, SeriesValueKind},
+    chart::{ChartModel, SeriesDataReplacement, SeriesHandle, SeriesKind, SeriesValueKind},
     data::Observation,
     time::{TimePoint, UtcTimestamp},
     values::FiniteValue,
@@ -47,6 +47,45 @@ fn fixture(series_count: usize) -> Fixture {
     }
 
     (chart, handles)
+}
+
+type ReplacementFixture = (
+    ChartModel,
+    Vec<SeriesHandle>,
+    Vec<Vec<Observation<FiniteValue>>>,
+);
+
+fn replacement_fixture(series_count: usize) -> ReplacementFixture {
+    let mut chart = ChartModel::new().unwrap();
+    let mut handles = Vec::with_capacity(series_count);
+    let mut replacements = Vec::with_capacity(series_count);
+
+    for series_index in 0..series_count {
+        let handle = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let current = (0..DATA_POINTS)
+            .map(|index| {
+                observation(
+                    i64::try_from(index * 2).unwrap(),
+                    index as f64 + series_index as f64,
+                )
+            })
+            .collect();
+        let replacement = (0..DATA_POINTS)
+            .map(|index| {
+                observation(
+                    i64::try_from(index * 2).unwrap(),
+                    index as f64 + series_index as f64 + 1.0,
+                )
+            })
+            .collect();
+        chart.set_scalar_data(handle, current).unwrap();
+        handles.push(handle);
+        replacements.push(replacement);
+    }
+
+    (chart, handles, replacements)
 }
 
 /// Builds a fixture where each series owns a disjoint time interval.
@@ -139,6 +178,41 @@ mod chart_data_layer_unique_pop {
             .bench_local_refs(|(chart, handles)| {
                 let removed = chart.pop_scalar(handles[0], 1).unwrap();
                 black_box(removed.len());
+            });
+    }
+}
+
+#[divan::bench_group(sample_count = 20, sample_size = 20)]
+mod batch_replacement {
+    use super::*;
+
+    #[divan::bench(args = [1, 10, 50, 100])]
+    fn sequential_replacement(bencher: Bencher, series_count: usize) {
+        bencher
+            .with_inputs(|| replacement_fixture(series_count))
+            .bench_local_refs(|(chart, handles, replacements)| {
+                for (handle, data) in handles.iter().copied().zip(replacements.iter_mut()) {
+                    chart
+                        .set_scalar_data(handle, std::mem::take(data))
+                        .unwrap();
+                }
+                black_box(chart.data().shared_time_domain().len());
+            });
+    }
+
+    #[divan::bench(args = [1, 10, 50, 100])]
+    fn atomic_batch_replacement(bencher: Bencher, series_count: usize) {
+        bencher
+            .with_inputs(|| replacement_fixture(series_count))
+            .bench_local_refs(|(chart, handles, replacements)| {
+                let updates = handles
+                    .iter()
+                    .copied()
+                    .zip(replacements.iter_mut().map(std::mem::take))
+                    .map(|(handle, data)| SeriesDataReplacement::scalar(handle, data))
+                    .collect();
+                chart.set_series_data(updates).unwrap();
+                black_box(chart.data().shared_time_domain().len());
             });
     }
 }
