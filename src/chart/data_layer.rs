@@ -218,14 +218,6 @@ impl PreparedSeriesUpdate {
         }
     }
 
-    fn outcome(&self) -> UpdateOutcome {
-        match self {
-            Self::Scalar { outcome, .. }
-            | Self::Volume { outcome, .. }
-            | Self::Ohlc { outcome, .. } => *outcome,
-        }
-    }
-
     fn observation_index(&self) -> usize {
         match self {
             Self::Scalar {
