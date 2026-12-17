@@ -60,6 +60,34 @@ impl SeriesData {
         };
         Ok(index)
     }
+    fn index_map_with_inserted_time(
+        &self,
+        domain: &SharedTimeDomain,
+        insertion_index: usize,
+        time: TimePoint,
+    ) -> Result<SeriesIndexMap, ChartError> {
+        let index = match self {
+            Self::Scalar(b) => SeriesIndexMap::new_with_inserted_time(
+                b.observations(),
+                insertion_index,
+                time,
+                domain,
+            )?,
+            Self::Volume(b) => SeriesIndexMap::new_with_inserted_time(
+                b.observations(),
+                insertion_index,
+                time,
+                domain,
+            )?,
+            Self::Ohlc(b) => SeriesIndexMap::new_with_inserted_time(
+                b.observations(),
+                insertion_index,
+                time,
+                domain,
+            )?,
+        };
+        Ok(index)
+    }
     fn len(&self) -> usize {
         match self {
             Self::Scalar(b) => b.len(),
@@ -271,13 +299,26 @@ impl ChartDataLayer {
         id: SeriesId,
         p: Observation<FiniteValue>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => buffer.preview_historical_update(&p)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = buffer.update_historical(p)?;
-        self.commit_replacement(id, SeriesData::Scalar(buffer))?;
+        let outcome = plan.outcome();
+        let prepared = if outcome == UpdateOutcome::InsertedHistorical {
+            Some(self.prepare_historical_insertion(id, plan.index(), p.time())?)
+        } else {
+            None
+        };
+        let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the historical update");
+        };
+        let applied = buffer.apply_historical_update(p, plan);
+        debug_assert_eq!(applied, outcome);
+        if let Some((domain, indexes)) = prepared {
+            self.domain = domain;
+            self.indexes = indexes;
+        }
         Ok(outcome)
     }
     pub fn update_volume_historical(
@@ -285,13 +326,26 @@ impl ChartDataLayer {
         id: SeriesId,
         p: Observation<VolumeValue>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Volume(buffer)) => buffer.clone(),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => buffer.preview_historical_update(&p)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = buffer.update_historical(p)?;
-        self.commit_replacement(id, SeriesData::Volume(buffer))?;
+        let outcome = plan.outcome();
+        let prepared = if outcome == UpdateOutcome::InsertedHistorical {
+            Some(self.prepare_historical_insertion(id, plan.index(), p.time())?)
+        } else {
+            None
+        };
+        let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the historical update");
+        };
+        let applied = buffer.apply_historical_update(p, plan);
+        debug_assert_eq!(applied, outcome);
+        if let Some((domain, indexes)) = prepared {
+            self.domain = domain;
+            self.indexes = indexes;
+        }
         Ok(outcome)
     }
     pub fn update_ohlc_historical(
@@ -299,13 +353,26 @@ impl ChartDataLayer {
         id: SeriesId,
         p: Observation<Ohlc>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
+        let plan = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => buffer.preview_historical_update(&p)?,
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        let outcome = buffer.update_historical(p)?;
-        self.commit_replacement(id, SeriesData::Ohlc(buffer))?;
+        let outcome = plan.outcome();
+        let prepared = if outcome == UpdateOutcome::InsertedHistorical {
+            Some(self.prepare_historical_insertion(id, plan.index(), p.time())?)
+        } else {
+            None
+        };
+        let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the historical update");
+        };
+        let applied = buffer.apply_historical_update(p, plan);
+        debug_assert_eq!(applied, outcome);
+        if let Some((domain, indexes)) = prepared {
+            self.domain = domain;
+            self.indexes = indexes;
+        }
         Ok(outcome)
     }
 
@@ -519,6 +586,38 @@ impl ChartDataLayer {
         let appended = index.append_observation(logical_index, observation_index);
         debug_assert!(appended);
         Ok(())
+    }
+
+    /// Prepares a historical insertion using borrowed series data and a virtual target point.
+    fn prepare_historical_insertion(
+        &self,
+        id: SeriesId,
+        insertion_index: usize,
+        time: TimePoint,
+    ) -> Result<(SharedTimeDomain, BTreeMap<SeriesId, SeriesIndexMap>), ChartError> {
+        let target = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
+        if insertion_index > target.len() {
+            return Err(DataError::ObservationTimeNotInSharedDomain.into());
+        }
+
+        let mut points = Vec::new();
+        for data in self.series.values() {
+            data.append_times(&mut points);
+        }
+        points.push(time);
+        let domain = SharedTimeDomain::from_time_points(points)?;
+
+        let mut indexes = BTreeMap::new();
+        for (series_id, data) in &self.series {
+            let index = if *series_id == id {
+                data.index_map_with_inserted_time(&domain, insertion_index, time)?
+            } else {
+                data.index_map(&domain, data.len())?
+            };
+            indexes.insert(*series_id, index);
+        }
+
+        Ok((domain, indexes))
     }
 
     /// Prepares the post-pop domain and indexes from borrowed retained slices.

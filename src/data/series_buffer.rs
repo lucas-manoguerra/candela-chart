@@ -41,6 +41,22 @@ pub(crate) enum UpdatePlan {
     ReplaceLatest { index: usize },
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) struct HistoricalUpdatePlan {
+    index: usize,
+    outcome: UpdateOutcome,
+}
+
+impl HistoricalUpdatePlan {
+    pub(crate) const fn index(self) -> usize {
+        self.index
+    }
+
+    pub(crate) const fn outcome(self) -> UpdateOutcome {
+        self.outcome
+    }
+}
+
 impl UpdatePlan {
     pub(crate) const fn outcome(self) -> UpdateOutcome {
         match self {
@@ -161,11 +177,11 @@ impl<T: ChartValue> SeriesBuffer<T> {
 
     /// Inserts or replaces an observation at any time while preserving order.
     /// This operation may shift the vector and is not intended for hot paths.
-    pub fn update_historical(
-        &mut self,
-        observation: Observation<T>,
-    ) -> Result<UpdateOutcome, DataError> {
-        validate_observation(&observation)?;
+    pub(crate) fn preview_historical_update(
+        &self,
+        observation: &Observation<T>,
+    ) -> Result<HistoricalUpdatePlan, DataError> {
+        validate_observation(observation)?;
         self.validate_time_domain(observation.time())?;
 
         let target = observation.time();
@@ -183,20 +199,50 @@ impl<T: ChartValue> SeriesBuffer<T> {
                 Ordering::Less => low = middle + 1,
                 Ordering::Greater => high = middle,
                 Ordering::Equal => {
-                    self.observations[middle] = observation;
-                    return if middle + 1 == self.observations.len() {
-                        Ok(UpdateOutcome::ReplacedLatest)
+                    let outcome = if middle + 1 == self.observations.len() {
+                        UpdateOutcome::ReplacedLatest
                     } else {
-                        Ok(UpdateOutcome::ReplacedHistorical)
+                        UpdateOutcome::ReplacedHistorical
                     };
+                    return Ok(HistoricalUpdatePlan {
+                        index: middle,
+                        outcome,
+                    });
                 }
             }
         }
 
-        let domain = target.domain();
-        self.observations.insert(low, observation);
-        self.domain.get_or_insert(domain);
-        Ok(UpdateOutcome::InsertedHistorical)
+        Ok(HistoricalUpdatePlan {
+            index: low,
+            outcome: UpdateOutcome::InsertedHistorical,
+        })
+    }
+
+    /// Applies a previously validated historical update without a fallible path.
+    pub(crate) fn apply_historical_update(
+        &mut self,
+        observation: Observation<T>,
+        plan: HistoricalUpdatePlan,
+    ) -> UpdateOutcome {
+        match plan.outcome {
+            UpdateOutcome::InsertedHistorical => {
+                self.domain.get_or_insert(observation.time().domain());
+                self.observations.insert(plan.index, observation);
+            }
+            UpdateOutcome::ReplacedLatest | UpdateOutcome::ReplacedHistorical => {
+                self.observations[plan.index] = observation;
+            }
+            UpdateOutcome::Appended => unreachable!("historical plans cannot append"),
+        }
+        plan.outcome
+    }
+
+    pub fn update_historical(
+        &mut self,
+        observation: Observation<T>,
+    ) -> Result<UpdateOutcome, DataError> {
+        let plan = self.preview_historical_update(&observation)?;
+        Ok(self.apply_historical_update(observation, plan))
     }
 
     /// Removes exactly `count` tail observations, preserving state on invalid counts.

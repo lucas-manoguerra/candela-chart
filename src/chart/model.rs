@@ -395,6 +395,60 @@ mod tests {
         assert_eq!(area_index.shared_domain_len(), 4);
     }
     #[test]
+    fn historical_insertions_rebuild_indexes_without_cloning_series_buffers() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(3_000), 3.0)],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(2_000), 20.0),
+                    scalar(timestamp(4_000), 40.0),
+                ],
+            )
+            .unwrap();
+
+        assert_eq!(
+            chart.update_scalar_historical(line, scalar(timestamp(2_000), 2.0)),
+            Ok(UpdateOutcome::InsertedHistorical)
+        );
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 4);
+        let line_index = chart.data().index_map(line.series_id()).unwrap();
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(
+            line_index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(1)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(1)),
+            Some(0)
+        );
+
+        let before = line_index.clone();
+        assert_eq!(
+            chart.update_scalar_historical(line, scalar(timestamp(2_000), 22.0)),
+            Ok(UpdateOutcome::ReplacedHistorical)
+        );
+        assert_eq!(chart.data().index_map(line.series_id()).unwrap(), &before);
+        assert_eq!(
+            chart.data().scalar_data(line.series_id()).unwrap()[1].value_ref(),
+            Some(&FiniteValue::new(22.0).unwrap())
+        );
+    }
+
+    #[test]
     fn pop_rebuilds_indexes_from_retained_data_without_losing_shared_coordinates() {
         let mut chart = ChartModel::new().unwrap();
         let line = chart
