@@ -451,7 +451,7 @@ impl ChartDataLayer {
         if n == 0 {
             return Ok(Vec::new());
         }
-        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let prepared = self.prepare_pop(id, retained_len)?;
         let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
             unreachable!("series kind was validated before preparing the pop");
         };
@@ -486,7 +486,7 @@ impl ChartDataLayer {
         if n == 0 {
             return Ok(Vec::new());
         }
-        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let prepared = self.prepare_pop(id, retained_len)?;
         let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
             unreachable!("series kind was validated before preparing the pop");
         };
@@ -521,7 +521,7 @@ impl ChartDataLayer {
         if n == 0 {
             return Ok(Vec::new());
         }
-        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let prepared = self.prepare_pop(id, retained_len)?;
         let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
             unreachable!("series kind was validated before preparing the pop");
         };
