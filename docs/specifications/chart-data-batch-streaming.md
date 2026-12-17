@@ -28,7 +28,7 @@ Results preserve request order and report `Appended` or `ReplacedLatest` for eac
 
 - An update at the series' latest timestamp replaces that observation and leaves the domain/indexes unchanged.
 - An append at a coordinate already present in the chart domain adds only the observation-to-logical mapping for the target series.
-- New tail coordinates from all updates are sorted and deduplicated before publication.
+- New tail coordinates from all updates are sorted and deduplicated before publication. A whitespace observation still occupies its logical slot, and series omitted from the batch receive the extended shared-domain mapping with an empty value slot.
 - Each distinct new coordinate is appended once to the shared domain and once to every series reverse map. Multiple series may therefore append at the same timestamp without creating duplicate logical coordinates.
 - A batch may contain both latest replacements and appends.
 - A timestamp that would require historical insertion into the shared domain is rejected; use the historical correction API instead.
