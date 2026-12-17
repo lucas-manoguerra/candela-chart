@@ -122,6 +122,14 @@ impl SeriesUpdate {
         self.handle
     }
 
+    pub const fn time(&self) -> crate::time::TimePoint {
+        match &self.input {
+            SeriesUpdateInput::Scalar(point) => point.time(),
+            SeriesUpdateInput::Volume(point) => point.time(),
+            SeriesUpdateInput::Ohlc(point) => point.time(),
+        }
+    }
+
     pub fn input(self) -> SeriesUpdateInput {
         self.input
     }
@@ -170,6 +178,14 @@ impl SeriesHistoricalUpdate {
 
     pub const fn handle(&self) -> SeriesHandle {
         self.handle
+    }
+
+    pub const fn time(&self) -> crate::time::TimePoint {
+        match &self.input {
+            SeriesHistoricalUpdateInput::Scalar(point) => point.time(),
+            SeriesHistoricalUpdateInput::Volume(point) => point.time(),
+            SeriesHistoricalUpdateInput::Ohlc(point) => point.time(),
+        }
     }
 
     pub fn input(self) -> SeriesHistoricalUpdateInput {
