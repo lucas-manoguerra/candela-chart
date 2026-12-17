@@ -67,7 +67,10 @@ impl ChartModel {
     /// Returns the chart-owned price-scale registry.
     pub fn price_scales(&self) -> &super::PanePriceScaleRegistry { &self.price_scales }
 
-    pub fn price_scales_mut(&mut self) -> &mut super::PanePriceScaleRegistry { &mut self.price_scales }
+    pub fn price_scale_state_mut(&mut self, id: PriceScaleId) -> Result<&mut crate::scale::PriceScaleState, ChartError> {
+        self.active()?;
+        self.price_scales.scale_mut(id).map(|scale| scale.state_mut()).map_err(ChartError::PriceScale)
+    }
 
     /// Adds an additional independent price axis to a pane.
     pub fn add_price_scale(&mut self, pane: PaneId, side: PriceAxisSide, options: PriceScaleOptions) -> Result<PriceScaleId, ChartError> {
@@ -109,6 +112,9 @@ impl ChartModel {
     /// Removes an empty non-primary pane.
     pub fn remove_pane(&mut self, pane: PaneId) -> Result<(), ChartError> {
         self.active()?;
+        if pane == self.panes.primary_pane() {
+            return Err(ChartError::Pane(super::PaneRegistryError::PrimaryPaneRemoval));
+        }
         self.price_scales.remove_pane(pane).map_err(ChartError::PriceScale)?;
         self.panes.remove_pane(pane).map_err(ChartError::Pane)
     }
