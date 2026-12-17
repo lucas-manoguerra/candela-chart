@@ -8,6 +8,7 @@
 - The 211-symbol root-reachable Rust re-export inventory is recorded in [rust-public-api-inventory.md](rust-public-api-inventory.md), with 984 associated declarations indexed in [rust-public-associated-api-inventory.md](rust-public-associated-api-inventory.md); signature-level upstream reconciliation remains open.
 - The published v5.3.0 package declaration bundle is independently inventoried in [lightweight-charts-v5.3-public-api-inventory.md](lightweight-charts-v5.3-public-api-inventory.md): 221 top-level declarations with explicit Candela disposition and scenario crosswalk.
 - Core published API member signatures are reconciled per method in [lightweight-charts-v5.3-method-signature-crosswalk.md](lightweight-charts-v5.3-method-signature-crosswalk.md).
+- Full exact declaration syntax for all 221 published symbols is preserved in [lightweight-charts-v5.3-published-signature-index.md](lightweight-charts-v5.3-published-signature-index.md).
 - Existing Rust test names by cited target module are indexed in [lightweight-charts-v5.3-scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md); this does not replace assertion-level conformance review.
 
 ## Status vocabulary

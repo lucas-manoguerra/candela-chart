@@ -5,6 +5,7 @@
 - This file inventories every top-level declaration in the published bundle, including six built-in series declarations exported through aliases.
 - Status describes the closest Candela Rust equivalent, not the presence of a similarly named primitive. It is intentionally conservative.
 - Core method signatures and per-method scenario/status mapping are in [the method signature crosswalk](lightweight-charts-v5.3-method-signature-crosswalk.md) (154 members across 18 interfaces).
+- Exact published declaration blocks for all 221 top-level symbols are preserved in the [complete signature index](lightweight-charts-v5.3-published-signature-index.md), including all generic constraints, overloads, optional markers and property types.
 
 ## Snapshot
 
