@@ -22,7 +22,17 @@ impl ChartDataLayer {
     pub fn scalar_data(&self,id:SeriesId)->Option<&[Observation<FiniteValue>]>{match self.series.get(&id)?{SeriesData::Scalar(b)=>Some(b.observations()),_=>None}}
     pub fn volume_data(&self,id:SeriesId)->Option<&[Observation<VolumeValue>]>{match self.series.get(&id)?{SeriesData::Volume(b)=>Some(b.observations()),_=>None}}
     pub fn ohlc_data(&self,id:SeriesId)->Option<&[Observation<Ohlc>]>{match self.series.get(&id)?{SeriesData::Ohlc(b)=>Some(b.observations()),_=>None}}
-    pub(crate) fn insert_series(&mut self,id:SeriesId,kind:SeriesValueKind){self.series.insert(id,SeriesData::new(kind));self.indexes.insert(id,SeriesIndexMap::empty());}
+    pub(crate) fn insert_series(&mut self, id: SeriesId, kind: SeriesValueKind) -> Result<(), ChartError> {
+        let data = SeriesData::new(kind);
+        let index = match &data {
+            SeriesData::Scalar(buffer) => SeriesIndexMap::new(buffer, &self.domain)?,
+            SeriesData::Volume(buffer) => SeriesIndexMap::new(buffer, &self.domain)?,
+            SeriesData::Ohlc(buffer) => SeriesIndexMap::new(buffer, &self.domain)?,
+        };
+        self.series.insert(id, data);
+        self.indexes.insert(id, index);
+        Ok(())
+    }
     pub(crate) fn remove_series(&mut self,id:SeriesId)->Result<(),ChartError>{if !self.series.contains_key(&id){return Err(ChartError::UnknownSeries)}let mut c=self.series.clone();c.remove(&id);self.commit(c)}
 
     pub fn set_scalar_data(&mut self,id:SeriesId,d:Vec<Observation<FiniteValue>>)->Result<(),ChartError>{let mut c=self.series.clone();match c.get_mut(&id){Some(SeriesData::Scalar(b))=>b.replace_all(d)?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)}self.commit(c)}
