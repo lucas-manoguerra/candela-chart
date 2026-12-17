@@ -94,9 +94,7 @@ impl ChartDataLayer {
         if !self.series.contains_key(&id) {
             return Err(ChartError::UnknownSeries);
         }
-        let mut c = self.series.clone();
-        c.remove(&id);
-        self.commit(c)
+        self.commit_removal(id)
     }
 
     pub fn set_scalar_data(
@@ -104,39 +102,39 @@ impl ChartDataLayer {
         id: SeriesId,
         d: Vec<Observation<FiniteValue>>,
     ) -> Result<(), ChartError> {
-        let mut c = self.series.clone();
-        match c.get_mut(&id) {
-            Some(SeriesData::Scalar(b)) => b.replace_all(d)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
-        }
-        self.commit(c)
+        };
+        buffer.replace_all(d)?;
+        self.commit_replacement(id, SeriesData::Scalar(buffer))
     }
     pub fn set_volume_data(
         &mut self,
         id: SeriesId,
         d: Vec<Observation<VolumeValue>>,
     ) -> Result<(), ChartError> {
-        let mut c = self.series.clone();
-        match c.get_mut(&id) {
-            Some(SeriesData::Volume(b)) => b.replace_all(d)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
-        }
-        self.commit(c)
+        };
+        buffer.replace_all(d)?;
+        self.commit_replacement(id, SeriesData::Volume(buffer))
     }
     pub fn set_ohlc_data(
         &mut self,
         id: SeriesId,
         d: Vec<Observation<Ohlc>>,
     ) -> Result<(), ChartError> {
-        let mut c = self.series.clone();
-        match c.get_mut(&id) {
-            Some(SeriesData::Ohlc(b)) => b.replace_all(d)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
-        }
-        self.commit(c)
+        };
+        buffer.replace_all(d)?;
+        self.commit_replacement(id, SeriesData::Ohlc(buffer))
     }
 
     pub fn update_scalar(
@@ -240,42 +238,42 @@ impl ChartDataLayer {
         id: SeriesId,
         p: Observation<FiniteValue>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut c = self.series.clone();
-        let o = match c.get_mut(&id) {
-            Some(SeriesData::Scalar(b)) => b.update_historical(p)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(o)
+        let outcome = buffer.update_historical(p)?;
+        self.commit_replacement(id, SeriesData::Scalar(buffer))?;
+        Ok(outcome)
     }
     pub fn update_volume_historical(
         &mut self,
         id: SeriesId,
         p: Observation<VolumeValue>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut c = self.series.clone();
-        let o = match c.get_mut(&id) {
-            Some(SeriesData::Volume(b)) => b.update_historical(p)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(o)
+        let outcome = buffer.update_historical(p)?;
+        self.commit_replacement(id, SeriesData::Volume(buffer))?;
+        Ok(outcome)
     }
     pub fn update_ohlc_historical(
         &mut self,
         id: SeriesId,
         p: Observation<Ohlc>,
     ) -> Result<UpdateOutcome, ChartError> {
-        let mut c = self.series.clone();
-        let o = match c.get_mut(&id) {
-            Some(SeriesData::Ohlc(b)) => b.update_historical(p)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(o)
+        let outcome = buffer.update_historical(p)?;
+        self.commit_replacement(id, SeriesData::Ohlc(buffer))?;
+        Ok(outcome)
     }
 
     pub fn pop_scalar(
@@ -283,42 +281,42 @@ impl ChartDataLayer {
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<FiniteValue>>, ChartError> {
-        let mut c = self.series.clone();
-        let r = match c.get_mut(&id) {
-            Some(SeriesData::Scalar(b)) => b.pop(n)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(r)
+        let removed = buffer.pop(n)?;
+        self.commit_replacement(id, SeriesData::Scalar(buffer))?;
+        Ok(removed)
     }
     pub fn pop_volume(
         &mut self,
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<VolumeValue>>, ChartError> {
-        let mut c = self.series.clone();
-        let r = match c.get_mut(&id) {
-            Some(SeriesData::Volume(b)) => b.pop(n)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(r)
+        let removed = buffer.pop(n)?;
+        self.commit_replacement(id, SeriesData::Volume(buffer))?;
+        Ok(removed)
     }
     pub fn pop_ohlc(
         &mut self,
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<Ohlc>>, ChartError> {
-        let mut c = self.series.clone();
-        let r = match c.get_mut(&id) {
-            Some(SeriesData::Ohlc(b)) => b.pop(n)?,
+        let mut buffer = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
-        self.commit(c)?;
-        Ok(r)
+        let removed = buffer.pop(n)?;
+        self.commit_replacement(id, SeriesData::Ohlc(buffer))?;
+        Ok(removed)
     }
 
     pub(crate) fn clear(&mut self) {
@@ -445,6 +443,77 @@ impl ChartDataLayer {
             .expect("series index was validated before publishing the update");
         let appended = index.append_observation(logical_index, observation_index);
         debug_assert!(appended);
+        Ok(())
+    }
+
+    fn commit_removal(&mut self, id: SeriesId) -> Result<(), ChartError> {
+        if !self.series.contains_key(&id) {
+            return Err(ChartError::UnknownSeries);
+        }
+
+        let mut points = Vec::new();
+        for (series_id, data) in &self.series {
+            if *series_id != id {
+                data.append_times(&mut points);
+            }
+        }
+        let domain = SharedTimeDomain::from_time_points(points)?;
+        let mut indexes = BTreeMap::new();
+        for (series_id, data) in &self.series {
+            if *series_id == id {
+                continue;
+            }
+            let index = match data {
+                SeriesData::Scalar(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+                SeriesData::Volume(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+                SeriesData::Ohlc(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+            };
+            indexes.insert(*series_id, index);
+        }
+
+        self.series.remove(&id);
+        self.domain = domain;
+        self.indexes = indexes;
+        Ok(())
+    }
+
+    fn commit_replacement(
+        &mut self,
+        id: SeriesId,
+        replacement: SeriesData,
+    ) -> Result<(), ChartError> {
+        if !self.series.contains_key(&id) {
+            return Err(ChartError::UnknownSeries);
+        }
+
+        let mut points = Vec::new();
+        for (series_id, current) in &self.series {
+            if *series_id == id {
+                replacement.append_times(&mut points);
+            } else {
+                current.append_times(&mut points);
+            }
+        }
+        let domain = SharedTimeDomain::from_time_points(points)?;
+        let mut indexes = BTreeMap::new();
+        for (series_id, current) in &self.series {
+            let data = if *series_id == id {
+                &replacement
+            } else {
+                current
+            };
+            let index = match data {
+                SeriesData::Scalar(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+                SeriesData::Volume(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+                SeriesData::Ohlc(buffer) => SeriesIndexMap::new(buffer, &domain)?,
+            };
+            indexes.insert(*series_id, index);
+        }
+
+        // Publish only after the replacement domain and every index validate.
+        self.series.insert(id, replacement);
+        self.domain = domain;
+        self.indexes = indexes;
         Ok(())
     }
 
