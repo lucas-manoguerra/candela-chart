@@ -5,6 +5,7 @@ use super::{
 };
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
+    layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
@@ -21,11 +22,15 @@ pub struct ChartModel {
     data_revision: u64,
     data_changes: VecDeque<ChartDataChange>,
     removed: bool,
+    panes: super::PaneRegistry,
+    next_pane_id: u64,
 }
 impl ChartModel {
     pub fn new() -> Result<Self, ChartError> {
+        let id = ChartId::allocate()?;
+        let primary_pane = PaneSpec::new(PaneId::new(1), 1.0, 40.0).map_err(ChartError::Layout)?;
         Ok(Self {
-            id: ChartId::allocate()?,
+            id,
             next_series_id: 1,
             series: BTreeMap::new(),
             order: Vec::new(),
@@ -33,6 +38,8 @@ impl ChartModel {
             data_revision: 0,
             data_changes: VecDeque::new(),
             removed: false,
+            panes: super::PaneRegistry::new(id, primary_pane),
+            next_pane_id: 2,
         })
     }
     pub const fn id(&self) -> ChartId {
@@ -46,6 +53,70 @@ impl ChartModel {
     }
     pub fn data(&self) -> &ChartDataLayer {
         &self.data
+    }
+
+    /// Returns the chart-owned pane registry.
+    pub fn panes(&self) -> &super::PaneRegistry {
+        &self.panes
+    }
+
+    /// Adds a pane and assigns its stable chart-local identity.
+    pub fn add_pane(&mut self, weight: f64, min_height: f64) -> Result<PaneId, ChartError> {
+        self.active()?;
+        let next = self
+            .next_pane_id
+            .checked_add(1)
+            .ok_or(ChartError::PaneIdExhausted)?;
+        let id = PaneId::new(self.next_pane_id);
+        let spec = PaneSpec::new(id, weight, min_height).map_err(ChartError::Layout)?;
+        self.panes.add_pane(spec).map_err(ChartError::Pane)?;
+        self.next_pane_id = next;
+        Ok(id)
+    }
+
+    /// Updates a pane's layout constraints without changing its identity.
+    pub fn set_pane_spec(&mut self, spec: PaneSpec) -> Result<(), ChartError> {
+        self.active()?;
+        self.panes.set_pane_spec(spec).map_err(ChartError::Pane)
+    }
+
+    /// Removes an empty non-primary pane.
+    pub fn remove_pane(&mut self, pane: PaneId) -> Result<(), ChartError> {
+        self.active()?;
+        self.panes.remove_pane(pane).map_err(ChartError::Pane)
+    }
+
+    /// Moves a live series to another pane without changing its identity.
+    pub fn move_series_to_pane(
+        &mut self,
+        handle: SeriesHandle,
+        target: PaneId,
+    ) -> Result<PaneId, ChartError> {
+        self.validate(handle)?;
+        self.panes
+            .move_series(handle, target)
+            .map_err(ChartError::Pane)
+    }
+
+    pub fn pane_for_series(&self, handle: SeriesHandle) -> Result<PaneId, ChartError> {
+        self.validate(handle)?;
+        self.panes.pane_for_series(handle).map_err(ChartError::Pane)
+    }
+
+    pub fn set_pane_order(&mut self, order: &[PaneId]) -> Result<(), ChartError> {
+        self.active()?;
+        self.panes.set_pane_order(order).map_err(ChartError::Pane)
+    }
+
+    /// Computes renderer-neutral geometry from the chart's current pane state.
+    pub fn compute_layout(
+        &self,
+        width: f64,
+        height: f64,
+        options: LayoutOptions,
+    ) -> Result<ChartLayout, ChartError> {
+        self.active()?;
+        ChartLayout::compute(width, height, self.panes.panes(), options).map_err(ChartError::Layout)
     }
 
     pub const fn data_revision(&self) -> u64 {
@@ -79,7 +150,14 @@ impl ChartModel {
             .checked_add(1)
             .ok_or(ChartError::SeriesIdExhausted)?;
         let h = SeriesHandle::new(self.id, id);
-        self.data.insert_series(id, v)?;
+        let primary_pane = self.panes.primary_pane();
+        self.panes
+            .register_series(h, primary_pane)
+            .map_err(ChartError::Pane)?;
+        if let Err(error) = self.data.insert_series(id, v) {
+            let _ = self.panes.unregister_series(h);
+            return Err(error);
+        }
         self.series
             .insert(id, SeriesDefinition::new(h, k, v, self.order.len()));
         self.order.push(id);
@@ -99,6 +177,7 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let previous_domain_len = self.data.shared_time_domain().len();
         self.data.remove_series(h.series_id())?;
+        self.panes.unregister_series(h).map_err(ChartError::Pane)?;
         self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
         self.refresh_order();
@@ -495,6 +574,13 @@ impl ChartModel {
         Ok(removed)
     }
     pub fn remove(&mut self) {
+        let handles: Vec<_> = self
+            .series_in_order()
+            .map(|definition| definition.handle())
+            .collect();
+        for handle in handles {
+            let _ = self.panes.unregister_series(handle);
+        }
         self.data.clear();
         self.series.clear();
         self.order.clear();
@@ -1042,5 +1128,89 @@ mod index_alignment_tests {
             index.observation_index_at(crate::data::LogicalIndex::new(0)),
             None
         );
+    }
+}
+
+#[cfg(test)]
+mod pane_lifecycle_tests {
+    use super::*;
+    use crate::{
+        chart::PaneRegistryError,
+        layout::{LayoutError, PaneId},
+    };
+
+    #[test]
+    fn chart_model_owns_series_pane_lifecycle() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+
+        assert_eq!(chart.pane_for_series(series), Ok(primary));
+        assert_eq!(chart.panes().series_count(), 1);
+
+        let secondary = chart.add_pane(1.0, 40.0).unwrap();
+        assert_eq!(chart.move_series_to_pane(series, secondary), Ok(primary));
+        assert_eq!(chart.pane_for_series(series), Ok(secondary));
+        assert_eq!(
+            chart.remove_pane(secondary),
+            Err(ChartError::Pane(PaneRegistryError::PaneNotEmpty))
+        );
+
+        chart.remove_series(series).unwrap();
+        assert_eq!(chart.panes().series_count(), 0);
+        chart.remove_pane(secondary).unwrap();
+        assert_eq!(chart.panes().panes().len(), 1);
+    }
+
+    #[test]
+    fn chart_layout_uses_current_pane_ownership_and_order() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let secondary = chart.add_pane(3.0, 40.0).unwrap();
+        chart.set_pane_order(&[secondary, primary]).unwrap();
+
+        let layout = chart
+            .compute_layout(800.0, 600.0, LayoutOptions::new(64.0, 24.0, 4.0).unwrap())
+            .unwrap();
+
+        assert_eq!(layout.panes().len(), 2);
+        assert_eq!(layout.panes()[0].id(), secondary);
+        assert_eq!(layout.panes()[1].id(), primary);
+        assert_eq!(layout.panes()[0].bounds().y(), 0.0);
+        assert!(layout.panes()[1].bounds().y() > layout.panes()[0].bounds().y());
+    }
+
+    #[test]
+    fn failed_pane_move_and_invalid_layout_leave_chart_state_unchanged() {
+        let mut chart = ChartModel::new().unwrap();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let primary = chart.panes().primary_pane();
+        let unknown = PaneId::new(u64::MAX);
+
+        assert_eq!(
+            chart.move_series_to_pane(series, unknown),
+            Err(ChartError::Pane(PaneRegistryError::UnknownPane))
+        );
+        assert_eq!(chart.pane_for_series(series), Ok(primary));
+        assert!(matches!(
+            chart.add_pane(f64::NAN, 40.0),
+            Err(ChartError::Layout(LayoutError::InvalidPaneWeight))
+        ));
+        assert_eq!(chart.panes().panes().len(), 1);
+    }
+
+    #[test]
+    fn removing_chart_releases_all_series_pane_ownership() {
+        let mut chart = ChartModel::new().unwrap();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        chart.remove();
+        assert_eq!(chart.panes().series_count(), 0);
+        assert_eq!(chart.pane_for_series(series), Err(ChartError::ChartRemoved));
     }
 }
