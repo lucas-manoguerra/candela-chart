@@ -7,7 +7,7 @@
 - Companion: [parity matrix](lightweight-charts-v5.3-parity-matrix.md)
 - Scenario inventory: **189 unique stable IDs** across 11 domains (CH 18, SR 31, TS 28, PS 17, PN 15, CR 10, IN 9, EX 18, DR 9, FM 15, PF 19).
 - Each scenario's final evidence cell includes an existing Rust test/source target or a proposed test target where the chart-level contract is not implemented yet.
-- Candidate test names discovered from the current Rust test listing are indexed in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 72 scenarios have existing lower-level test candidates and 117 remain without an executable matching test. This is discovery evidence only; assertion review remains open.
+- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 72 scenarios cite a target file/module containing executable tests and 117 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
 
 This catalog specifies observable behavior to reproduce. It is independently authored; it does not copy upstream implementation or tests. Scenario IDs are stable references for future Rust tests. A scenario is not passing merely because a lower-level primitive exists.
 
