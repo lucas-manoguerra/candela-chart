@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{ChartId, PaneRegistryError, PaneSpec, SeriesHandle, SeriesId};
+use super::{ChartId, PaneRegistryError, SeriesHandle, SeriesId};
+use crate::layout::{PaneId, PaneSpec};
 
 /// Chart-scoped runtime ownership of panes and their series.
 ///
@@ -11,9 +12,9 @@ use super::{ChartId, PaneRegistryError, PaneSpec, SeriesHandle, SeriesId};
 #[derive(Clone, Debug, PartialEq)]
 pub struct PaneRegistry {
     chart_id: ChartId,
-    primary_pane: super::PaneId,
+    primary_pane: PaneId,
     panes: Vec<PaneSpec>,
-    series: BTreeMap<SeriesId, (SeriesHandle, super::PaneId)>,
+    series: BTreeMap<SeriesId, (SeriesHandle, PaneId)>,
 }
 
 impl PaneRegistry {
@@ -31,7 +32,7 @@ impl PaneRegistry {
         self.chart_id
     }
 
-    pub const fn primary_pane(&self) -> super::PaneId {
+    pub const fn primary_pane(&self) -> PaneId {
         self.primary_pane
     }
 
@@ -39,7 +40,7 @@ impl PaneRegistry {
         &self.panes
     }
 
-    pub fn pane(&self, id: super::PaneId) -> Result<&PaneSpec, PaneRegistryError> {
+    pub fn pane(&self, id: PaneId) -> Result<&PaneSpec, PaneRegistryError> {
         self.panes
             .iter()
             .find(|pane| pane.id() == id)
@@ -65,7 +66,7 @@ impl PaneRegistry {
         Ok(())
     }
 
-    pub fn remove_pane(&mut self, id: super::PaneId) -> Result<(), PaneRegistryError> {
+    pub fn remove_pane(&mut self, id: PaneId) -> Result<(), PaneRegistryError> {
         if id == self.primary_pane {
             return Err(PaneRegistryError::PrimaryPaneRemoval);
         }
@@ -85,7 +86,7 @@ impl PaneRegistry {
     pub fn register_series(
         &mut self,
         handle: SeriesHandle,
-        pane: super::PaneId,
+        pane: PaneId,
     ) -> Result<(), PaneRegistryError> {
         self.validate_chart(handle)?;
         self.pane(pane)?;
@@ -99,7 +100,7 @@ impl PaneRegistry {
     pub fn unregister_series(
         &mut self,
         handle: SeriesHandle,
-    ) -> Result<super::PaneId, PaneRegistryError> {
+    ) -> Result<PaneId, PaneRegistryError> {
         self.validate_chart(handle)?;
         self.series
             .remove(&handle.series_id())
@@ -111,8 +112,8 @@ impl PaneRegistry {
     pub fn move_series(
         &mut self,
         handle: SeriesHandle,
-        target: super::PaneId,
-    ) -> Result<super::PaneId, PaneRegistryError> {
+        target: PaneId,
+    ) -> Result<PaneId, PaneRegistryError> {
         self.validate_chart(handle)?;
         self.pane(target)?;
         let (_, current) = self
@@ -127,7 +128,7 @@ impl PaneRegistry {
     pub fn pane_for_series(
         &self,
         handle: SeriesHandle,
-    ) -> Result<super::PaneId, PaneRegistryError> {
+    ) -> Result<PaneId, PaneRegistryError> {
         self.validate_chart(handle)?;
         self.series
             .get(&handle.series_id())
@@ -137,7 +138,7 @@ impl PaneRegistry {
 
     pub fn series_in_pane(
         &self,
-        pane: super::PaneId,
+        pane: PaneId,
     ) -> Result<impl Iterator<Item = SeriesHandle> + '_, PaneRegistryError> {
         self.pane(pane)?;
         Ok(self
@@ -150,7 +151,7 @@ impl PaneRegistry {
     /// Reorders panes while preserving the primary-pane identity.
     pub fn set_pane_order(
         &mut self,
-        order: &[super::PaneId],
+        order: &[PaneId],
     ) -> Result<(), PaneRegistryError> {
         if order.len() != self.panes.len() {
             return Err(PaneRegistryError::InvalidPaneOrder);
