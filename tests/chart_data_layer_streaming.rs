@@ -257,6 +257,73 @@ fn value_kind_mismatch_is_transactional() {
 }
 
 #[test]
+fn shared_batch_timestamp_is_deduplicated_and_whitespace_keeps_its_slot() {
+    let mut chart = ChartModel::new().unwrap();
+    let line = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    let area = chart
+        .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+        .unwrap();
+    let untouched = chart
+        .add_series(SeriesKind::Baseline, SeriesValueKind::Scalar)
+        .unwrap();
+
+    chart
+        .set_scalar_data(line, vec![scalar(1_000, 1.0)])
+        .unwrap();
+    chart
+        .set_scalar_data(area, vec![scalar(1_000, 10.0)])
+        .unwrap();
+    chart
+        .set_scalar_data(untouched, vec![scalar(1_000, 100.0)])
+        .unwrap();
+
+    let outcomes = chart
+        .update_series(vec![
+            SeriesUpdate::scalar(line, scalar(2_000, 2.0)),
+            SeriesUpdate::new(
+                area,
+                candela_chart::chart::SeriesUpdateInput::Scalar(
+                    Observation::whitespace(timestamp(2_000)),
+                ),
+            ),
+        ])
+        .unwrap();
+
+    assert_eq!(
+        outcomes,
+        vec![
+            (line, UpdateOutcome::Appended),
+            (area, UpdateOutcome::Appended),
+        ]
+    );
+    assert_eq!(chart.data().shared_time_domain().len(), 2);
+
+    let line_index = chart.data().index_map(line.series_id()).unwrap();
+    let area_index = chart.data().index_map(area.series_id()).unwrap();
+    let untouched_index = chart.data().index_map(untouched.series_id()).unwrap();
+    assert_eq!(
+        line_index.logical_index_for_observation(1),
+        Some(LogicalIndex::new(1))
+    );
+    assert_eq!(
+        area_index.logical_index_for_observation(1),
+        Some(LogicalIndex::new(1))
+    );
+    assert_eq!(
+        chart.data().scalar_data(area.series_id()).unwrap()[1].value_ref(),
+        None
+    );
+    assert_eq!(untouched_index.shared_domain_len(), 2);
+    assert_eq!(untouched_index.observation_count(), 1);
+    assert_eq!(
+        untouched_index.observation_index_at(LogicalIndex::new(1)),
+        None
+    );
+}
+
+#[test]
 fn empty_batch_is_a_noop() {
     let mut chart = ChartModel::new().unwrap();
     let line = chart
