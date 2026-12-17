@@ -22,7 +22,7 @@
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
 
-Current disposition tally: **2 Implemented**, **120 Partial**, **56 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
+Current disposition tally: **2 Implemented**, **120 Partial**, **64 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
 
 ## A. Chart instance API and lifecycle
 
@@ -553,6 +553,22 @@ References: `src/plugins/series-markers/{types,options}.ts`, `src/plugins/text-w
 - Image watermark options: optional `maxWidth,maxHeight`, `alpha=1`, `padding=0`. Image URL/resource loading is browser-specific; Candela must define an equivalent host resource lifecycle.
 - Marker plugin API: `setMarkers`, `markers`, `detach`; update subscribes to series data changes and recalculates marker positions.
 
+### Data conflation options and custom reducer contract
+
+Pinned declarations: `HorzScaleOptions`, `SeriesOptionsCommon`, `ICustomSeriesPaneView`, `CustomConflationContext`, `PaneRendererCustomData`.
+
+| Public member | v5.3.0 contract/default | Rust status |
+|---|---|---|
+| `HorzScaleOptions.enableConflation` | `false`; combine dense points only for rendering when enabled. | Missing |
+| `HorzScaleOptions.conflationThresholdFactor` | `1.0`; global smoothing/threshold multiplier. Upstream JSDoc describes a 0.5 CSS-pixel threshold, while the pinned source constant is `1 / devicePixelRatio`; this documentation/implementation discrepancy must be resolved against graphics tests before porting. | Missing |
+| `HorzScaleOptions.precomputeConflationOnInit` | `false`; optionally precompute common levels after initial data load, trading startup time/memory for zoom performance. | Missing |
+| `HorzScaleOptions.precomputeConflationPriority` | `'background'`; browser task priorities are `background`, `user-visible`, `user-blocking`. Native scheduler mapping is a product/host decision. | Missing |
+| `SeriesOptionsCommon.conflationThresholdFactor` | `undefined`; per-series override, otherwise inherit global time-scale factor. | Missing |
+| `ICustomSeriesPaneView.conflationReducer` | Optional reducer receives exactly two `CustomConflationContext` values and returns one custom data item; custom reducer requires `priceValueBuilder`. | Missing |
+| `CustomConflationContext` | Read-only `data`, `index`, `originalTime`, internal `time`, and computed `priceValues`. | Missing |
+| `PaneRendererCustomData.conflationFactor` | Number of original points represented by a conflated point; non-continuous custom renderers use `effectiveBarSpacing = conflationFactor * barSpacing`. | Missing |
+
+Conflation is a derived rendering representation; it must not destructively rewrite canonical series data, timestamps, readback or event identity. Supported merge levels in the pinned source are powers of two from 2 through 512. Remainder handling, recursive cache parity, last-chunk streaming updates, OHLC integrity and custom reducers are separate conformance contracts (SR-032..035, EX-019, PF-021..024).
 ### Data item shapes
 
 Reference: `src/model/data-consumer.ts`.

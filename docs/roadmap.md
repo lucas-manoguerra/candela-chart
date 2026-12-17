@@ -47,7 +47,7 @@ Dependency-ordered milestones:
 6. Unified events, crosshair, pointer/touch gestures and chart synchronization.
 7. Custom series, series/pane primitives and extension lifecycle.
 8. Complete options, formatting, localization, visual behavior and export snapshot.
-9. Invalidation, visible-range preparation, conflation, resource lifecycle and representative performance benchmarks.
+9. Invalidation, visible-range preparation, upstream data conflation (G-018), resource lifecycle and representative performance benchmarks; resolve the pinned DPR-threshold discrepancy and native precompute priority policy first.
 10. Built-in/custom indicator contracts and drawing-tool semantics.
 11. Separately pinned Supercharts analysis-only matrix and application workflows.
 
@@ -71,7 +71,7 @@ Explicit product exclusions: order execution/routing, brokerage trading connecti
 - Golden-image tests in the consuming renderer repository when available.
 - Lifecycle/resource tests for chart, series, pane, primitive and subscription teardown.
 - Benchmarks for large histories, dense visible windows, frequent updates, many series/panes, crosshair, drawing hit tests and scene composition.
-- No speculative optimization: establish representative workloads and profile before adding caches, parallelism, arenas or conflation.
+- No speculative optimization: establish representative workloads and profile before adding extra caches, parallelism or arenas. Upstream v5.3 data conflation is an explicit opt-in parity feature (default disabled), implemented only after the data layer, series API, horizontal scale and custom-series contracts are stable and covered by tests/benchmarks.
 
 
 ## Phase 0 conformance gate

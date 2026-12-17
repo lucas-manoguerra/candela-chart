@@ -688,7 +688,7 @@ export interface CustomBarItemData<HorzScaleItem, TData extends CustomData<HorzS
 
 - Kind: interface; published bundle line: 1127.
 - API family: Panes, primitives and custom series; Candela disposition: **Partial**.
-- Conformance scenarios: PN-001..015; EX-003..015; DR-001..009.
+- Conformance scenarios: EX-019; SR-035; PF-023.
 
 ```ts
 export interface CustomConflationContext<HorzScaleItem = Time, TData extends CustomData<HorzScaleItem> = CustomData<HorzScaleItem>> {
@@ -851,7 +851,7 @@ export interface HistogramStyleOptions {
 
 - Kind: interface; published bundle line: 1348.
 - API family: Horizontal scale and time; Candela disposition: **Partial**.
-- Conformance scenarios: TS-001..028; IN-008; PF-010.
+- Conformance scenarios: TS-001..028; IN-008; PF-010; SR-032; PF-021..024.
 
 ```ts
 export interface HorzScaleOptions {
@@ -967,7 +967,7 @@ export interface ICustomSeriesPaneRenderer {
 
 - Kind: interface; published bundle line: 1862.
 - API family: Panes, primitives and custom series; Candela disposition: **Partial**.
-- Conformance scenarios: PN-001..015; EX-003..015; DR-001..009.
+- Conformance scenarios: PN-001..015; EX-003..019; DR-001..009; SR-035; PF-023.
 
 ```ts
 export interface ICustomSeriesPaneView<HorzScaleItem = Time, TData extends CustomData<HorzScaleItem> = CustomData<HorzScaleItem>, TSeriesOptions extends CustomSeriesOptions = CustomSeriesOptions> {
@@ -1528,7 +1528,7 @@ export interface PaneAttachedParameter<HorzScaleItem = Time> {
 
 - Kind: interface; published bundle line: 3504.
 - API family: Panes, primitives and custom series; Candela disposition: **Partial**.
-- Conformance scenarios: PN-012; EX-003..015.
+- Conformance scenarios: PN-012; EX-003..019; PF-023.
 
 ```ts
 export interface PaneRendererCustomData<HorzScaleItem, TData extends CustomData<HorzScaleItem>> {
@@ -1819,7 +1819,7 @@ export interface SeriesMarkersOptions {
 
 - Kind: interface; published bundle line: 4056.
 - API family: Series API, data, options and markers; Candela disposition: **Partial**.
-- Conformance scenarios: SR-001..031; EX-001..018; PF-009..012.
+- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021.
 
 ```ts
 export interface SeriesOptionsCommon {
