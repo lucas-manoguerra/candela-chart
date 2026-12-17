@@ -140,7 +140,11 @@ impl SeriesIndexMap {
         self.logical_to_observation.push(None);
     }
 
-    pub(crate) fn append_observation(&mut self, logical_index: LogicalIndex, observation_index: usize) -> bool {
+    pub(crate) fn append_observation(
+        &mut self,
+        logical_index: LogicalIndex,
+        observation_index: usize,
+    ) -> bool {
         if observation_index != self.observation_to_logical.len() {
             return false;
         }
