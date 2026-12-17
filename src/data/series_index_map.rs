@@ -136,6 +136,28 @@ impl SeriesIndexMap {
         self.observation_to_logical.iter().copied().enumerate()
     }
 
+    pub(crate) fn append_shared_coordinate(&mut self) {
+        self.logical_to_observation.push(None);
+    }
+
+    pub(crate) fn append_observation(&mut self, logical_index: LogicalIndex, observation_index: usize) -> bool {
+        if observation_index != self.observation_to_logical.len() {
+            return false;
+        }
+        let Ok(shared_index) = usize::try_from(logical_index.get()) else {
+            return false;
+        };
+        let Some(slot) = self.logical_to_observation.get_mut(shared_index) else {
+            return false;
+        };
+        if slot.is_some() {
+            return false;
+        }
+        *slot = Some(observation_index);
+        self.observation_to_logical.push(logical_index);
+        true
+    }
+
     fn lower_bound(&self, logical_index: LogicalIndex) -> usize {
         self.observation_to_logical
             .partition_point(|existing| *existing < logical_index)
