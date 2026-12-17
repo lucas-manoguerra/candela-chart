@@ -25,4 +25,6 @@ pub enum ChartError {
     DuplicateSeriesHistoricalUpdate,
     #[error("chart has been removed")]
     ChartRemoved,
+    #[error("chart data change revision space is exhausted")]
+    DataRevisionExhausted,
 }
