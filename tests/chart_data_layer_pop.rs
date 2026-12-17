@@ -75,3 +75,31 @@ fn popping_an_unshared_coordinate_rebuilds_the_shared_domain() {
         None
     );
 }
+
+
+#[test]
+fn historical_insert_on_existing_shared_coordinate_preserves_unrelated_indexes() {
+    let (mut chart, first, second) = chart_with_overlapping_series();
+    let original_domain = chart.data().shared_time_domain().clone();
+    let original_other_index = chart.data().index_map(second.series_id()).unwrap().clone();
+
+    let outcome = chart
+        .update_scalar_historical(first, scalar(3_000, 3.0))
+        .unwrap();
+
+    assert_eq!(
+        outcome,
+        candela_chart::data::UpdateOutcome::InsertedHistorical
+    );
+    assert_eq!(chart.data().shared_time_domain(), &original_domain);
+    assert_eq!(
+        chart.data().index_map(second.series_id()),
+        Some(&original_other_index)
+    );
+    let first_index = chart.data().index_map(first.series_id()).unwrap();
+    assert_eq!(first_index.observation_count(), 3);
+    assert_eq!(
+        first_index.logical_index_for_observation(2),
+        original_domain.index_of(timestamp(3_000))
+    );
+}
