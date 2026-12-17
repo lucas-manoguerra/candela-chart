@@ -316,3 +316,44 @@ fn pointer_cancel_ends_capture_without_reverting_the_last_published_range() {
     assert!(!state.is_interacting());
     assert_eq!(state.range(), Some(range));
 }
+
+#[test]
+fn failed_horizontal_preflight_does_not_advance_vertical_state() {
+    let mut state = state();
+    let mut router = ChartPanInputRouter::new();
+    let viewport = viewport();
+    let scale = scale(PriceScaleRange::new(0.0, 100.0).unwrap());
+
+    router
+        .route(
+            &viewport,
+            &mut state,
+            &scale,
+            ChartPanInputEvent::PointerDown {
+                pointer_id: 11,
+                position: position(-1.0e308, 50.0),
+            },
+        )
+        .unwrap();
+
+    let result = router.route(
+        &viewport,
+        &mut state,
+        &scale,
+        ChartPanInputEvent::PointerMove {
+            pointer_id: 11,
+            position: position(1.0e308, 70.0),
+        },
+    );
+
+    assert!(matches!(
+        result,
+        Err(candela_chart::scale::ChartPanInputError::Viewport(_))
+    ));
+    assert_eq!(
+        state.range(),
+        Some(PriceScaleRange::new(0.0, 100.0).unwrap())
+    );
+    assert!(router.has_pointer_capture());
+    assert!(state.is_interacting());
+}
