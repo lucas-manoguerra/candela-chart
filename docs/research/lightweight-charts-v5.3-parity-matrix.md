@@ -61,7 +61,7 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | `pop(count)` | ChartDataLayer typed scalar/volume/OHLC tail removal with shared-domain and index reconciliation; ChartModel exposes typed pop APIs | Partial | Exact public return/readback semantics and data-change callback parity |
 | `data()` / `dataByIndex()` | Buffer/index map | Partial | Public readback, mismatch direction and whitespace semantics |
 | `barsInLogicalRange()` | `SeriesIndexMap`, visible-range mapping | Partial | Exact before/after counts and empty boundaries |
-| Data-change notifications (full/update/historical) | ChartModel::data_changes_since; bounded revisioned journal with typed scope, affected series and inclusive logical range | Partial | Callback subscriptions, renderer invalidation, viewport compensation and upstream event lifecycle |
+| Data-change notifications (full/update/historical) | ChartModel::data_changes_since; bounded revisioned journal with typed scope, before/after domain lengths, affected series and inclusive logical range; ChartRenderInvalidation coalesces renderer work | Partial | Callback subscriptions, renderer execution/cache integration, viewport compensation and upstream event lifecycle |
 | Series type/order and `setSeriesOrder` | Scene insertion order | Partial | Public series ordering and z-order |
 | `moveToPane/getPane` | Pane geometry only | Partial | Runtime membership transfer and scale reassignment |
 | Series `applyOptions/options` | Focused renderer styles | Partial | Full common/type-specific option maps, defaults, merge, readback |

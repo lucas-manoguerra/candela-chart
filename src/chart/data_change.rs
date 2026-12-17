@@ -1,10 +1,8 @@
 use super::SeriesHandle;
 use crate::data::LogicalIndex;
 
-/// Semantic category of a successful chart data mutation.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum ChartDataChangeKind {
-    /// Replaces one or more complete series buffers.
     FullReplacement,
     /// Appends or replaces the latest observation in one or more series.
     IncrementalUpdate,
@@ -16,13 +14,44 @@ pub enum ChartDataChangeKind {
     SeriesRemoval,
 }
 
-/// Inclusive logical interval affected by a data mutation.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ChartDataDomainChange {
+    Unchanged,
+    /// New coordinates were appended after the previous final coordinate.
+    ExtendedRight,
+    /// Historical coordinates were inserted and later logical indices shifted.
+    HistoricalInsertion,
+    /// Coordinates were removed from the right edge.
+    Contracted,
+    /// A full replacement may have rebuilt the shared coordinate domain.
+    Replaced,
+}
+
+impl ChartDataDomainChange {
+    fn classify(kind: ChartDataChangeKind, previous_len: usize, current_len: usize) -> Self {
+        match kind {
+            ChartDataChangeKind::FullReplacement => Self::Replaced,
+            ChartDataChangeKind::IncrementalUpdate if current_len > previous_len => {
+                Self::ExtendedRight
+            }
+            ChartDataChangeKind::HistoricalCorrection if current_len > previous_len => {
+                Self::HistoricalInsertion
+            }
+            ChartDataChangeKind::Truncation | ChartDataChangeKind::SeriesRemoval
+                if current_len < previous_len =>
+            {
+                Self::Contracted
+            }
+            _ => Self::Unchanged,
+        }
+    }
+}
+
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct LogicalRange {
     from: LogicalIndex,
     to: LogicalIndex,
 }
-
 impl LogicalRange {
     pub const fn new(from: LogicalIndex, to: LogicalIndex) -> Option<Self> {
         if from.get() <= to.get() {
@@ -31,65 +60,76 @@ impl LogicalRange {
             None
         }
     }
-
     pub const fn from(self) -> LogicalIndex {
         self.from
     }
-
     pub const fn to(self) -> LogicalIndex {
         self.to
     }
 }
 
-/// Immutable notification emitted after a data mutation has been published.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ChartDataChange {
     revision: u64,
     kind: ChartDataChangeKind,
+    domain_change: ChartDataDomainChange,
+    previous_domain_len: usize,
+    current_domain_len: usize,
     series: Vec<SeriesHandle>,
     logical_range: Option<LogicalRange>,
 }
-
 impl ChartDataChange {
     pub(crate) fn new(
         revision: u64,
         kind: ChartDataChangeKind,
+        previous_domain_len: usize,
+        current_domain_len: usize,
         series: Vec<SeriesHandle>,
         logical_range: Option<LogicalRange>,
     ) -> Self {
         Self {
             revision,
             kind,
+            domain_change: ChartDataDomainChange::classify(
+                kind,
+                previous_domain_len,
+                current_domain_len,
+            ),
+            previous_domain_len,
+            current_domain_len,
             series,
             logical_range,
         }
     }
-
     pub const fn revision(&self) -> u64 {
         self.revision
     }
-
     pub const fn kind(&self) -> ChartDataChangeKind {
         self.kind
     }
-
+    pub const fn domain_change(&self) -> ChartDataDomainChange {
+        self.domain_change
+    }
+    pub const fn previous_domain_len(&self) -> usize {
+        self.previous_domain_len
+    }
+    pub const fn current_domain_len(&self) -> usize {
+        self.current_domain_len
+    }
     pub fn series(&self) -> &[SeriesHandle] {
         &self.series
     }
-
     pub const fn logical_range(&self) -> Option<LogicalRange> {
         self.logical_range
     }
 }
 
-/// Cursor-based read result for the bounded chart data change journal.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct DataChangeBatch {
     current_revision: u64,
     history_truncated: bool,
     changes: Vec<ChartDataChange>,
 }
-
 impl DataChangeBatch {
     pub(crate) fn new(
         current_revision: u64,
@@ -102,16 +142,12 @@ impl DataChangeBatch {
             changes,
         }
     }
-
     pub const fn current_revision(&self) -> u64 {
         self.current_revision
     }
-
-    /// True when the requested cursor predates retained history.
     pub const fn history_truncated(&self) -> bool {
         self.history_truncated
     }
-
     pub fn changes(&self) -> &[ChartDataChange] {
         &self.changes
     }

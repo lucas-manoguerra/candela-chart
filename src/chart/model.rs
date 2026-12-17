@@ -97,12 +97,18 @@ impl ChartModel {
     pub fn remove_series(&mut self, h: SeriesHandle) -> Result<(), ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         self.data.remove_series(h.series_id())?;
         self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
         self.refresh_order();
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::SeriesRemoval, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::SeriesRemoval,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(())
     }
     pub fn set_series_order(&mut self, hs: &[SeriesHandle]) -> Result<(), ChartError> {
@@ -129,9 +135,15 @@ impl ChartModel {
     ) -> Result<(), ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         self.data.set_scalar_data(h.series_id(), d)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::FullReplacement,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(())
     }
 
@@ -149,6 +161,7 @@ impl ChartModel {
             return Ok(());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let mut changed_handles = Vec::with_capacity(replacements.len());
         let mut seen = BTreeSet::new();
         let mut prepared = Vec::with_capacity(replacements.len());
@@ -163,7 +176,12 @@ impl ChartModel {
         }
         self.data.set_series_data(prepared)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::FullReplacement, changed_handles, range);
+        self.record_data_change(
+            ChartDataChangeKind::FullReplacement,
+            previous_domain_len,
+            changed_handles,
+            range,
+        );
         Ok(())
     }
 
@@ -181,6 +199,7 @@ impl ChartModel {
             return Ok(Vec::new());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let times: Vec<_> = updates.iter().map(SeriesUpdate::time).collect();
         let mut seen = HashSet::with_capacity(updates.len());
         let mut handles = Vec::with_capacity(updates.len());
@@ -196,6 +215,7 @@ impl ChartModel {
         let range = self.logical_range_for_times(&times, false);
         self.record_data_change(
             ChartDataChangeKind::IncrementalUpdate,
+            previous_domain_len,
             handles.clone(),
             range,
         );
@@ -215,6 +235,7 @@ impl ChartModel {
             return Ok(Vec::new());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let times: Vec<_> = updates.iter().map(SeriesHistoricalUpdate::time).collect();
         let mut seen = HashSet::with_capacity(updates.len());
         let mut handles = Vec::with_capacity(updates.len());
@@ -231,6 +252,7 @@ impl ChartModel {
         let range = self.logical_range_for_times(&times, inserted);
         self.record_data_change(
             ChartDataChangeKind::HistoricalCorrection,
+            previous_domain_len,
             handles.clone(),
             range,
         );
@@ -244,9 +266,15 @@ impl ChartModel {
     ) -> Result<(), ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         self.data.set_volume_data(h.series_id(), d)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::FullReplacement,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(())
     }
     pub fn set_ohlc_data(
@@ -256,9 +284,15 @@ impl ChartModel {
     ) -> Result<(), ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         self.data.set_ohlc_data(h.series_id(), d)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::FullReplacement,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(())
     }
     pub fn update_scalar(
@@ -268,10 +302,16 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_scalar(h.series_id(), p)?;
         let range = self.logical_range_for_times(&[time], false);
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::IncrementalUpdate,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn update_volume(
@@ -281,10 +321,16 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_volume(h.series_id(), p)?;
         let range = self.logical_range_for_times(&[time], false);
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::IncrementalUpdate,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn update_ohlc(
@@ -294,10 +340,16 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_ohlc(h.series_id(), p)?;
         let range = self.logical_range_for_times(&[time], false);
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::IncrementalUpdate,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn update_scalar_historical(
@@ -307,11 +359,17 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_scalar_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::HistoricalCorrection,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn update_volume_historical(
@@ -321,11 +379,17 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_volume_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::HistoricalCorrection,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn update_ohlc_historical(
@@ -335,11 +399,17 @@ impl ChartModel {
     ) -> Result<UpdateOutcome, ChartError> {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let time = p.time();
         let outcome = self.data.update_ohlc_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::HistoricalCorrection,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(outcome)
     }
     pub fn pop_scalar(
@@ -352,9 +422,15 @@ impl ChartModel {
             return Ok(Vec::new());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let removed = self.data.pop_scalar(h.series_id(), n)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::Truncation,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(removed)
     }
     pub fn pop_volume(
@@ -367,9 +443,15 @@ impl ChartModel {
             return Ok(Vec::new());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let removed = self.data.pop_volume(h.series_id(), n)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::Truncation,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(removed)
     }
     pub fn pop_ohlc(
@@ -382,9 +464,15 @@ impl ChartModel {
             return Ok(Vec::new());
         }
         self.ensure_data_revision_available()?;
+        let previous_domain_len = self.data.shared_time_domain().len();
         let removed = self.data.pop_ohlc(h.series_id(), n)?;
         let range = self.full_logical_range();
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
+        self.record_data_change(
+            ChartDataChangeKind::Truncation,
+            previous_domain_len,
+            vec![h],
+            range,
+        );
         Ok(removed)
     }
     pub fn remove(&mut self) {
@@ -404,6 +492,7 @@ impl ChartModel {
     fn record_data_change(
         &mut self,
         kind: ChartDataChangeKind,
+        previous_domain_len: usize,
         series: Vec<SeriesHandle>,
         logical_range: Option<LogicalRange>,
     ) {
@@ -411,6 +500,8 @@ impl ChartModel {
         self.data_changes.push_back(ChartDataChange::new(
             self.data_revision,
             kind,
+            previous_domain_len,
+            self.data.shared_time_domain().len(),
             series,
             logical_range,
         ));
