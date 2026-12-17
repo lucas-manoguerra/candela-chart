@@ -49,7 +49,6 @@ fn fixture(series_count: usize) -> Fixture {
     (chart, handles)
 }
 
-
 /// Builds a fixture where each series owns a disjoint time interval.
 fn fixture_with_unique_coordinates(series_count: usize) -> Fixture {
     let mut chart = ChartModel::new().unwrap();
