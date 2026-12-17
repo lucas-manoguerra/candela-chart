@@ -4,6 +4,15 @@
 - Candela baseline audited: `70976eb6267f6020243fc991e34449d5b2ed04f4`.
 - Parent: [#101](https://github.com/lucas-manoguerra/candela-chart/issues/101). Research: [#102](https://github.com/lucas-manoguerra/candela-chart/issues/102).
 - This is a status snapshot, not a parity claim. A primitive builder is not equivalent to a complete chart/series API.
+- Repository source, public-root-module and upstream attribution findings are tracked in the [Phase 0 source and attribution audit](phase-0-source-attribution-audit.md). It is an evidence log, not completion of the declaration/test reconciliation gate.
+- The 211-symbol root-reachable Rust re-export inventory is recorded in [rust-public-api-inventory.md](rust-public-api-inventory.md), with 984 associated declarations indexed in [rust-public-associated-api-inventory.md](rust-public-associated-api-inventory.md); signature-level upstream reconciliation remains open.
+- The published v5.3.0 package declaration bundle is independently inventoried in [lightweight-charts-v5.3-public-api-inventory.md](lightweight-charts-v5.3-public-api-inventory.md): 221 top-level declarations with explicit Candela disposition and scenario crosswalk.
+- Core published API member signatures are reconciled per method in [lightweight-charts-v5.3-method-signature-crosswalk.md](lightweight-charts-v5.3-method-signature-crosswalk.md).
+- Full exact declaration syntax for all 221 published symbols is preserved in [lightweight-charts-v5.3-published-signature-index.md](lightweight-charts-v5.3-published-signature-index.md).
+- Every top-level member of all 110 published interfaces is listed in [lightweight-charts-v5.3-interface-member-inventory.md](lightweight-charts-v5.3-interface-member-inventory.md) with inherited or member-specific disposition.
+- All public enum variants are reconciled in [lightweight-charts-v5.3-enum-crosswalk.md](lightweight-charts-v5.3-enum-crosswalk.md).
+- Existing Rust test names by cited target module are indexed in [lightweight-charts-v5.3-scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md); this does not replace assertion-level conformance review.
+- Pinned upstream test/docs/example observations are summarized in [lightweight-charts-v5.3-upstream-behavior-evidence.md](lightweight-charts-v5.3-upstream-behavior-evidence.md).
 
 ## Status vocabulary
 
@@ -12,6 +21,8 @@
 - **Missing**: no equivalent reusable capability was found.
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
+
+Current disposition tally: **3 Implemented**, **121 Partial**, **73 Missing**. The three Implemented claims are bounded reusable contracts (PF-019 scene composition, PF-020 indexed visible slices, and shared-domain/per-series index publication), not full chart API parity.
 
 ## A. Chart instance API and lifecycle
 
@@ -25,6 +36,8 @@ Upstream: `src/api/ichart-api.ts`, `src/model/chart-model.ts`, chart creation/op
 | `applyOptions()` / `options()` | Narrow scale/layout/style structs | Partial | Full chart option tree, defaults, deep partial merge, validation/readback |
 | `takeScreenshot()` | Renderer-neutral scenes only | Partial | Snapshot contract/layer selection; pixels belong to native renderer |
 | `addPane/panes/removePane/swapPanes` | Pane geometry/spec only | Partial | Chart-owned pane collection and lifecycle |
+| `ChartOptionsBase.addDefaultPane` | `true`; false creates a chart with no implicit pane, and the first explicit `addPane` creates the first pane/index. | Missing |
+| `ChartOptionsBase.defaultVisiblePriceScaleId` | `right`; implicit series use this scale unless their series options explicitly set `priceScaleId`; changing the default affects subsequently created implicit series. | Missing |
 | `priceScale()` / `timeScale()` | Scale primitives | Partial | Chart-bound API handles and ownership |
 | `setCrosshairPosition/clearCrosshairPosition` | Crosshair state/data resolution | Partial | External chart-level positioning via series/time/price |
 | `paneSize()` | Pane layout rectangles | Partial | Chart-owned query semantics |
@@ -40,7 +53,9 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
 | Typed series identity, create/remove | `SeriesBuffer`, scene builders; no chart series owner | Partial | Stable IDs, ownership, attach/detach, transactional removal |
-| `setData()` replacement | `SeriesBuffer`, `ChartModel`, `ChartDataLayer`; `ChartModel::set_series_data` atomically replaces multiple typed series and rebuilds one shared domain/index set | Partial | Upstream chart/series option semantics, data-change events and full lifecycle remain incomplete |
+| setData() replacement | SeriesBuffer, ChartModel, ChartDataLayer; ChartModel::set_series_data atomically replaces multiple typed series and rebuilds one shared domain/index set | Partial | Upstream chart/series option semantics, data-change events, logical-index compaction and pane-view cache invalidation before crosshair recomputation remain incomplete |
+| SeriesOptionsCommon.autoscaleInfoProvider reset | AutoScaleSource primitives only | Missing | Custom provider changes autoscale; setting undefined must restore the default provider and prior price-coordinate mapping |
+| Data mutation during active gesture | No chart-owned gesture/data compensation coordinator | Missing | Append/prepend during drag, left-edge clamp, kinetic fling or animated scroll preserves anchor, velocity and final target |
 | `update()` append/latest replace | `SeriesBuffer::update`, viewport policies | Partial | Full chart data-layer semantics and exact replacement rules |
 | Historical update flag | None | Missing | Historical insert/update, sorted insertion, viewport/index effects |
 | `pop(count)` | None | Missing | Tail removal and shared-domain reconciliation |
@@ -78,19 +93,19 @@ Upstream: `src/api/itime-scale-api.ts`, `src/model/time-data.ts`, `src/model/tim
 | Intraday seconds/timezone semantics | Jiff-backed time formatting | Partial | Full normalization, timezone and DST behavior |
 | Custom horizontal time type | No generic behavior trait | Missing | User-defined ordering/key/formatting |
 | Mixed time formats across series | Shared domain rejects incompatible domains | Incompatible | Pin upstream behavior and document compatibility policy |
-| Shared sorted time domain/per-series indices | `SharedTimeDomain`, `SeriesIndexMap`, `ChartDataLayer`; single and batched replacements publish buffers/domain/indexes transactionally | Implemented | Full chart event/lifecycle integration and public API parity remain open |
+| Shared sorted time domain/per-series indices | SharedTimeDomain, SeriesIndexMap, ChartDataLayer; single and batched replacements publish buffers/domain/indexes transactionally | Implemented | Full chart event/lifecycle integration and public API parity remain open |
 | `scrollPosition/scrollToPosition/scrollToRealTime` | Viewport/right-offset primitives | Partial | Public query, animated transition and cancellation |
 | Visible time/logical range get/set | `TimeScale`, `VisibleLogicalRange` | Partial / Implemented for logical primitive | Time clamping and chart API/event semantics |
 | `resetTimeScale/fitContent` | Viewport fit/reset | Partial | Chart-wide series extent and option defaults |
-| Logical/time/pixel conversion | `HorizontalScaleTransform`, `TimeScale` | Implemented | Public chart API and exact rounding edges |
+| Logical/time/pixel conversion | `HorizontalScaleTransform`, `TimeScale` | Partial | Public chart API and exact rounding edges |
 | `timeToIndex(findNearest)` | Shared domain lookup | Partial | Exact next-newer and before/after clamping semantics |
 | Scale width/height and size subscriptions | Layout primitives, no event bus | Partial | Chart-owned query and size-change notifications |
 | Visible time/logical range subscriptions | No event bus | Missing | Null transitions and unsubscribe behavior |
-| Bar spacing, min/max spacing | `BarSpacingConstraints` | Implemented | Full options merge/defaults |
-| Right offset bars/pixels | `RightOffsetMode`, viewport | Implemented | Chart-level integration |
-| Fixed left/right edges | `HorizontalEdgeConstraints` | Implemented | Full option precedence and degenerate domains |
-| rightBarStaysOnScroll | Viewport zoom policy | Implemented | Chart-level option integration |
-| New-bar/whitespace range shift | Viewport data-update policy | Implemented | End-to-end data-layer integration |
+| Bar spacing, min/max spacing | `BarSpacingConstraints` | Partial | Full options merge/defaults |
+| Right offset bars/pixels | `RightOffsetMode`, viewport | Partial | Chart-level integration |
+| Fixed left/right edges | `HorizontalEdgeConstraints` | Partial | Full option precedence and degenerate domains |
+| rightBarStaysOnScroll | Viewport zoom policy | Partial | Chart-level option integration |
+| New-bar/whitespace range shift | Viewport data-update policy | Partial | End-to-end data-layer integration |
 | Lock visible range on resize | No complete chart resize model | Partial | Exact resize preservation |
 | Kinetic scroll/animated scale transitions | None | Missing | Clock, interpolation, cancellation and tests |
 | Time ticks and axis formatting | Candidate/mark builders and formatter | Partial | Full options, locale and renderer integration |
@@ -106,12 +121,12 @@ Upstream: `src/api/iprice-scale-api.ts`, `src/model/price-scale.ts`, `src/model/
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Normal/log/percentage/indexed transforms | `PriceTransform`, `PriceScaleMode` | Implemented | Public chart/series integration |
-| Inverted scales and shared logical/pixel geometry | `PriceScale`, `PriceCoordinate` | Implemented | Chart/pane ownership |
-| Per-series reference values | `VisibleSeriesPriceRange` | Implemented | Attached series-scale lifecycle |
-| Visible-range autoscale aggregation | `PriceRangeAccumulator`, `PriceScaleAutoRange` | Implemented | Include all markers/custom-series sources |
-| Source pixel margins/degenerate ranges | `PriceScaleAutoRange` | Implemented | Chart invalidation integration |
-| Autoscale fallback/retention | `PriceScaleAutoRangeCoordinator` | Implemented | Per-pane/per-scale owner |
+| Normal/log/percentage/indexed transforms | `PriceTransform`, `PriceScaleMode` | Partial | Public chart/series integration |
+| Inverted scales and shared logical/pixel geometry | `PriceScale`, `PriceCoordinate` | Partial | Chart/pane ownership |
+| Per-series reference values | `VisibleSeriesPriceRange` | Partial | Attached series-scale lifecycle |
+| Visible-range autoscale aggregation | `PriceRangeAccumulator`, `PriceScaleAutoRange` | Partial | Include all markers/custom-series sources |
+| Source pixel margins/degenerate ranges | `PriceScaleAutoRange` | Partial | Chart invalidation integration |
+| Autoscale fallback/retention | `PriceScaleAutoRangeCoordinator` | Partial | Per-pane/per-scale owner |
 | `applyOptions/options` | `PriceScaleOptions` | Partial | All option fields/defaults/merge |
 | `setVisibleRange/getVisibleRange/setAutoScale` | Price range/state | Partial | Public manual-range and autoscale transitions |
 | Left/right/overlay scale registry | Reusable transforms; no registry | Partial | Per-pane IDs, creation and assignment |
@@ -119,7 +134,7 @@ Upstream: `src/api/iprice-scale-api.ts`, `src/model/price-scale.ts`, `src/model/
 | Manual axis scroll/scale/wheel | Interaction/router/state primitives | Partial | Chart event capture and mode-specific rules |
 | Price format/ticks/custom formatter | Formatter/tick builders | Partial | Custom callback and batch formatter |
 | Autoscale info provider | None | Missing | User callback composition and error isolation |
-| Scale margins, edge marks, label collision | Scale margins/edge marks/layout | Implemented | Full option and runtime integration |
+| Scale margins, edge marks, label collision | Scale margins/edge marks/layout | Partial | Full option and runtime integration |
 
 ## E. Panes and layout
 
@@ -127,16 +142,17 @@ Upstream: `src/api/ipane-api.ts`, `src/model/pane.ts`, `src/model/chart-model.ts
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Weighted pane geometry/minimum height | `ChartLayout`, `PaneSpec` | Implemented | Stateful runtime collection |
+| Weighted pane geometry/minimum height | `ChartLayout`, `PaneSpec` | Partial | Stateful runtime collection |
 | add/list/remove/swap panes | No chart model | Missing | Stable pane IDs, lifecycle and order |
 | Height set/get and move/index | Layout rectangles/IDs | Partial | Mutable runtime API and index semantics |
 | Get pane series | No series collection | Missing | Series ownership/enumeration |
 | Preserve empty pane | No lifecycle owner | Missing | Empty pane policy |
-| Stretch factor | Weighted `PaneSpec` | Implemented | Mutable API and exact allocation semantics |
+| Stretch factor | Weighted `PaneSpec` | Partial | Mutable API and exact allocation semantics |
 | Pane price scale lookup | Scale primitives | Partial | Per-pane scale registry |
 | Pane primitive attach/detach | No complete primitive lifecycle | Missing | Attached context, render/update/hit test/cleanup |
 | Pane DOM element | Browser-only | N/A by boundary | Native pane handle if required |
 | Separator drag/resize | Layout geometry only | Partial | Interaction state and adjacent pane resize |
+| Pane separator option API | No chart layout options model | Missing | LayoutPanesOptions.enableResize default true; separatorColor and separatorHoverColor defaults; hover feedback and disabled-drag semantics |
 | Shared horizontal domain, independent vertical scales | Shared time/scale primitives | Partial | Chart-owned composition |
 
 ## F. Crosshair, pointer events, and interaction
@@ -145,10 +161,10 @@ Upstream: `src/model/crosshair.ts`, `src/model/magnet.ts`, `src/model/chart-mode
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Normal/Magnet/MagnetOHLC/Hidden | `CrosshairMode`, state and magnet selection | Implemented | Chart event integration |
-| Exact per-series data at cursor | `resolve_series_data` | Implemented | Immutable chart-wide event payload |
-| Visible-series index snapping | Crosshair index snap | Implemented | Hidden-series option/filter semantics |
-| Crosshair scene | `CrosshairSceneBuilder` | Implemented | Renderer integration/options |
+| Normal/Magnet/MagnetOHLC/Hidden | `CrosshairMode`, state and magnet selection | Partial | Chart event integration |
+| Exact per-series data at cursor | `resolve_series_data` | Partial | Immutable chart-wide event payload |
+| Visible-series index snapping | Crosshair index snap | Partial | Hidden-series option/filter semantics |
+| Crosshair scene | `CrosshairSceneBuilder` | Partial | Renderer integration/options |
 | External set/clear crosshair | Crosshair state primitives | Partial | Chart-level API and series conversion |
 | Click/double-click and pointer enter/leave | No unified event bus | Missing | Pointer event model and subscriptions |
 | Hover hit-test taxonomy | Drawing/price-line hit tests | Partial | Unified priority/z-order/owner metadata |
@@ -196,15 +212,20 @@ Upstream: localization/layout/grid/scale options, formatters and renderer option
 | Device pixel ratio/canvas | Backend/host specific | N/A by boundary | Native renderer owns DPI and pixel sizing |
 | Font measurement | Time-axis layout accepts measured widths | Partial | Unified renderer metrics for all text/layout |
 
+| Layout color space selection | sRGB default; optional Display-P3 at chart creation | Missing | LayoutOptions.colorSpace and host renderer color-space contract |
+| Ordered custom color parser chain | No custom parser API | Missing | LayoutOptions.colorParsers tries parsers in order; null means continue; creation-time option |
+| ColorSpace public type | No Rust enum | Missing | srgb and display-p3 values |
+| CustomColorParser callback | No parser callback trait | Missing | color String to Option<Rgba> semantics and ordered fallback |
+| Rgba callback result | Color RGBA primitive | Partial | Exact [r,g,b,a] channel ranges (RGB 0-255, alpha 0-1) and conversion semantics |
 ## I. Performance, memory, invalidation, correctness
 
 Upstream: chart model/data layer/series/time scale/renderers and tests.
 
 | Capability | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Shared sorted domain/index maps | SharedTimeDomain, SeriesIndexMap | Implemented | Full chart data layer transactions |
-| Binary-search visible slices | SeriesIndexMap/visible range | Implemented | End-to-end multi-series benchmarks |
-| Allocation-aware scene composition | RenderScene append/move, builders | Implemented | Chart-wide scene cache/invalidation |
+| Shared sorted domain/index maps | SharedTimeDomain, SeriesIndexMap | Partial | Full chart data layer transactions |
+| Binary-search visible slices | Scenario `PF-020`; `src/data/series_index_map.rs` (`lower_bound`, `upper_bound`, `observation_range` use `slice::partition_point`); `tests/series_index_map.rs`: `maps_sparse_series_in_both_directions`, `maps_each_series_independently_over_the_same_domain`, `rebuilding_after_historical_insertion_updates_shifted_indices` | Implemented | End-to-end multi-series benchmarks and chart-owned data coordinator |
+| Allocation-aware scene composition | Scenario `PF-019`; `src/render/scene.rs` (`RenderScene::append_scene` moves commands via `Vec::append`); inline `append_scene_moves_validated_commands_in_order`; `tests/render_scene_composition.rs`: `distinct_series_builders_append_to_one_scene_and_keep_their_layers`, `sorting_composed_series_is_stable_within_each_layer` | Implemented | Chart-wide scene cache/invalidation |
 | Selective invalidation levels | No chart invalidation model | Missing | Data/scale/layout/overlay/interaction levels |
 | Visible-range geometry preparation | Selected builders accept visible slices | Partial | Uniform all-series adapter |
 | Data conflation | None | Missing | Threshold/cache/reducer and semantic tests |
@@ -375,7 +396,7 @@ Pinned upstream entrypoint: `src/index.ts`. This is a separate check against int
 | Custom-series defaults and types | `customSeriesDefaultOptions`, `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult` | Custom-series extension specification | Partial; typed Rust equivalent and runtime lifecycle needed |
 | Time helpers/types | `Time`, `UTCTimestamp`, `BusinessDay`, `isBusinessDay`, `isUTCTimestamp`, `TickMarkType`, `TickMarkWeight` | UtcTimestamp, CalendarDate, TimePoint | Partial; public type/guard equivalence and tick classification |
 | Public enums | `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType` | CrosshairMode, PriceScaleMode, StrokePattern and other narrow enums | Partial; enumerate values and behavior; missing line types/track mode/mismatch etc |
-| Watermark plugins | `createTextWatermark`, `createImageWatermark` | No watermark model | Missing; native scene primitive contract; image resource resolution in host |
+| Watermark plugins | `createTextWatermark`, `createImageWatermark`, `getPane`, `applyOptions`, `detach` | No watermark model, plugin lifecycle or image resource owner | Missing; native scene primitive contract and image resource loading/teardown are host responsibilities |
 | Marker plugins | `createSeriesMarkers`, `createUpDownMarkers` | Axis marker scene builders | Partial; complete marker collections, plugin lifecycle and options |
 | Price-line public interface | `IPriceLine.applyOptions/options` | PriceLine and collection | Partial; API parity and series ownership |
 
@@ -542,6 +563,22 @@ References: `src/plugins/series-markers/{types,options}.ts`, `src/plugins/text-w
 - Image watermark options: optional `maxWidth,maxHeight`, `alpha=1`, `padding=0`. Image URL/resource loading is browser-specific; Candela must define an equivalent host resource lifecycle.
 - Marker plugin API: `setMarkers`, `markers`, `detach`; update subscribes to series data changes and recalculates marker positions.
 
+### Data conflation options and custom reducer contract
+
+Pinned declarations: `HorzScaleOptions`, `SeriesOptionsCommon`, `ICustomSeriesPaneView`, `CustomConflationContext`, `PaneRendererCustomData`.
+
+| Public member | v5.3.0 contract/default | Rust status |
+|---|---|---|
+| `HorzScaleOptions.enableConflation` | `false`; combine dense points only for rendering when enabled. | Missing |
+| `HorzScaleOptions.conflationThresholdFactor` | `1.0`; global smoothing/threshold multiplier. Upstream JSDoc describes a 0.5 CSS-pixel threshold, while the pinned source constant is `1 / devicePixelRatio`; this documentation/implementation discrepancy must be resolved against graphics tests before porting. | Missing |
+| `HorzScaleOptions.precomputeConflationOnInit` | `false`; optionally precompute common levels after initial data load, trading startup time/memory for zoom performance. | Missing |
+| `HorzScaleOptions.precomputeConflationPriority` | `'background'`; browser task priorities are `background`, `user-visible`, `user-blocking`. Native scheduler mapping is a product/host decision. | Missing |
+| `SeriesOptionsCommon.conflationThresholdFactor` | `undefined`; per-series override, otherwise inherit global time-scale factor. | Missing |
+| `ICustomSeriesPaneView.conflationReducer` | Optional reducer receives exactly two `CustomConflationContext` values and returns one custom data item; custom reducer requires `priceValueBuilder`. | Missing |
+| `CustomConflationContext` | Read-only `data`, `index`, `originalTime`, internal `time`, and computed `priceValues`. | Missing |
+| `PaneRendererCustomData.conflationFactor` | Number of original points represented by a conflated point; non-continuous custom renderers use `effectiveBarSpacing = conflationFactor * barSpacing`. | Missing |
+
+Conflation is a derived rendering representation; it must not destructively rewrite canonical series data, timestamps, readback or event identity. Supported merge levels in the pinned source are powers of two from 2 through 512. Remainder handling, recursive cache parity, last-chunk streaming updates, OHLC integrity and custom reducers are separate conformance contracts (SR-032..035, EX-019, PF-021..024).
 ### Data item shapes
 
 Reference: `src/model/data-consumer.ts`.
@@ -728,3 +765,11 @@ Root export semantics:
 - [ ] Follow all referenced declarations to every nested option, callback and deprecated alias.
 - [ ] Reconcile all declaration-level nullability and generic constraints.
 - [ ] Confirm no additional package-level generated exports are introduced by the release build/package metadata.
+
+
+## V. Behavior-level conformance catalog
+
+The declaration and option inventory above is complemented by the scenario catalog in [lightweight-charts-v5.3-conformance-catalog.md](lightweight-charts-v5.3-conformance-catalog.md). It defines stable scenario IDs across chart/series lifecycle, data updates, horizontal and price scales, panes, crosshair/input, extension lifecycle, formatting, export and performance.
+The prioritized engineering gaps, dependencies, exit evidence and unresolved product decisions are tracked in the [Phase 0 gap register](lightweight-charts-v5.3-phase-0-gap-register.md).
+
+A scenario definition is not passing evidence. Status remains Partial/Missing until a test exercises the corresponding public Rust contract. The catalog also records unresolved product decisions and dependency-ordered Phase 0 gaps.

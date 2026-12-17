@@ -47,7 +47,7 @@ Dependency-ordered milestones:
 6. Unified events, crosshair, pointer/touch gestures and chart synchronization.
 7. Custom series, series/pane primitives and extension lifecycle.
 8. Complete options, formatting, localization, visual behavior and export snapshot.
-9. Invalidation, visible-range preparation, conflation, resource lifecycle and representative performance benchmarks.
+9. Invalidation, visible-range preparation, upstream data conflation (G-018), resource lifecycle and representative performance benchmarks; resolve the pinned DPR-threshold discrepancy and native precompute priority policy first.
 10. Built-in/custom indicator contracts and drawing-tool semantics.
 11. Separately pinned Supercharts analysis-only matrix and application workflows.
 
@@ -71,4 +71,25 @@ Explicit product exclusions: order execution/routing, brokerage trading connecti
 - Golden-image tests in the consuming renderer repository when available.
 - Lifecycle/resource tests for chart, series, pane, primitive and subscription teardown.
 - Benchmarks for large histories, dense visible windows, frequent updates, many series/panes, crosshair, drawing hit tests and scene composition.
-- No speculative optimization: establish representative workloads and profile before adding caches, parallelism, arenas or conflation.
+- No speculative optimization: establish representative workloads and profile before adding extra caches, parallelism or arenas. Upstream v5.3 data conflation is an explicit opt-in parity feature (default disabled), implemented only after the data layer, series API, horizontal scale and custom-series contracts are stable and covered by tests/benchmarks.
+
+
+## Phase 0 conformance gate
+
+The declaration/option matrix is paired with the [published API declaration inventory](research/lightweight-charts-v5.3-public-api-inventory.md), the [154-member method signature crosswalk](research/lightweight-charts-v5.3-method-signature-crosswalk.md), the [complete 221-declaration signature index](research/lightweight-charts-v5.3-published-signature-index.md), the [578-member interface field inventory](research/lightweight-charts-v5.3-interface-member-inventory.md), the [11-enum/36-variant crosswalk](research/lightweight-charts-v5.3-enum-crosswalk.md), the [Rust public-surface inventories](research/rust-public-api-inventory.md) and the [behavior conformance catalog](research/lightweight-charts-v5.3-conformance-catalog.md). Its [scenario test-target inventory](research/lightweight-charts-v5.3-scenario-test-evidence.md) lists test names present in cited target modules; scenario-specific assertion mapping remains open. The [upstream behavior evidence audit](research/lightweight-charts-v5.3-upstream-behavior-evidence.md) records pinned public tests, type checks, docs and examples. The [Phase 0 gap register](research/lightweight-charts-v5.3-phase-0-gap-register.md) tracks remaining blockers and product decisions. Phase 0 remains open until every public declaration has an explicit disposition, upstream public tests/docs/examples have been audited, and every applicable API family has normal, boundary, invalid-input and lifecycle scenarios tied to a concrete Rust public contract and test.
+
+Do not start broad chart-model implementation by treating low-level primitives as completed API families. The first implementation increment should establish the chart-owned identity/lifecycle and transactional multi-series data model together, because series replacement, shared time-domain reconciliation, historical updates, event scope and pane ownership all depend on a coherent owner.
+
+### Dependency-ordered implementation increments after Phase 0
+
+1. Chart model foundation: typed chart/series/pane IDs, chart instance lifecycle, ownership and deterministic teardown.
+2. Atomic data layer: transactional multi-series replacement, append/latest replacement, historical updates, whitespace reconciliation, pop/readback, time-scale compaction, crosshair cache invalidation and change scopes.
+3. Series API and options: built-in type definitions, common/type-specific options, defaults, validation, readback and series-owned price lines.
+4. Horizontal-scale behavior and viewport API: time/logical/pixel conversion, custom behavior contract, visible ranges, fit/scroll/zoom and append/prepend compensation during drag, kinetic and animated transitions.
+5. Pane/price-scale composition: runtime pane collection, left/right/overlay scale registry, series assignment and autoscale ownership.
+6. Crosshair/events/interactions: chart-wide series data snapshots, event payloads/subscriptions, pointer/touch policies, live-data gesture compensation and cancellation.
+7. Extensions: custom series, series/pane primitives, markers, hit testing and destruction.
+8. Formatting/visual/export: exact defaults, format callbacks, watermarks and renderer-host snapshot boundary.
+9. Indicator and drawing product extensions, then a separately pinned Supercharts analysis baseline.
+
+Each increment should be delivered as one cohesive, substantial PR with public API, implementation, unit/property/integration tests and relevant benchmarks together. Keep renderer-specific GPUI work in candela; do not introduce dependencies or generic frameworks without measured/product evidence.
