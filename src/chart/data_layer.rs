@@ -305,8 +305,7 @@ impl ChartDataLayer {
             };
             let applied = buffer.apply_update(observation, plan);
             debug_assert_eq!(applied, outcome);
-            self.domain = domain;
-            self.indexes = indexes;
+            self.publish_historical_insertion(id, prepared);
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
@@ -429,9 +428,8 @@ impl ChartDataLayer {
         };
         let applied = buffer.apply_historical_update(p, plan);
         debug_assert_eq!(applied, outcome);
-        if let Some((domain, indexes)) = prepared {
-            self.domain = domain;
-            self.indexes = indexes;
+        if let Some(prepared) = prepared {
+            self.publish_historical_insertion(id, prepared);
         }
         Ok(outcome)
     }
