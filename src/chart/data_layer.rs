@@ -103,7 +103,7 @@ impl ChartDataLayer {
         d: Vec<Observation<FiniteValue>>,
     ) -> Result<(), ChartError> {
         let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
+            Some(SeriesData::Scalar(_)) => SeriesBuffer::new(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
@@ -116,7 +116,7 @@ impl ChartDataLayer {
         d: Vec<Observation<VolumeValue>>,
     ) -> Result<(), ChartError> {
         let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Volume(buffer)) => buffer.clone(),
+            Some(SeriesData::Volume(_)) => SeriesBuffer::new(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
@@ -129,7 +129,7 @@ impl ChartDataLayer {
         d: Vec<Observation<Ohlc>>,
     ) -> Result<(), ChartError> {
         let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
+            Some(SeriesData::Ohlc(_)) => SeriesBuffer::new(),
             Some(_) => return Err(ChartError::SeriesValueKindMismatch),
             None => return Err(ChartError::UnknownSeries),
         };
