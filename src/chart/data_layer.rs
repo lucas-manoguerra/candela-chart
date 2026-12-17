@@ -1,3 +1,4 @@
+use super::series::SeriesDataInput;
 use super::{ChartError, SeriesId, SeriesValueKind};
 use crate::{
     data::{DataError, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain, UpdateOutcome},
@@ -96,6 +97,15 @@ impl SeriesData {
         }
     }
 
+    fn same_kind(&self, other: &Self) -> bool {
+        matches!(
+            (self, other),
+            (Self::Scalar(_), Self::Scalar(_))
+                | (Self::Volume(_), Self::Volume(_))
+                | (Self::Ohlc(_), Self::Ohlc(_))
+        )
+    }
+
     fn time_at(&self, index: usize) -> Option<TimePoint> {
         match self {
             Self::Scalar(buffer) => buffer.observations().get(index).map(Observation::time),
@@ -127,6 +137,28 @@ fn observations_contain_time<T: crate::values::ChartValue>(
         .is_ok()
 }
 
+impl SeriesDataInput {
+    fn into_series_data(self) -> Result<SeriesData, ChartError> {
+        match self {
+            Self::Scalar(observations) => {
+                let mut buffer = SeriesBuffer::new();
+                buffer.replace_all(observations)?;
+                Ok(SeriesData::Scalar(buffer))
+            }
+            Self::Volume(observations) => {
+                let mut buffer = SeriesBuffer::new();
+                buffer.replace_all(observations)?;
+                Ok(SeriesData::Volume(buffer))
+            }
+            Self::Ohlc(observations) => {
+                let mut buffer = SeriesBuffer::new();
+                buffer.replace_all(observations)?;
+                Ok(SeriesData::Ohlc(buffer))
+            }
+        }
+    }
+}
+
 enum PreparedPop {
     DomainUnchanged(SeriesIndexMap),
     DomainChanged {
@@ -154,6 +186,34 @@ pub struct ChartDataLayer {
 impl ChartDataLayer {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Replaces any number of series in one chart-wide data transaction.
+    ///
+    /// Every replacement is validated and every derived index is built before
+    /// the new buffers, shared time domain, and index maps are published.
+    /// Unmentioned series retain their existing buffers.
+    pub fn set_series_data(
+        &mut self,
+        replacements: Vec<(SeriesId, SeriesDataInput)>,
+    ) -> Result<(), ChartError> {
+        if replacements.is_empty() {
+            return Ok(());
+        }
+
+        let mut prepared = BTreeMap::new();
+        for (id, input) in replacements {
+            let current = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
+            let replacement = input.into_series_data()?;
+            if !current.same_kind(&replacement) {
+                return Err(ChartError::SeriesValueKindMismatch);
+            }
+            if prepared.insert(id, replacement).is_some() {
+                return Err(ChartError::DuplicateSeriesDataReplacement);
+            }
+        }
+
+        self.commit_replacements(prepared)
     }
     pub fn shared_time_domain(&self) -> &SharedTimeDomain {
         &self.domain
@@ -814,26 +874,28 @@ impl ChartDataLayer {
         id: SeriesId,
         replacement: SeriesData,
     ) -> Result<(), ChartError> {
-        if !self.series.contains_key(&id) {
+        self.commit_replacements(BTreeMap::from([(id, replacement)]))
+    }
+
+    fn commit_replacements(
+        &mut self,
+        replacements: BTreeMap<SeriesId, SeriesData>,
+    ) -> Result<(), ChartError> {
+        if replacements.keys().any(|id| !self.series.contains_key(id)) {
             return Err(ChartError::UnknownSeries);
         }
 
         let mut points = Vec::new();
         for (series_id, current) in &self.series {
-            if *series_id == id {
-                replacement.append_times(&mut points);
-            } else {
-                current.append_times(&mut points);
-            }
+            replacements
+                .get(series_id)
+                .unwrap_or(current)
+                .append_times(&mut points);
         }
         let domain = SharedTimeDomain::from_time_points(points)?;
         let mut indexes = BTreeMap::new();
         for (series_id, current) in &self.series {
-            let data = if *series_id == id {
-                &replacement
-            } else {
-                current
-            };
+            let data = replacements.get(series_id).unwrap_or(current);
             let index = match data {
                 SeriesData::Scalar(buffer) => SeriesIndexMap::new(buffer, &domain)?,
                 SeriesData::Volume(buffer) => SeriesIndexMap::new(buffer, &domain)?,
@@ -843,7 +905,7 @@ impl ChartDataLayer {
         }
 
         // Publish only after the replacement domain and every index validate.
-        self.series.insert(id, replacement);
+        self.series.extend(replacements);
         self.domain = domain;
         self.indexes = indexes;
         Ok(())

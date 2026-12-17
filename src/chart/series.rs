@@ -68,3 +68,53 @@ impl SeriesDefinition {
         Self { order, ..self }
     }
 }
+
+/// Typed replacement payload for one built-in series data buffer.
+#[derive(Clone, Debug, PartialEq)]
+pub enum SeriesDataInput {
+    Scalar(Vec<crate::data::Observation<crate::values::FiniteValue>>),
+    Volume(Vec<crate::data::Observation<crate::values::VolumeValue>>),
+    Ohlc(Vec<crate::data::Observation<crate::values::Ohlc>>),
+}
+
+/// Associates a complete data replacement with its chart-owned series handle.
+#[derive(Clone, Debug, PartialEq)]
+pub struct SeriesDataReplacement {
+    handle: SeriesHandle,
+    data: SeriesDataInput,
+}
+
+impl SeriesDataReplacement {
+    pub fn new(handle: SeriesHandle, data: SeriesDataInput) -> Self {
+        Self { handle, data }
+    }
+
+    pub fn scalar(
+        handle: SeriesHandle,
+        observations: Vec<crate::data::Observation<crate::values::FiniteValue>>,
+    ) -> Self {
+        Self::new(handle, SeriesDataInput::Scalar(observations))
+    }
+
+    pub fn volume(
+        handle: SeriesHandle,
+        observations: Vec<crate::data::Observation<crate::values::VolumeValue>>,
+    ) -> Self {
+        Self::new(handle, SeriesDataInput::Volume(observations))
+    }
+
+    pub fn ohlc(
+        handle: SeriesHandle,
+        observations: Vec<crate::data::Observation<crate::values::Ohlc>>,
+    ) -> Self {
+        Self::new(handle, SeriesDataInput::Ohlc(observations))
+    }
+
+    pub const fn handle(&self) -> SeriesHandle {
+        self.handle
+    }
+
+    pub fn data(self) -> SeriesDataInput {
+        self.data
+    }
+}

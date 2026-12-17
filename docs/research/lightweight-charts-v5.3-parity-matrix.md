@@ -53,9 +53,13 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
 | Typed series identity, create/remove | `SeriesBuffer`, scene builders; no chart series owner | Partial | Stable IDs, ownership, attach/detach, transactional removal |
+<<<<<<< HEAD
 | `setData()` replacement | `SeriesBuffer`, shared domain | Partial | Atomic multi-series replacement, logical-index compaction and pane-view cache invalidation before crosshair recomputation |
 | SeriesOptionsCommon.autoscaleInfoProvider reset | AutoScaleSource primitives only | Missing | Custom provider changes autoscale; setting undefined must restore the default provider and prior price-coordinate mapping |
 | Data mutation during active gesture | No chart-owned gesture/data compensation coordinator | Missing | Append/prepend during drag, left-edge clamp, kinetic fling or animated scroll preserves anchor, velocity and final target |
+=======
+| `setData()` replacement | `SeriesBuffer`, `ChartModel`, `ChartDataLayer`; `ChartModel::set_series_data` atomically replaces multiple typed series and rebuilds one shared domain/index set | Partial | Upstream chart/series option semantics, data-change events and full lifecycle remain incomplete |
+>>>>>>> origin/main
 | `update()` append/latest replace | `SeriesBuffer::update`, viewport policies | Partial | Full chart data-layer semantics and exact replacement rules |
 | Historical update flag | None | Missing | Historical insert/update, sorted insertion, viewport/index effects |
 | `pop(count)` | None | Missing | Tail removal and shared-domain reconciliation |
@@ -93,7 +97,11 @@ Upstream: `src/api/itime-scale-api.ts`, `src/model/time-data.ts`, `src/model/tim
 | Intraday seconds/timezone semantics | Jiff-backed time formatting | Partial | Full normalization, timezone and DST behavior |
 | Custom horizontal time type | No generic behavior trait | Missing | User-defined ordering/key/formatting |
 | Mixed time formats across series | Shared domain rejects incompatible domains | Incompatible | Pin upstream behavior and document compatibility policy |
+<<<<<<< HEAD
 | Shared sorted time domain/per-series indices | `SharedTimeDomain`, `SeriesIndexMap` | Partial | Full chart-wide atomic lifecycle |
+=======
+| Shared sorted time domain/per-series indices | `SharedTimeDomain`, `SeriesIndexMap`, `ChartDataLayer`; single and batched replacements publish buffers/domain/indexes transactionally | Implemented | Full chart event/lifecycle integration and public API parity remain open |
+>>>>>>> origin/main
 | `scrollPosition/scrollToPosition/scrollToRealTime` | Viewport/right-offset primitives | Partial | Public query, animated transition and cancellation |
 | Visible time/logical range get/set | `TimeScale`, `VisibleLogicalRange` | Partial / Implemented for logical primitive | Time clamping and chart API/event semantics |
 | `resetTimeScale/fitContent` | Viewport fit/reset | Partial | Chart-wide series extent and option defaults |
