@@ -249,10 +249,17 @@ impl ChartModel {
         }
         let outcomes = self.data.update_series_historical(updates)?;
         let inserted = outcomes.contains(&UpdateOutcome::InsertedHistorical);
+        let domain_change_index = outcomes
+            .iter()
+            .zip(&times)
+            .filter(|(outcome, _)| **outcome == UpdateOutcome::InsertedHistorical)
+            .filter_map(|(_, time)| self.data.shared_time_domain().index_of(*time))
+            .min();
         let range = self.logical_range_for_times(&times, inserted);
-        self.record_data_change(
+        self.record_data_change_with_domain_index(
             ChartDataChangeKind::HistoricalCorrection,
             previous_domain_len,
+            domain_change_index,
             handles.clone(),
             range,
         );
@@ -364,9 +371,13 @@ impl ChartModel {
         let outcome = self.data.update_scalar_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(
+        let domain_change_index = (outcome == UpdateOutcome::InsertedHistorical)
+            .then(|| self.data.shared_time_domain().index_of(time))
+            .flatten();
+        self.record_data_change_with_domain_index(
             ChartDataChangeKind::HistoricalCorrection,
             previous_domain_len,
+            domain_change_index,
             vec![h],
             range,
         );
@@ -384,9 +395,13 @@ impl ChartModel {
         let outcome = self.data.update_volume_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(
+        let domain_change_index = (outcome == UpdateOutcome::InsertedHistorical)
+            .then(|| self.data.shared_time_domain().index_of(time))
+            .flatten();
+        self.record_data_change_with_domain_index(
             ChartDataChangeKind::HistoricalCorrection,
             previous_domain_len,
+            domain_change_index,
             vec![h],
             range,
         );
@@ -404,9 +419,13 @@ impl ChartModel {
         let outcome = self.data.update_ohlc_historical(h.series_id(), p)?;
         let range =
             self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
-        self.record_data_change(
+        let domain_change_index = (outcome == UpdateOutcome::InsertedHistorical)
+            .then(|| self.data.shared_time_domain().index_of(time))
+            .flatten();
+        self.record_data_change_with_domain_index(
             ChartDataChangeKind::HistoricalCorrection,
             previous_domain_len,
+            domain_change_index,
             vec![h],
             range,
         );
@@ -496,12 +515,30 @@ impl ChartModel {
         series: Vec<SeriesHandle>,
         logical_range: Option<LogicalRange>,
     ) {
+        self.record_data_change_with_domain_index(
+            kind,
+            previous_domain_len,
+            None,
+            series,
+            logical_range,
+        );
+    }
+
+    fn record_data_change_with_domain_index(
+        &mut self,
+        kind: ChartDataChangeKind,
+        previous_domain_len: usize,
+        domain_change_index: Option<LogicalIndex>,
+        series: Vec<SeriesHandle>,
+        logical_range: Option<LogicalRange>,
+    ) {
         self.data_revision += 1;
         self.data_changes.push_back(ChartDataChange::new(
             self.data_revision,
             kind,
             previous_domain_len,
             self.data.shared_time_domain().len(),
+            domain_change_index,
             series,
             logical_range,
         ));

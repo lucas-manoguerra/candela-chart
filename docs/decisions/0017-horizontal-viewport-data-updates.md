@@ -15,11 +15,12 @@ Add HorizontalDataDomainChange to make the caller's domain classification explic
 - PointsAddedToRight: new coordinates are appended at the right edge and the first shared time remains unchanged.
 - LeftEdgeShifted: the first shared time moved earlier.
 - HistoricalInsertion: a coordinate was inserted into the existing domain; the viewport preserves visible coordinates when insertion is after the visible range and otherwise follows the reindexed right-side data anchor.
+- PointsRemovedFromRight: shared tail coordinates were removed; preserve a scrolled-away viewport when the removed tail is beyond it, otherwise follow the shortened right edge.
 - Reset: the domain was replaced or rebuilt.
 
 Add the v5.3.0 options with defaults shift_visible_range_on_new_bar=true and allow_shift_visible_range_on_whitespace_replacement=false.
 
-For PointsAddedToRight, follow only when the previous latest bar is in the previous strict visible range and the options allow it. Otherwise update the base first, apply spacing and offset bounds, then subtract the base-index delta from the corrected right offset. LeftEdgeShifted and Reset do not receive append compensation. HistoricalInsertion compensates only when the inserted coordinate is strictly after the visible range; insertions before or inside the visible range preserve the right-side data anchor.
+For PointsAddedToRight, follow only when the previous latest bar is in the previous strict visible range and the options allow it. Otherwise update the base first, apply spacing and offset bounds, then subtract the base-index delta from the corrected right offset. LeftEdgeShifted and Reset do not receive append compensation. HistoricalInsertion compensates only when the inserted coordinate is strictly after the visible range; insertions before or inside the visible range preserve the right-side data anchor. PointsRemovedFromRight applies the symmetric policy for tail removal.
 
 Keep this operation transactional and independent of data mutation, gestures, and rendering.
 

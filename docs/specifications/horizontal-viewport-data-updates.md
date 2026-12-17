@@ -8,14 +8,15 @@ The viewport remains independent of SeriesBuffer and SharedTimeDomain mutation. 
 
 ## Update classification
 
-HorizontalDataDomainChange has four variants:
+HorizontalDataDomainChange has six variants:
 
 - PointsAddedToRight: the base index advances while the first shared time point remains unchanged. This is reserved for new rightmost coordinates; insertions within the existing domain use HistoricalInsertion. replaced_whitespace indicates that an existing whitespace point was replaced by real data.
 - LeftEdgeShifted: the first shared time point moved earlier, shifting existing logical indices. No append compensation is applied.
-- HistoricalInsertion: one or more coordinates were inserted into the existing domain. The caller supplies the earliest inserted logical index and the new base index. If the insertion is strictly after the visible range, the right offset is compensated to preserve all visible logical coordinates. If it is before or inside the visible range, the right-side data anchor follows the reindexed domain.
+- HistoricalInsertion: one or more coordinates were inserted into the existing domain. The caller supplies the earliest actually inserted logical index and the new base index. When adapting a chart change, use its `domain_change_index`, not the minimum changed observation in a mixed correction batch. If the insertion is strictly after the visible range, the right offset is compensated to preserve all visible logical coordinates. If it is before or inside the visible range, the right-side data anchor follows the reindexed domain.
+- PointsRemovedFromRight: one or more shared tail coordinates were removed while the domain remained non-empty. If the removed tail is strictly after the visible range, the right offset is compensated to preserve the visible interval; otherwise the visible range follows the shortened right edge.
 - Reset: the domain was replaced or rebuilt. No append compensation is applied.
 
-A PointsAddedToRight, LeftEdgeShifted or HistoricalInsertion transition must advance the base index. Reset may move it in either direction and always requires a concrete new base index. Clearing SharedTimeDomain is not a viewport Reset; see the [empty-domain composition specification](horizontal-viewport-empty-domain.md).
+A PointsAddedToRight, LeftEdgeShifted or HistoricalInsertion transition must advance the base index. PointsRemovedFromRight must move it left. Reset may move it in either direction and always requires a concrete new base index. Clearing SharedTimeDomain is not a viewport Reset; see the [empty-domain composition specification](horizontal-viewport-empty-domain.md).
 
 ## Mapping from the shared time domain
 
@@ -25,6 +26,7 @@ The caller can map SharedTimeDomain outcomes without making the scale module dep
 - InsertTimeOutcome::InsertedHistorical maps to LeftEdgeShifted when the first shared time point moved earlier. An insertion within the existing domain maps to HistoricalInsertion with its new logical index.
 - A full domain replacement/rebuild maps to Reset.
 - InsertTimeOutcome::AlreadyPresent does not advance the shared base index and does not require a viewport domain update.
+- A committed ChartDataChange is converted with `HorizontalDataDomainChange::from_chart_data_change`: right extension, historical insertion, tail truncation and full replacement/contraction map to the matching viewport transition. Empty domains return `None` and are handled by the empty-domain composition boundary.
 
 The replaced_whitespace flag is supplied from the series update classification. It is not inferred from the shared domain alone because whitespace is series-specific.
 ## Follow behavior
@@ -53,14 +55,14 @@ When the caller supplies an active `HorizontalViewportTransitionSnapshot` throug
 
 When the viewport follows, the right offset is not shifted, so the visible logical range advances with the new base.
 
-LeftEdgeShifted and Reset update the base without append compensation. HistoricalInsertion applies anchor-aware compensation only when the inserted coordinate is after the visible range.
+LeftEdgeShifted and Reset update the base without append compensation. HistoricalInsertion applies anchor-aware compensation only when the inserted coordinate is after the visible range. PointsRemovedFromRight compensates only when the removed tail is after the visible range; otherwise the shortened right edge becomes the new anchor.
 
 ## API
 
 - set_shift_visible_range_on_new_bar and shift_visible_range_on_new_bar configure/read follow behavior.
 - set_allow_shift_visible_range_on_whitespace_replacement and its getter configure/read whitespace replacement behavior.
 - update_data_domain applies a classified domain transition transactionally.
-- Invalid append/left-edge/historical-insertion transitions return InvalidDataDomainTransition without mutating the viewport.
+- Invalid append/left-edge/historical-insertion/tail-removal transitions return InvalidDataDomainTransition without mutating the viewport.
 
 ## Deferred behavior
 
