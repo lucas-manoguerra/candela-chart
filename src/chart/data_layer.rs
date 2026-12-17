@@ -708,11 +708,7 @@ impl ChartDataLayer {
     ///
     /// No series buffer is cloned or mutated until every derived structure has
     /// been validated, preserving the chart-wide transaction boundary.
-    fn prepare_pop(
-        &self,
-        id: SeriesId,
-        retained_len: usize,
-    ) -> Result<PreparedPop, ChartError> {
+    fn prepare_pop(&self, id: SeriesId, retained_len: usize) -> Result<PreparedPop, ChartError> {
         let target = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
 
         // Removing a tail coordinate does not change the shared domain when
