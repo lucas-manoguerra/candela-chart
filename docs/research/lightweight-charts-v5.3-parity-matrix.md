@@ -621,3 +621,31 @@ Pinned exports: `createUpDownMarkers`, `ISeriesUpDownMarkerPluginApi`, `SeriesUp
 ### Watermark font defaults correction
 
 Text watermark line `fontFamily` defaults to the upstream default font family string `-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`; `lineHeight` defaults to `1.2 * fontSize` (not an independent fixed value). Browser font resolution is host-specific; Candela must resolve an equivalent native font family/fallback chain.
+
+
+## S. Dependency candidates — version, license and MSRV evidence (2026-12-17)
+
+This is a point-in-time ecosystem check, not an instruction to add every crate. Published crate metadata and project documentation are the source of truth at the time of adoption. MSRV compatibility alone is insufficient: the feature must justify dependency weight and runtime/allocation behavior.
+
+| Candidate / reviewed release | License | Published MSRV evidence | Footprint / maintenance evidence | Decision for Candela |
+|---|---|---|---|---|
+| `smallvec 1.16.2` | MIT OR Apache-2.0 | Verify exact `rust-version` in normalized manifest before adoption | Inline storage reduces heap traffic for bounded small collections; 1.16.2 docs describe stack-inline/heap fallback. Adds a small focused crate | Defer until allocation profile identifies recurring small heap vectors; compare with fixed arrays and current move-based scene composition |
+| `slotmap 1.1.1` | Zlib | Rust 1.58 | O(1) stable generational keys; optional Serde; minimal runtime dependency set; release 2025-12-06 | Candidate for chart/series/pane/drawing stable handles if ownership graph requires it. First compare typed monotonic IDs + Vec/HashMap and stale-handle requirements |
+| `rstar 0.14.0` | MIT OR Apache-2.0 | No explicit MSRV surfaced in reviewed docs; verify Cargo manifest and compile under 1.100.1 | Active georust project; supports nearest-neighbor, point/rectangle queries, bulk loading and removal; dependencies include heapless, num-traits, ordered-float, smallvec; Serde optional | Strong candidate for large drawing/annotation hit-test index, but defer until realistic object-count benchmarks show linear hit testing is insufficient |
+| `rayon 1.12.0` | MIT OR Apache-2.0 | Rust 1.80+ | Mature work-stealing parallel iterators; dependencies include rayon-core and either; optional wasm sync | Technically compatible with MSRV. Defer until profiling demonstrates large independent preparation workloads; avoid parallelizing small visible slices or state mutation |
+| `rust_decimal 1.43.0` | MIT | Rust 1.67.1 reported by reviewed release analysis; verify upstream manifest before adoption | Pure Rust decimal type; transitive set includes arrayvec/num-traits and optional integrations | Do not use for pixel/scale geometry or indicator hot paths. Consider only at external financial-input/formatting boundaries if exact decimal representation is a domain requirement |
+| `serde 1.0.230` | MIT OR Apache-2.0 | Docs.rs reports current stable build; confirm manifest MSRV when pinning | Core framework with serde_core; derive is optional; broadly maintained | Adopt only when stable drawing/config snapshot serialization becomes an actual API requirement; avoid forcing serialization onto internal runtime state |
+| `criterion 0.8.2` | MIT OR Apache-2.0 | Compatibility policy: Rust 1.88+ | Statistical microbenchmark harness; relatively broad dependency graph including clap, plotters/criterion-plot, itertools, serde and optional rayon/tokio | Do not add now: Divan 0.1.21 already exists. Reconsider only if statistical regression analysis/reporting becomes a demonstrated gap |
+| `indexmap 2.14.2` | MIT OR Apache-2.0 | Rust 1.85+ | Hashbrown-backed ordered map; compact iteration, optional features add dependencies | Defer unless insertion order is a public semantic requirement. Prefer Vec for ordered iteration plus map for lookup when cardinalities and ownership make that simpler |
+
+Evidence:
+- [smallvec docs.rs source](https://docs.rs/crate/smallvec/1.16.2/source/src/lib.rs)
+- [slotmap docs.rs metadata and MSRV/license](https://docs.rs/crate/slotmap/1.1.1)
+- [rstar docs.rs feature, dependency and license information](https://docs.rs/crate/rstar/0.14.0)
+- [rayon docs.rs MSRV, feature and license policy](https://docs.rs/crate/rayon/1.12.0)
+- [rust_decimal release metadata](https://docs.rs/crate/rust_decimal/1.43.0)
+- [serde docs.rs package metadata](https://docs.rs/crate/serde/1.0.230)
+- [criterion docs.rs compatibility, dependency and license policy](https://docs.rs/crate/criterion/0.8.2)
+- [indexmap docs.rs MSRV, license and feature metadata](https://docs.rs/crate/indexmap/2.14.2)
+
+Current direct dependencies remain `euclid`, `jiff`, `thiserror`; dev dependencies remain `divan`, `proptest`. No production dependency was added by this audit. Exact candidate versions and metadata must be rechecked against crates.io and the lockfile immediately before adoption.
