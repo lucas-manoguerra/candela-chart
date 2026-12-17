@@ -9,6 +9,8 @@
 - The published v5.3.0 package declaration bundle is independently inventoried in [lightweight-charts-v5.3-public-api-inventory.md](lightweight-charts-v5.3-public-api-inventory.md): 221 top-level declarations with explicit Candela disposition and scenario crosswalk.
 - Core published API member signatures are reconciled per method in [lightweight-charts-v5.3-method-signature-crosswalk.md](lightweight-charts-v5.3-method-signature-crosswalk.md).
 - Full exact declaration syntax for all 221 published symbols is preserved in [lightweight-charts-v5.3-published-signature-index.md](lightweight-charts-v5.3-published-signature-index.md).
+- Every top-level member of all 110 published interfaces is listed in [lightweight-charts-v5.3-interface-member-inventory.md](lightweight-charts-v5.3-interface-member-inventory.md) with inherited or member-specific disposition.
+- All public enum variants are reconciled in [lightweight-charts-v5.3-enum-crosswalk.md](lightweight-charts-v5.3-enum-crosswalk.md).
 - Existing Rust test names by cited target module are indexed in [lightweight-charts-v5.3-scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md); this does not replace assertion-level conformance review.
 
 ## Status vocabulary
