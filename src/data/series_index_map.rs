@@ -24,6 +24,13 @@ pub struct SeriesIndexMap {
 }
 
 impl SeriesIndexMap {
+    pub(crate) fn empty() -> Self {
+        Self {
+            observation_to_logical: Vec::new(),
+            logical_to_observation: Vec::new(),
+        }
+    }
+
     /// Builds both lookup directions from a validated series and shared domain.
     pub fn new<T: ChartValue>(
         series: &SeriesBuffer<T>,
