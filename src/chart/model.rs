@@ -6,7 +6,7 @@ use crate::{
     data::{Observation, UpdateOutcome},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Stateful owner for one renderer-neutral chart instance.
 #[derive(Debug, PartialEq)]
@@ -138,19 +138,17 @@ impl ChartModel {
         updates: Vec<SeriesUpdate>,
     ) -> Result<Vec<(SeriesHandle, UpdateOutcome)>, ChartError> {
         self.active()?;
-        let mut seen = BTreeSet::new();
+        let mut seen = HashSet::with_capacity(updates.len());
         let mut handles = Vec::with_capacity(updates.len());
-        let mut prepared = Vec::with_capacity(updates.len());
-        for update in updates {
+        for update in &updates {
             let handle = update.handle();
             self.validate(handle)?;
             if !seen.insert(handle.series_id()) {
                 return Err(ChartError::DuplicateSeriesDataUpdate);
             }
             handles.push(handle);
-            prepared.push((handle.series_id(), update.input()));
         }
-        let outcomes = self.data.update_series(prepared)?;
+        let outcomes = self.data.update_series(updates)?;
         Ok(handles.into_iter().zip(outcomes).collect())
     }
 
