@@ -56,7 +56,7 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | setData() replacement | SeriesBuffer, ChartModel, ChartDataLayer; ChartModel::set_series_data atomically replaces multiple typed series and rebuilds one shared domain/index set | Partial | Upstream chart/series option semantics, data-change events, logical-index compaction and pane-view cache invalidation before crosshair recomputation remain incomplete |
 | SeriesOptionsCommon.autoscaleInfoProvider reset | AutoScaleSource primitives only | Missing | Custom provider changes autoscale; setting undefined must restore the default provider and prior price-coordinate mapping |
 | Data mutation during active gesture | No chart-owned gesture/data compensation coordinator | Missing | Append/prepend during drag, left-edge clamp, kinetic fling or animated scroll preserves anchor, velocity and final target |
-| `update()` append/latest replace | `SeriesBuffer::update`, viewport policies | Partial | Full chart data-layer semantics and exact replacement rules |
+| `update()` append/latest replace | `SeriesBuffer::preview_update`/`apply_update`, `ChartModel::update_series`, `ChartDataLayer::update_series`; typed scalar/volume/OHLC batches preflight atomically and extend deduplicated shared tail coordinates in place | Partial | Viewport compensation, data-change event scopes, whitespace reconciliation and full upstream update lifecycle remain incomplete |
 | Historical update flag | None | Missing | Historical insert/update, sorted insertion, viewport/index effects |
 | `pop(count)` | None | Missing | Tail removal and shared-domain reconciliation |
 | `data()` / `dataByIndex()` | Buffer/index map | Partial | Public readback, mismatch direction and whitespace semantics |

@@ -1,12 +1,12 @@
 use super::{
     ChartDataLayer, ChartError, ChartId, SeriesDataReplacement, SeriesDefinition, SeriesHandle,
-    SeriesId, SeriesKind, SeriesValueKind,
+    SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
 };
 use crate::{
     data::{Observation, UpdateOutcome},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::{BTreeMap, BTreeSet, HashSet};
 
 /// Stateful owner for one renderer-neutral chart instance.
 #[derive(Debug, PartialEq)]
@@ -127,6 +127,31 @@ impl ChartModel {
         }
         self.data.set_series_data(prepared)
     }
+
+    /// Applies latest-point updates to multiple series atomically.
+    ///
+    /// Returns one outcome per request in the same order as the input batch.
+    /// Each series may occur only once; historical corrections use the explicit
+    /// per-series historical update methods instead.
+    pub fn update_series(
+        &mut self,
+        updates: Vec<SeriesUpdate>,
+    ) -> Result<Vec<(SeriesHandle, UpdateOutcome)>, ChartError> {
+        self.active()?;
+        let mut seen = HashSet::with_capacity(updates.len());
+        let mut handles = Vec::with_capacity(updates.len());
+        for update in &updates {
+            let handle = update.handle();
+            self.validate(handle)?;
+            if !seen.insert(handle.series_id()) {
+                return Err(ChartError::DuplicateSeriesDataUpdate);
+            }
+            handles.push(handle);
+        }
+        let outcomes = self.data.update_series(updates)?;
+        Ok(handles.into_iter().zip(outcomes).collect())
+    }
+
     pub fn set_volume_data(
         &mut self,
         h: SeriesHandle,
