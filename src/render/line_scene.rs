@@ -157,9 +157,7 @@ impl LineSceneBuilder {
         }
 
         let appended = pending.len();
-        for command in pending.commands() {
-            scene.push(layer, command.primitive().clone())?;
-        }
+        scene.append_scene(pending);
         Ok(appended)
     }
 }

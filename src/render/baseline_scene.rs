@@ -184,9 +184,8 @@ impl BaselineSceneBuilder {
 
         let appended = fills.len() + lines.len();
         // Preserve painter's order: every fill is behind every series segment.
-        for command in fills.commands().iter().chain(lines.commands()) {
-            scene.push(layer, command.primitive().clone())?;
-        }
+        scene.append_scene(fills);
+        scene.append_scene(lines);
         Ok(appended)
     }
 }
