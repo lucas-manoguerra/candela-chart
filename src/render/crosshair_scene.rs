@@ -66,32 +66,32 @@ impl CrosshairSceneBuilder {
         let y = y.get();
         let mut pending = RenderScene::new();
 
-        if let Some(stroke) = style.vertical
-            && (0.0..=plot.width()).contains(&x)
-        {
-            let chart_x = plot.x() + x;
-            pending.push(
-                layer,
-                Primitive::Line {
-                    from: Point::new(chart_x, plot.y())?,
-                    to: Point::new(chart_x, plot.y() + plot.height())?,
-                    stroke,
-                },
-            )?;
+        if let Some(stroke) = style.vertical {
+            if (0.0..=plot.width()).contains(&x) {
+                let chart_x = plot.x() + x;
+                pending.push(
+                    layer,
+                    Primitive::Line {
+                        from: Point::new(chart_x, plot.y())?,
+                        to: Point::new(chart_x, plot.y() + plot.height())?,
+                        stroke,
+                    },
+                )?;
+            }
         }
 
-        if let Some(stroke) = style.horizontal
-            && (0.0..=plot.height()).contains(&y)
-        {
-            let chart_y = plot.y() + y;
-            pending.push(
-                layer,
-                Primitive::Line {
-                    from: Point::new(plot.x(), chart_y)?,
-                    to: Point::new(plot.x() + plot.width(), chart_y)?,
-                    stroke,
-                },
-            )?;
+        if let Some(stroke) = style.horizontal {
+            if (0.0..=plot.height()).contains(&y) {
+                let chart_y = plot.y() + y;
+                pending.push(
+                    layer,
+                    Primitive::Line {
+                        from: Point::new(plot.x(), chart_y)?,
+                        to: Point::new(plot.x() + plot.width(), chart_y)?,
+                        stroke,
+                    },
+                )?;
+            }
         }
 
         let appended = pending.len();
