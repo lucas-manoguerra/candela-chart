@@ -123,8 +123,7 @@ proptest! {
                     let removed = chart.pop_scalar(handle, count).unwrap();
                     let expected_removed = expected
                         .iter()
-                        .rev()
-                        .take(count)
+                        .skip(expected.len() - count)
                         .map(|(time, _)| *time)
                         .collect::<Vec<_>>();
 
