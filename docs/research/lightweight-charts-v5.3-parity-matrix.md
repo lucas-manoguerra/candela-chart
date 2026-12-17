@@ -79,19 +79,19 @@ Upstream: `src/api/itime-scale-api.ts`, `src/model/time-data.ts`, `src/model/tim
 | Intraday seconds/timezone semantics | Jiff-backed time formatting | Partial | Full normalization, timezone and DST behavior |
 | Custom horizontal time type | No generic behavior trait | Missing | User-defined ordering/key/formatting |
 | Mixed time formats across series | Shared domain rejects incompatible domains | Incompatible | Pin upstream behavior and document compatibility policy |
-| Shared sorted time domain/per-series indices | `SharedTimeDomain`, `SeriesIndexMap` | Implemented | Full chart-wide atomic lifecycle |
+| Shared sorted time domain/per-series indices | `SharedTimeDomain`, `SeriesIndexMap` | Partial | Full chart-wide atomic lifecycle |
 | `scrollPosition/scrollToPosition/scrollToRealTime` | Viewport/right-offset primitives | Partial | Public query, animated transition and cancellation |
 | Visible time/logical range get/set | `TimeScale`, `VisibleLogicalRange` | Partial / Implemented for logical primitive | Time clamping and chart API/event semantics |
 | `resetTimeScale/fitContent` | Viewport fit/reset | Partial | Chart-wide series extent and option defaults |
-| Logical/time/pixel conversion | `HorizontalScaleTransform`, `TimeScale` | Implemented | Public chart API and exact rounding edges |
+| Logical/time/pixel conversion | `HorizontalScaleTransform`, `TimeScale` | Partial | Public chart API and exact rounding edges |
 | `timeToIndex(findNearest)` | Shared domain lookup | Partial | Exact next-newer and before/after clamping semantics |
 | Scale width/height and size subscriptions | Layout primitives, no event bus | Partial | Chart-owned query and size-change notifications |
 | Visible time/logical range subscriptions | No event bus | Missing | Null transitions and unsubscribe behavior |
-| Bar spacing, min/max spacing | `BarSpacingConstraints` | Implemented | Full options merge/defaults |
-| Right offset bars/pixels | `RightOffsetMode`, viewport | Implemented | Chart-level integration |
-| Fixed left/right edges | `HorizontalEdgeConstraints` | Implemented | Full option precedence and degenerate domains |
-| rightBarStaysOnScroll | Viewport zoom policy | Implemented | Chart-level option integration |
-| New-bar/whitespace range shift | Viewport data-update policy | Implemented | End-to-end data-layer integration |
+| Bar spacing, min/max spacing | `BarSpacingConstraints` | Partial | Full options merge/defaults |
+| Right offset bars/pixels | `RightOffsetMode`, viewport | Partial | Chart-level integration |
+| Fixed left/right edges | `HorizontalEdgeConstraints` | Partial | Full option precedence and degenerate domains |
+| rightBarStaysOnScroll | Viewport zoom policy | Partial | Chart-level option integration |
+| New-bar/whitespace range shift | Viewport data-update policy | Partial | End-to-end data-layer integration |
 | Lock visible range on resize | No complete chart resize model | Partial | Exact resize preservation |
 | Kinetic scroll/animated scale transitions | None | Missing | Clock, interpolation, cancellation and tests |
 | Time ticks and axis formatting | Candidate/mark builders and formatter | Partial | Full options, locale and renderer integration |
@@ -107,12 +107,12 @@ Upstream: `src/api/iprice-scale-api.ts`, `src/model/price-scale.ts`, `src/model/
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Normal/log/percentage/indexed transforms | `PriceTransform`, `PriceScaleMode` | Implemented | Public chart/series integration |
-| Inverted scales and shared logical/pixel geometry | `PriceScale`, `PriceCoordinate` | Implemented | Chart/pane ownership |
-| Per-series reference values | `VisibleSeriesPriceRange` | Implemented | Attached series-scale lifecycle |
-| Visible-range autoscale aggregation | `PriceRangeAccumulator`, `PriceScaleAutoRange` | Implemented | Include all markers/custom-series sources |
-| Source pixel margins/degenerate ranges | `PriceScaleAutoRange` | Implemented | Chart invalidation integration |
-| Autoscale fallback/retention | `PriceScaleAutoRangeCoordinator` | Implemented | Per-pane/per-scale owner |
+| Normal/log/percentage/indexed transforms | `PriceTransform`, `PriceScaleMode` | Partial | Public chart/series integration |
+| Inverted scales and shared logical/pixel geometry | `PriceScale`, `PriceCoordinate` | Partial | Chart/pane ownership |
+| Per-series reference values | `VisibleSeriesPriceRange` | Partial | Attached series-scale lifecycle |
+| Visible-range autoscale aggregation | `PriceRangeAccumulator`, `PriceScaleAutoRange` | Partial | Include all markers/custom-series sources |
+| Source pixel margins/degenerate ranges | `PriceScaleAutoRange` | Partial | Chart invalidation integration |
+| Autoscale fallback/retention | `PriceScaleAutoRangeCoordinator` | Partial | Per-pane/per-scale owner |
 | `applyOptions/options` | `PriceScaleOptions` | Partial | All option fields/defaults/merge |
 | `setVisibleRange/getVisibleRange/setAutoScale` | Price range/state | Partial | Public manual-range and autoscale transitions |
 | Left/right/overlay scale registry | Reusable transforms; no registry | Partial | Per-pane IDs, creation and assignment |
@@ -120,7 +120,7 @@ Upstream: `src/api/iprice-scale-api.ts`, `src/model/price-scale.ts`, `src/model/
 | Manual axis scroll/scale/wheel | Interaction/router/state primitives | Partial | Chart event capture and mode-specific rules |
 | Price format/ticks/custom formatter | Formatter/tick builders | Partial | Custom callback and batch formatter |
 | Autoscale info provider | None | Missing | User callback composition and error isolation |
-| Scale margins, edge marks, label collision | Scale margins/edge marks/layout | Implemented | Full option and runtime integration |
+| Scale margins, edge marks, label collision | Scale margins/edge marks/layout | Partial | Full option and runtime integration |
 
 ## E. Panes and layout
 
@@ -128,12 +128,12 @@ Upstream: `src/api/ipane-api.ts`, `src/model/pane.ts`, `src/model/chart-model.ts
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Weighted pane geometry/minimum height | `ChartLayout`, `PaneSpec` | Implemented | Stateful runtime collection |
+| Weighted pane geometry/minimum height | `ChartLayout`, `PaneSpec` | Partial | Stateful runtime collection |
 | add/list/remove/swap panes | No chart model | Missing | Stable pane IDs, lifecycle and order |
 | Height set/get and move/index | Layout rectangles/IDs | Partial | Mutable runtime API and index semantics |
 | Get pane series | No series collection | Missing | Series ownership/enumeration |
 | Preserve empty pane | No lifecycle owner | Missing | Empty pane policy |
-| Stretch factor | Weighted `PaneSpec` | Implemented | Mutable API and exact allocation semantics |
+| Stretch factor | Weighted `PaneSpec` | Partial | Mutable API and exact allocation semantics |
 | Pane price scale lookup | Scale primitives | Partial | Per-pane scale registry |
 | Pane primitive attach/detach | No complete primitive lifecycle | Missing | Attached context, render/update/hit test/cleanup |
 | Pane DOM element | Browser-only | N/A by boundary | Native pane handle if required |
@@ -146,10 +146,10 @@ Upstream: `src/model/crosshair.ts`, `src/model/magnet.ts`, `src/model/chart-mode
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Normal/Magnet/MagnetOHLC/Hidden | `CrosshairMode`, state and magnet selection | Implemented | Chart event integration |
-| Exact per-series data at cursor | `resolve_series_data` | Implemented | Immutable chart-wide event payload |
-| Visible-series index snapping | Crosshair index snap | Implemented | Hidden-series option/filter semantics |
-| Crosshair scene | `CrosshairSceneBuilder` | Implemented | Renderer integration/options |
+| Normal/Magnet/MagnetOHLC/Hidden | `CrosshairMode`, state and magnet selection | Partial | Chart event integration |
+| Exact per-series data at cursor | `resolve_series_data` | Partial | Immutable chart-wide event payload |
+| Visible-series index snapping | Crosshair index snap | Partial | Hidden-series option/filter semantics |
+| Crosshair scene | `CrosshairSceneBuilder` | Partial | Renderer integration/options |
 | External set/clear crosshair | Crosshair state primitives | Partial | Chart-level API and series conversion |
 | Click/double-click and pointer enter/leave | No unified event bus | Missing | Pointer event model and subscriptions |
 | Hover hit-test taxonomy | Drawing/price-line hit tests | Partial | Unified priority/z-order/owner metadata |
@@ -203,7 +203,7 @@ Upstream: chart model/data layer/series/time scale/renderers and tests.
 
 | Capability | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| Shared sorted domain/index maps | SharedTimeDomain, SeriesIndexMap | Implemented | Full chart data layer transactions |
+| Shared sorted domain/index maps | SharedTimeDomain, SeriesIndexMap | Partial | Full chart data layer transactions |
 | Binary-search visible slices | SeriesIndexMap/visible range | Implemented | End-to-end multi-series benchmarks |
 | Allocation-aware scene composition | RenderScene append/move, builders | Implemented | Chart-wide scene cache/invalidation |
 | Selective invalidation levels | No chart invalidation model | Missing | Data/scale/layout/overlay/interaction levels |

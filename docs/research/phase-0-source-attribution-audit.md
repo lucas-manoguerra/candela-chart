@@ -5,7 +5,7 @@ This record captures repository facts verified against the `candela-chart` check
 ## Repository baseline
 
 - Audited branch: `docs/104-v5.3-behavior-conformance`.
-- Audited head at inspection: `0febfceec20cf181be35a1381c8de74de9fa0dbd`.
+- Audited head at inspection: `192d3d7c12c7c028b18b1b8d6e90bb4ec9cda4c3`.
 - Upstream reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
 - Package: `candela-chart` 0.1.0, library target `candela_chart`, Rust edition 2024, declared MSRV 1.85.
 - The project is a single Cargo package, not a multi-crate workspace.
@@ -33,6 +33,58 @@ This record captures repository facts verified against the `candela-chart` check
 
 The root modules are public; implementation files beneath them are generally private modules with explicit `pub use` re-exports. Consequently, the API audit must enumerate reachable public items through those re-exports and public declarations, not treat every `pub` token in a private implementation module as an externally reachable item.
 
+## Reproducible Rust public-surface snapshot
+
+The audited head was also rendered to rustdoc JSON using the pinned project toolchain:
+
+```powershell
+$env:RUSTC_BOOTSTRAP = '1'
+cargo +1.100.1 rustdoc --lib -- -Z unstable-options --output-format json
+```
+
+The generated artifact is `target/doc/candela_chart.json` (~4.53 MB at inspection); it is a build artifact and is not committed. Its crate root resolves to exactly the same 11 public modules declared by `src/lib.rs`. The module entrypoints contain the following explicit `pub use` statement counts:
+
+| Public module | Re-export statements | Entrypoint |
+|---|---:|---|
+| `annotations` | 2 | `src/annotations/mod.rs` |
+| `data` | 5 | `src/data/mod.rs` |
+| `drawing` | 7 | `src/drawing/mod.rs` |
+| `formatting` | 7 | `src/formatting/mod.rs` |
+| `indicators` | 5 | `src/indicators/mod.rs` |
+| `interaction` | 6 | `src/interaction/mod.rs` |
+| `layout` | 3 | `src/layout/mod.rs` |
+| `render` | 14 | `src/render/mod.rs` |
+| `scale` | 39 | `src/scale/mod.rs` |
+| `time` | 3 | `src/time/mod.rs` |
+| `values` | 6 | `src/values/mod.rs` |
+| **Total** | **97** | |
+
+These are statement counts, not symbol counts: grouped `pub use` declarations may export multiple names, and aliases must be resolved to their target declarations. They provide a reproducible module-level index, not a substitute for the required symbol-by-symbol disposition. The generated rustdoc JSON is the authoritative input for that next pass because it resolves public paths and re-export targets without treating private implementation declarations as public API.
+
+### Manifest facts rechecked at audited head
+
+`cargo +1.100.1 metadata --no-deps --format-version 1` confirms `publish = []`, `license = null`, `license_file = null`, no feature flags, and no repository/homepage/documentation URL. `Cargo.toml` declares edition 2024 and MSRV 1.85; the lockfile resolves `euclid 0.22.14`, `jiff 1.1.0`, `thiserror 2.0.21`, `divan 0.1.21`, and `proptest 1.9.0`. The README's License section states that no project license has been selected and all rights are reserved. These facts are consistent; none authorizes reuse of project source or adoption of upstream licensing terms.
+
+### Matrix status reconciliation — first conservative pass
+
+The following matrix rows were downgraded from `Implemented` to `Partial` because their own gap column identified missing chart-level ownership, option integration, event composition, or lifecycle behavior. The underlying Rust primitives remain useful and their tests remain valid; the downgrade prevents primitive-level implementation from being mistaken for full Lightweight Charts behavior parity:
+
+- Shared time domain/index maps and public logical/time/pixel conversion.
+- Viewport spacing/offset/edge/update policies where chart-level option integration is absent.
+- Price transforms, scale geometry, per-series ranges and autoscale coordination where chart/pane ownership or full source integration is absent.
+- Scale margins/edge labels and pane geometry/stretch where stateful chart composition is absent.
+- Crosshair modes, data resolution, index snapping and scene building where unified chart event/render integration is absent.
+
+This is a conservative status correction, not completion of the full evidence reconciliation. The next pass must attach exact Rust test names and review the assertions for each retained `Implemented` status, including performance claims.
+
+The two performance rows that remain `Implemented` are deliberately narrow primitive-level claims, not end-to-end chart parity:
+
+| Matrix row | Source evidence | Concrete test evidence | Boundary of the claim |
+|---|---|---|---|
+| Binary-search visible slices | `src/data/series_index_map.rs`: `lower_bound`/`upper_bound` use `slice::partition_point`; `observation_range` composes those bounds. | `tests/series_index_map.rs`: `maps_sparse_series_in_both_directions`, `maps_each_series_independently_over_the_same_domain`, and `rebuilding_after_historical_insertion_updates_shifted_indices`. | The index lookup/slicing primitive is implemented. Chart-owned transactional data updates and end-to-end multi-series benchmarks remain open. |
+| Allocation-aware scene composition | `src/render/scene.rs`: `RenderScene::append_scene` moves validated commands using `Vec::append`, without cloning commands. | Inline `append_scene_moves_validated_commands_in_order` in `src/render/scene.rs`; `tests/render_scene_composition.rs`: `distinct_series_builders_append_to_one_scene_and_keep_their_layers`, `sorting_composed_series_is_stable_within_each_layer`. | Scene append/move and ordering are implemented. Chart-wide scene caching and invalidation remain open. |
+
+All other `Implemented` rows in the parity matrix were rechecked against their own gap descriptions in this pass. Primitive-only rows whose stated gap was chart ownership, runtime integration, or lifecycle were changed to `Partial`; the two rows above remain `Implemented` only for their explicitly bounded operations. This does not imply complete upstream API parity.
 ## Test topology observed
 
 The checkout contains 37 integration-test source files under `tests/`, plus inline `#[cfg(test)]` modules across implementation files. Integration-test filenames include:
