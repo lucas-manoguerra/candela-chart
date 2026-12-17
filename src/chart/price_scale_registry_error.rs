@@ -3,6 +3,8 @@
 pub enum PanePriceScaleRegistryError {
     #[error("price-scale identity space is exhausted")]
     ScaleIdExhausted,
+    #[error("pane already has a registered price-scale set")]
+    DuplicatePane,
     #[error("pane does not exist in the chart")]
     UnknownPane,
     #[error("price scale does not exist in the chart")]
