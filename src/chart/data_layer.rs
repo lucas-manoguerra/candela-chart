@@ -95,6 +95,38 @@ impl SeriesData {
             Self::Ohlc(b) => b.len(),
         }
     }
+
+    fn time_at(&self, index: usize) -> Option<TimePoint> {
+        match self {
+            Self::Scalar(buffer) => buffer.observations().get(index).map(Observation::time),
+            Self::Volume(buffer) => buffer.observations().get(index).map(Observation::time),
+            Self::Ohlc(buffer) => buffer.observations().get(index).map(Observation::time),
+        }
+    }
+
+    fn contains_time(&self, time: TimePoint) -> bool {
+        let observations = match self {
+            Self::Scalar(buffer) => buffer.observations(),
+            Self::Volume(buffer) => buffer.observations(),
+            Self::Ohlc(buffer) => buffer.observations(),
+        };
+        observations
+            .binary_search_by(|observation| {
+                observation
+                    .time()
+                    .cmp_same_domain(time)
+                    .expect("all chart series share one validated time domain")
+            })
+            .is_ok()
+    }
+}
+
+enum PreparedPop {
+    DomainUnchanged(SeriesIndexMap),
+    DomainChanged {
+        domain: SharedTimeDomain,
+        indexes: BTreeMap<SeriesId, SeriesIndexMap>,
+    },
 }
 
 /// Coordinates heterogeneous series against one sorted, deduplicated time domain.
@@ -424,8 +456,15 @@ impl ChartDataLayer {
             unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.domain = domain;
-        self.indexes = indexes;
+        match prepared {
+            PreparedPop::DomainUnchanged(index) => {
+                self.indexes.insert(id, index);
+            }
+            PreparedPop::DomainChanged { domain, indexes } => {
+                self.domain = domain;
+                self.indexes = indexes;
+            }
+        }
         Ok(removed)
     }
     pub fn pop_volume(
@@ -452,8 +491,15 @@ impl ChartDataLayer {
             unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.domain = domain;
-        self.indexes = indexes;
+        match prepared {
+            PreparedPop::DomainUnchanged(index) => {
+                self.indexes.insert(id, index);
+            }
+            PreparedPop::DomainChanged { domain, indexes } => {
+                self.domain = domain;
+                self.indexes = indexes;
+            }
+        }
         Ok(removed)
     }
     pub fn pop_ohlc(
@@ -480,8 +526,15 @@ impl ChartDataLayer {
             unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.domain = domain;
-        self.indexes = indexes;
+        match prepared {
+            PreparedPop::DomainUnchanged(index) => {
+                self.indexes.insert(id, index);
+            }
+            PreparedPop::DomainChanged { domain, indexes } => {
+                self.domain = domain;
+                self.indexes = indexes;
+            }
+        }
         Ok(removed)
     }
 
@@ -653,7 +706,26 @@ impl ChartDataLayer {
         &self,
         id: SeriesId,
         retained_len: usize,
-    ) -> Result<(SharedTimeDomain, BTreeMap<SeriesId, SeriesIndexMap>), ChartError> {
+    ) -> Result<PreparedPop, ChartError> {
+        let target = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
+
+        // Removing a tail coordinate does not change the shared domain when
+        // another series still contributes every removed coordinate. In that
+        // case only the affected series map needs to be rebuilt.
+        let removed_coordinates_are_shared = (retained_len..target.len()).all(|index| {
+            let time = target
+                .time_at(index)
+                .expect("the removed range is within the target series");
+            self.series
+                .iter()
+                .any(|(series_id, data)| *series_id != id && data.contains_time(time))
+        });
+
+        if removed_coordinates_are_shared {
+            let index = target.index_map(&self.domain, retained_len)?;
+            return Ok(PreparedPop::DomainUnchanged(index));
+        }
+
         let mut points = Vec::new();
         for (series_id, data) in &self.series {
             let len = if *series_id == id {
@@ -675,7 +747,7 @@ impl ChartDataLayer {
             indexes.insert(*series_id, data.index_map(&domain, len)?);
         }
 
-        Ok((domain, indexes))
+        Ok(PreparedPop::DomainChanged { domain, indexes })
     }
 
     fn commit_removal(&mut self, id: SeriesId) -> Result<(), ChartError> {
