@@ -93,11 +93,13 @@ impl ChartModel {
     }
     pub fn remove_series(&mut self, h: SeriesHandle) -> Result<(), ChartError> {
         self.validate(h)?;
+        self.ensure_data_revision_available()?;
         self.data.remove_series(h.series_id())?;
         self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
         self.refresh_order();
-        self.record_data_change(ChartDataChangeKind::SeriesRemoval, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::SeriesRemoval, vec![h], range);
         Ok(())
     }
     pub fn set_series_order(&mut self, hs: &[SeriesHandle]) -> Result<(), ChartError> {
@@ -125,7 +127,8 @@ impl ChartModel {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
         self.data.set_scalar_data(h.series_id(), d)?;
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
         Ok(())
     }
 
@@ -154,7 +157,8 @@ impl ChartModel {
             prepared.push((handle.series_id(), replacement.data()));
         }
         self.data.set_series_data(prepared)?;
-        self.record_data_change(ChartDataChangeKind::FullReplacement, changed_handles, self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::FullReplacement, changed_handles, range);
         Ok(())
     }
 
@@ -224,7 +228,8 @@ impl ChartModel {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
         self.data.set_volume_data(h.series_id(), d)?;
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
         Ok(())
     }
     pub fn set_ohlc_data(
@@ -235,7 +240,8 @@ impl ChartModel {
         self.validate(h)?;
         self.ensure_data_revision_available()?;
         self.data.set_ohlc_data(h.series_id(), d)?;
-        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::FullReplacement, vec![h], range);
         Ok(())
     }
     pub fn update_scalar(
@@ -247,7 +253,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_scalar(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], self.logical_range_for_times(&[time], false));
+        let range = self.logical_range_for_times(&[time], false);
+        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
         Ok(outcome)
     }
     pub fn update_volume(
@@ -259,7 +266,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_volume(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], self.logical_range_for_times(&[time], false));
+        let range = self.logical_range_for_times(&[time], false);
+        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
         Ok(outcome)
     }
     pub fn update_ohlc(
@@ -271,7 +279,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_ohlc(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], self.logical_range_for_times(&[time], false));
+        let range = self.logical_range_for_times(&[time], false);
+        self.record_data_change(ChartDataChangeKind::IncrementalUpdate, vec![h], range);
         Ok(outcome)
     }
     pub fn update_scalar_historical(
@@ -283,7 +292,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_scalar_historical(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical));
+        let range = self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
+        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
         Ok(outcome)
     }
     pub fn update_volume_historical(
@@ -295,7 +305,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_volume_historical(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical));
+        let range = self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
+        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
         Ok(outcome)
     }
     pub fn update_ohlc_historical(
@@ -307,7 +318,8 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let time = p.time();
         let outcome = self.data.update_ohlc_historical(h.series_id(), p)?;
-        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical));
+        let range = self.logical_range_for_times(&[time], outcome == UpdateOutcome::InsertedHistorical);
+        self.record_data_change(ChartDataChangeKind::HistoricalCorrection, vec![h], range);
         Ok(outcome)
     }
     pub fn pop_scalar(
@@ -319,7 +331,8 @@ impl ChartModel {
         if n == 0 { return Ok(Vec::new()); }
         self.ensure_data_revision_available()?;
         let removed = self.data.pop_scalar(h.series_id(), n)?;
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
         Ok(removed)
     }
     pub fn pop_volume(
@@ -331,7 +344,8 @@ impl ChartModel {
         if n == 0 { return Ok(Vec::new()); }
         self.ensure_data_revision_available()?;
         let removed = self.data.pop_volume(h.series_id(), n)?;
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
         Ok(removed)
     }
     pub fn pop_ohlc(
@@ -343,7 +357,8 @@ impl ChartModel {
         if n == 0 { return Ok(Vec::new()); }
         self.ensure_data_revision_available()?;
         let removed = self.data.pop_ohlc(h.series_id(), n)?;
-        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], self.full_logical_range());
+        let range = self.full_logical_range();
+        self.record_data_change(ChartDataChangeKind::Truncation, vec![h], range);
         Ok(removed)
     }
     pub fn remove(&mut self) {
