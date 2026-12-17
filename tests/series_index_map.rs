@@ -1,3 +1,5 @@
+use proptest::prelude::*;
+
 use candela_chart::{
     data::{DataError, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain},
     time::{CalendarDate, TimePoint, UtcTimestamp},
@@ -212,7 +214,7 @@ proptest::proptest! {
         times in proptest::collection::btree_set(-1_000i64..1_000, 0..100),
         selected in proptest::collection::vec(proptest::bool::ANY, 0..100),
     ) {
-        let ordered_times = times.into_iter().collect::<Vec<_>>();
+        let ordered_times = times.into_iter().map(i128::from).collect::<Vec<_>>();
         let domain = shared_domain(&ordered_times);
         let selected_times = ordered_times
             .iter()
@@ -258,11 +260,8 @@ proptest::proptest! {
 
         for (logical_index, time) in domain.iter() {
             let expected = selected_times
-                .binary_search(&match time {
-                    TimePoint::UtcTimestamp(value) => value.as_unix_nanoseconds() as i64,
-                    TimePoint::CalendarDate(_) => unreachable!(),
-                })
-                .ok();
+                .iter()
+                .position(|selected_time| timestamp(*selected_time) == time);
             prop_assert_eq!(map.observation_index_at(logical_index), expected);
         }
     }
