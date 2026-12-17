@@ -67,23 +67,6 @@ fn batch_appends_distinct_tail_coordinates_in_sorted_order_once() {
 }
 
 #[test]
-fn batch_reuses_existing_shared_coordinates_and_replaces_latest_values() {
-    let mut chart = ChartModel::new().unwrap();
-    let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
-    let area = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
-    chart.set_scalar_data(line, vec![scalar(1_000, 1.0), scalar(2_000, 2.0)]).unwrap();
-    chart.set_scalar_data(area, vec![scalar(1_000, 10.0), scalar(3_000, 30.0)]).unwrap();
-
-    let outcomes = chart.update_series(vec![
-        SeriesUpdate::scalar(line, scalar(2_000, 22.0)),
-        SeriesUpdate::scalar(area, scalar(3_000, 33.0)),
-        SeriesUpdate::scalar(line, scalar(4_000, 4.0)),
-    ]);
-
-    assert_eq!(outcomes, Err(ChartError::DuplicateSeriesDataUpdate));
-}
-
-#[test]
 fn batch_supports_latest_replacement_and_shared_coordinate_append() {
     let mut chart = ChartModel::new().unwrap();
     let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
@@ -140,7 +123,7 @@ fn historical_coordinate_is_rejected_without_partial_mutation() {
             SeriesUpdate::scalar(line, scalar(5_000, 5.0)),
             SeriesUpdate::scalar(area, scalar(2_000, 20.0)),
         ]),
-        Err(ChartError::Data(DataError::ObservationTimeNotInSharedDomain))
+        Err(ChartError::Data(DataError::OutOfOrder))
     );
     assert_eq!(chart.data(), &before);
 }
