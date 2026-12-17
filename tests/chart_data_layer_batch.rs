@@ -2,7 +2,7 @@ use candela_chart::{
     chart::{ChartError, ChartModel, SeriesDataReplacement, SeriesKind, SeriesValueKind},
     data::{DataError, Observation},
     time::{CalendarDate, TimePoint, UtcTimestamp},
-    values::FiniteValue,
+    values::{FiniteValue, Ohlc, VolumeValue},
 };
 
 fn timestamp(milliseconds: i64) -> TimePoint {
@@ -100,4 +100,50 @@ fn empty_batch_is_a_noop() {
     let before = chart.data().clone();
     chart.set_series_data(Vec::new()).unwrap();
     assert_eq!(chart.data(), &before);
+}
+
+#[test]
+fn batch_replacement_supports_scalar_volume_and_ohlc_series_together() {
+    let mut chart = ChartModel::new().unwrap();
+    let line = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    let volume = chart
+        .add_series(SeriesKind::Histogram, SeriesValueKind::Volume)
+        .unwrap();
+    let candles = chart
+        .add_series(SeriesKind::Candlestick, SeriesValueKind::Ohlc)
+        .unwrap();
+
+    chart
+        .set_series_data(vec![
+            SeriesDataReplacement::scalar(line, vec![scalar(1_000, 10.0)]),
+            SeriesDataReplacement::volume(
+                volume,
+                vec![Observation::value(
+                    timestamp(2_000),
+                    VolumeValue::new(12_500.0).unwrap(),
+                )
+                .unwrap()],
+            ),
+            SeriesDataReplacement::ohlc(
+                candles,
+                vec![Observation::value(
+                    timestamp(3_000),
+                    Ohlc::new(10.0, 14.0, 8.0, 12.0).unwrap(),
+                )
+                .unwrap()],
+            ),
+        ])
+        .unwrap();
+
+    assert_eq!(chart.data().shared_time_domain().len(), 3);
+    assert_eq!(
+        chart.data().volume_data(volume.series_id()).unwrap()[0].value_ref(),
+        Some(&VolumeValue::new(12_500.0).unwrap())
+    );
+    assert_eq!(
+        chart.data().ohlc_data(candles.series_id()).unwrap()[0].value_ref(),
+        Some(&Ohlc::new(10.0, 14.0, 8.0, 12.0).unwrap())
+    );
 }
