@@ -5,7 +5,7 @@ use super::{
 };
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
-    layout::{ChartLayout, LayoutError, LayoutOptions, PaneId, PaneSpec},
+    layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
@@ -156,7 +156,7 @@ impl ChartModel {
             .map_err(ChartError::Pane)?;
         if let Err(error) = self.data.insert_series(id, v) {
             let _ = self.panes.unregister_series(h);
-            return Err(error.into());
+            return Err(error);
         }
         self.series
             .insert(id, SeriesDefinition::new(h, k, v, self.order.len()));
@@ -177,8 +177,7 @@ impl ChartModel {
         self.ensure_data_revision_available()?;
         let previous_domain_len = self.data.shared_time_domain().len();
         self.data.remove_series(h.series_id())?;
-        self.panes.unregister_series(h).map_err(ChartError::Pane)?;
-        self.series.remove(&h.series_id());
+        self.panes.unregister_series(h).map_err(ChartError::Pane)?;        self.series.remove(&h.series_id());
         self.order.retain(|id| *id != h.series_id());
         self.refresh_order();
         let range = self.full_logical_range();
