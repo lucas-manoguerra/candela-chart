@@ -1381,7 +1381,7 @@ export interface LastValueDataResultWithoutData {
 
 - Kind: interface; published bundle line: 3143.
 - API family: Chart layout and visual options; Candela disposition: **Partial**.
-- Conformance scenarios: CH-004; PN-001..015; FM-003..013.
+- Conformance scenarios: CH-004; PN-001..015; PN-018; FM-003..013; FM-018.
 
 ```ts
 export interface LayoutOptions {
@@ -1400,7 +1400,7 @@ export interface LayoutOptions {
 
 - Kind: interface; published bundle line: 3232.
 - API family: Chart layout and visual options; Candela disposition: **Partial**.
-- Conformance scenarios: CH-004; PN-001..015; FM-003..013.
+- Conformance scenarios: CH-004; PN-001..015; PN-018; FM-003..013.
 
 ```ts
 export interface LayoutPanesOptions {
@@ -2293,8 +2293,8 @@ export type ChartOptions = TimeChartOptions;
 ## ColorSpace
 
 - Kind: type; published bundle line: 4727.
-- API family: TypeScript utility / renderer boundary; Candela disposition: **N/A by language boundary**.
-- Conformance scenarios: N/A — type-level/host contract; see consuming API family.
+- API family: Color space/parser contract; Candela disposition: **Missing**.
+- Conformance scenarios: FM-018.
 
 ```ts
 export type ColorSpace = "display-p3" | "srgb";
@@ -2323,8 +2323,8 @@ export type CreatePriceLineOptions = Partial<PriceLineOptions> & Pick<PriceLineO
 ## CustomColorParser
 
 - Kind: type; published bundle line: 4738.
-- API family: TypeScript utility / renderer boundary; Candela disposition: **N/A by language boundary**.
-- Conformance scenarios: N/A — type-level/host contract; see consuming API family.
+- API family: Color space/parser contract; Candela disposition: **Missing**.
+- Conformance scenarios: FM-018.
 
 ```ts
 export type CustomColorParser = (color: string) => Rgba | null;
@@ -2721,8 +2721,8 @@ export type RedComponent = Nominal<number, "RedComponent">;
 ## Rgba
 
 - Kind: type; published bundle line: 4927.
-- API family: TypeScript utility / renderer boundary; Candela disposition: **N/A by language boundary**.
-- Conformance scenarios: N/A — type-level/host contract; see consuming API family.
+- API family: Color space/parser contract; Candela disposition: **Partial**.
+- Conformance scenarios: FM-018.
 
 ```ts
 export type Rgba = [

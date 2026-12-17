@@ -788,28 +788,28 @@
 
 ## LayoutOptions (8 members)
 
-- API family: Chart layout and visual options; parent disposition: **Partial**; scenarios: CH-004; PN-001..015; FM-003..013.
+- API family: Chart layout and visual options; parent disposition: **Partial**; scenarios: CH-004; PN-001..015; PN-018; FM-003..013; FM-018.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `background` | `background: Background` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `textColor` | `textColor: string` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `fontSize` | `fontSize: number` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `fontFamily` | `fontFamily: string` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `panes` | `panes: LayoutPanesOptions` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `attributionLogo` | `attributionLogo: boolean` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `colorSpace` | `colorSpace: ColorSpace` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `colorParsers` | `colorParsers: CustomColorParser[]` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `background` | `background: Background` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `textColor` | `textColor: string` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `fontSize` | `fontSize: number` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `fontFamily` | `fontFamily: string` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `panes` | `panes: LayoutPanesOptions` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `attributionLogo` | `attributionLogo: boolean` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `colorSpace` | `colorSpace: ColorSpace` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `colorParsers` | `colorParsers: CustomColorParser[]` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013; FM-018 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## LayoutPanesOptions (3 members)
 
-- API family: Chart layout and visual options; parent disposition: **Partial**; scenarios: CH-004; PN-001..015; FM-003..013.
+- API family: Chart layout and visual options; parent disposition: **Partial**; scenarios: CH-004; PN-001..015; PN-018; FM-003..013.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `enableResize` | `enableResize: boolean` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `separatorColor` | `separatorColor: string` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `separatorHoverColor` | `separatorHoverColor: string` | **Partial** | CH-004; PN-001..015; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `enableResize` | `enableResize: boolean` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `separatorColor` | `separatorColor: string` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `separatorHoverColor` | `separatorHoverColor: string` | **Partial** | CH-004; PN-001..015; PN-018; FM-003..013 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## LineData (1 members)
 

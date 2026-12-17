@@ -6,9 +6,9 @@
 - Research task: [#104](https://github.com/lucas-manoguerra/candela-chart/issues/104)
 - Companion: [parity matrix](lightweight-charts-v5.3-parity-matrix.md)
 - Upstream behavior evidence from public tests/docs/examples is summarized in [lightweight-charts-v5.3-upstream-behavior-evidence.md](lightweight-charts-v5.3-upstream-behavior-evidence.md).
-- Scenario inventory: **205 unique stable IDs** across 11 domains (CH 18, SR 35, TS 29, PS 18, PN 17, CR 10, IN 10, EX 19, DR 9, FM 17, PF 24).
+- Scenario inventory: **207 unique stable IDs** across 11 domains (CH 18, SR 35, TS 29, PS 18, PN 18, CR 10, IN 10, EX 19, DR 9, FM 18, PF 24).
 - Each scenario's final evidence cell includes an existing Rust test/source target or a proposed test target where the chart-level contract is not implemented yet.
-- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 132 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
+- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 134 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
 
 This catalog specifies observable behavior to reproduce. It is independently authored; it does not copy upstream implementation or tests. Scenario IDs are stable references for future Rust tests. A scenario is not passing merely because a lower-level primitive exists.
 
@@ -153,6 +153,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | PN-015 | Read and set pane stretch factor | Positive finite weights only; layout reallocates proportionally while honoring minimum heights | `PaneSpec`/`ChartLayout`; target `tests/pane_layout.rs`; Partial |
 | PN-016 | Disable the default pane and create the first pane explicitly | `addDefaultPane=false` creates no implicit pane; `addPane(true)` creates the first pane; series can be assigned by returned pane index without creating a hidden default | No chart-owned pane collection; target `tests/pane_lifecycle.rs`; Missing |
 | PN-017 | Swap panes without losing series ownership | Swapping two pane indices changes visual order only; pane IDs, series data, scale assignments and stretch factors follow their pane; self-swap is a no-op and invalid indices fail transactionally | `ChartLayout` geometry primitives only; no chart-owned pane collection; target `tests/pane_lifecycle.rs`; Missing |
+| PN-018 | Resize panes through configurable separators | `enableResize` defaults true; dragging the separator changes adjacent pane heights while respecting minimums; `separatorColor` and `separatorHoverColor` update visual state; when disabled, drag input is a no-op | `ChartLayout` supports pane geometry only; no separator input/hover policy; target `tests/pane_interaction.rs`; Missing |
 
 ## F. Crosshair, events and input
 
@@ -231,6 +232,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | FM-014 | Manage text/image watermark resources | Text layout, alignment and alpha are deterministic; image loading failure and teardown release resources | No watermark API; target `tests/watermark_lifecycle.rs`; Missing |
 | FM-015 | Export screenshot at device pixel ratio | Pixel ratio scales output dimensions; background/layer/crosshair flags are independent; renderer owns pixel encoding | No screenshot API; target `tests/chart_snapshot.rs`; Missing |
 | FM-017 | Create, update and detach text/image watermark plugins | Factories attach to a pane; `getPane` resolves ownership; `applyOptions` updates text/image properties; detach releases subscriptions/image resources; failed image loading and pane/chart teardown are safe | No watermark plugin APIs or resource lifecycle; target `tests/watermark_lifecycle.rs`; Missing |
+| FM-018 | Register custom color spaces and ordered color parsers | `colorSpace` defaults to `srgb` and accepts `display-p3`; `colorParsers` are tried in order until one returns `Rgba` or null; parsers are creation-time options; RGBA channels are 0-255 and alpha is 0-1 | `Color` supports sRGB RGBA only; no color-space selection, parser chain or public RGBA callback type; target `tests/color_space.rs`; Missing |
 
 ## I. Performance, invalidation and resource lifecycle
 

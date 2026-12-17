@@ -22,7 +22,7 @@
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
 
-Current disposition tally: **2 Implemented**, **120 Partial**, **66 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
+Current disposition tally: **2 Implemented**, **121 Partial**, **71 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
 
 ## A. Chart instance API and lifecycle
 
@@ -150,6 +150,7 @@ Upstream: `src/api/ipane-api.ts`, `src/model/pane.ts`, `src/model/chart-model.ts
 | Pane primitive attach/detach | No complete primitive lifecycle | Missing | Attached context, render/update/hit test/cleanup |
 | Pane DOM element | Browser-only | N/A by boundary | Native pane handle if required |
 | Separator drag/resize | Layout geometry only | Partial | Interaction state and adjacent pane resize |
+| Pane separator option API | No chart layout options model | Missing | LayoutPanesOptions.enableResize default true; separatorColor and separatorHoverColor defaults; hover feedback and disabled-drag semantics |
 | Shared horizontal domain, independent vertical scales | Shared time/scale primitives | Partial | Chart-owned composition |
 
 ## F. Crosshair, pointer events, and interaction
@@ -209,6 +210,11 @@ Upstream: localization/layout/grid/scale options, formatters and renderer option
 | Device pixel ratio/canvas | Backend/host specific | N/A by boundary | Native renderer owns DPI and pixel sizing |
 | Font measurement | Time-axis layout accepts measured widths | Partial | Unified renderer metrics for all text/layout |
 
+| Layout color space selection | sRGB default; optional Display-P3 at chart creation | Missing | LayoutOptions.colorSpace and host renderer color-space contract |
+| Ordered custom color parser chain | No custom parser API | Missing | LayoutOptions.colorParsers tries parsers in order; null means continue; creation-time option |
+| ColorSpace public type | No Rust enum | Missing | srgb and display-p3 values |
+| CustomColorParser callback | No parser callback trait | Missing | color String to Option<Rgba> semantics and ordered fallback |
+| Rgba callback result | Color RGBA primitive | Partial | Exact [r,g,b,a] channel ranges (RGB 0-255, alpha 0-1) and conversion semantics |
 ## I. Performance, memory, invalidation, correctness
 
 Upstream: chart model/data layer/series/time scale/renderers and tests.
