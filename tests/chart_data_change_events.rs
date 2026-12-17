@@ -199,3 +199,42 @@ fn truncation_emits_a_distinct_change_kind() {
     assert_eq!(batch.changes()[0].kind(), ChartDataChangeKind::Truncation);
     assert_eq!(batch.changes()[0].series(), &[line]);
 }
+
+#[test]
+fn series_removal_emits_a_lifecycle_change_after_reconciling_the_domain() {
+    let (mut chart, line) = chart_with_line();
+    chart
+        .set_scalar_data(line, vec![point(1_000, 1.0)])
+        .unwrap();
+    let cursor = chart.data_revision();
+
+    chart.remove_series(line).unwrap();
+
+    let batch = chart.data_changes_since(cursor);
+    assert_eq!(batch.changes().len(), 1);
+    let event = &batch.changes()[0];
+    assert_eq!(event.kind(), ChartDataChangeKind::SeriesRemoval);
+    assert_eq!(event.series(), &[line]);
+    assert!(event.logical_range().is_none());
+}
+
+#[test]
+fn empty_batches_and_zero_count_pop_do_not_advance_the_revision() {
+    let (mut chart, line) = chart_with_line();
+    chart
+        .set_scalar_data(line, vec![point(1_000, 1.0)])
+        .unwrap();
+    let cursor = chart.data_revision();
+
+    assert!(chart.update_series(Vec::new()).unwrap().is_empty());
+    assert!(
+        chart
+            .update_series_historical(Vec::new())
+            .unwrap()
+            .is_empty()
+    );
+    assert!(chart.pop_scalar(line, 0).unwrap().is_empty());
+
+    assert_eq!(chart.data_revision(), cursor);
+    assert!(chart.data_changes_since(cursor).changes().is_empty());
+}
