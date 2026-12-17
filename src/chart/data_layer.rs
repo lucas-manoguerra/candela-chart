@@ -338,15 +338,13 @@ impl ChartDataLayer {
                 Some(_) => return Err(ChartError::SeriesValueKindMismatch),
                 None => return Err(ChartError::UnknownSeries),
             };
-            let (domain, indexes) =
-                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let prepared = self.prepare_historical_insertion(id, insertion_index, observation.time())?;
             let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
                 unreachable!("series kind was validated before preparing the append");
             };
             let applied = buffer.apply_update(observation, plan);
             debug_assert_eq!(applied, outcome);
-            self.domain = domain;
-            self.indexes = indexes;
+            self.publish_historical_insertion(id, prepared);
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
