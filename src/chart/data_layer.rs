@@ -123,6 +123,20 @@ impl SeriesData {
     }
 }
 
+fn validate_batch_domain(
+    domain: &mut Option<crate::time::TimeDomain>,
+    time: TimePoint,
+) -> Result<(), ChartError> {
+    match domain {
+        Some(existing) if *existing != time.domain() => Err(DataError::MixedTimeDomains.into()),
+        Some(_) => Ok(()),
+        None => {
+            *domain = Some(time.domain());
+            Ok(())
+        }
+    }
+}
+
 fn observations_contain_time<T: crate::values::ChartValue>(
     observations: &[Observation<T>],
     time: TimePoint,
@@ -154,6 +168,92 @@ impl SeriesDataInput {
                 let mut buffer = SeriesBuffer::new();
                 buffer.replace_all(observations)?;
                 Ok(SeriesData::Ohlc(buffer))
+            }
+        }
+    }
+}
+
+enum PreparedSeriesUpdate {
+    Scalar {
+        id: SeriesId,
+        observation: Observation<FiniteValue>,
+        plan: UpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+        observation_index: usize,
+    },
+    Volume {
+        id: SeriesId,
+        observation: Observation<VolumeValue>,
+        plan: UpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+        observation_index: usize,
+    },
+    Ohlc {
+        id: SeriesId,
+        observation: Observation<Ohlc>,
+        plan: UpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+        observation_index: usize,
+    },
+}
+
+impl PreparedSeriesUpdate {
+    fn id(&self) -> SeriesId {
+        match self {
+            Self::Scalar { id, .. } | Self::Volume { id, .. } | Self::Ohlc { id, .. } => *id,
+        }
+    }
+
+    fn time(&self) -> TimePoint {
+        match self {
+            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => *time,
+        }
+    }
+
+    fn outcome(&self) -> UpdateOutcome {
+        match self {
+            Self::Scalar { outcome, .. }
+            | Self::Volume { outcome, .. }
+            | Self::Ohlc { outcome, .. } => *outcome,
+        }
+    }
+
+    fn observation_index(&self) -> usize {
+        match self {
+            Self::Scalar { observation_index, .. }
+            | Self::Volume { observation_index, .. }
+            | Self::Ohlc { observation_index, .. } => *observation_index,
+        }
+    }
+
+    fn apply(self, series: &mut BTreeMap<SeriesId, SeriesData>) -> UpdateOutcome {
+        match self {
+            Self::Scalar { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Scalar(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated scalar series kind changed during batch preparation");
+                };
+                let applied = buffer.apply_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Volume { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Volume(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated volume series kind changed during batch preparation");
+                };
+                let applied = buffer.apply_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Ohlc { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Ohlc(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated OHLC series kind changed during batch preparation");
+                };
+                let applied = buffer.apply_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
             }
         }
     }
