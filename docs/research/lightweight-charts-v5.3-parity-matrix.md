@@ -74,7 +74,7 @@ Upstream: `src/api/itime-scale-api.ts`, `src/model/time-data.ts`, `src/model/tim
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| UTC timestamp and business-day types | `UtcTimestamp`, `CalendarDate` | Implemented | Verify all accepted input forms/boundaries |
+| UTC timestamp and business-day types | `UtcTimestamp`, `CalendarDate` | Partial | Upstream also accepts strict `YYYY-MM-DD` strings and has explicit type guards; verify conversion and public input compatibility |
 | Intraday seconds/timezone semantics | Jiff-backed time formatting | Partial | Full normalization, timezone and DST behavior |
 | Custom horizontal time type | No generic behavior trait | Missing | User-defined ordering/key/formatting |
 | Mixed time formats across series | Shared domain rejects incompatible domains | Incompatible | Pin upstream behavior and document compatibility policy |
@@ -405,3 +405,326 @@ The public `ChartOptionsImpl` composes several independent option groups. Curren
 - [ ] Marker plugin position/shape/size/color/text/visibility and update semantics.
 
 This section was added after inspecting the pinned package entrypoint and option declaration files. Phase 0 remains open until every exported declaration and every nested option field has a reconciled status and conformance test strategy.
+
+
+## P. Nested option fields and pinned defaults — field-level pass
+
+The following inventories are transcribed from the pinned v5.3.0 declaration/default modules. They are reference data, not Candela defaults. Where the upstream default is conditional or comes from a runtime environment, that is called out. Rust parity requires both the field and its merge/validation behavior.
+
+### Chart-level options
+
+Reference: `src/model/chart-model.ts`, `src/api/options/chart-options-defaults.ts`.
+
+| Option path | Fields / v5.3.0 default | Rust status |
+|---|---|---|
+| Chart dimensions | `width=0`, `height=0`, `autoSize=false` | Missing chart-level aggregate |
+| Layout | See layout table below; default layout object | Partial primitives |
+| Left price scale | Default `visible=false`; other fields inherit price-scale defaults | Partial |
+| Right price scale | Default `visible=true`; other fields inherit price-scale defaults | Partial |
+| Default visible price-scale ID | `right` | Missing |
+| Overlay price scales | Overlay options inherit scale defaults, excluding visible/autoscale control | Missing registry |
+| Time scale | See time-scale table; default time-scale object | Partial |
+| Crosshair | `mode=Magnet`; vertical/horizontal lines each `color=#9598A1,width=1,style=LargeDashed,visible=true,labelVisible=true,labelBackgroundColor=#131722`; `doNotSnapToHiddenSeriesIndices=false` | Partial |
+| Grid | Vertical and horizontal lines each `color=#D6DCDE,style=Solid,visible=true` | Partial |
+| Handle scroll | `mouseWheel=true,pressedMouseMove=true,horzTouchDrag=true,vertTouchDrag=true` | Missing chart option gates |
+| Handle scale | `mouseWheel=true,pinch=true,axisPressedMouseMove.time=true,axisPressedMouseMove.price=true,axisDoubleClickReset.time=true,axisDoubleClickReset.price=true` | Partial input primitives |
+| Kinetic scroll | `mouse=false,touch=true` | Missing |
+| Tracking mode | `exitMode=OnNextTap` | Missing |
+| Localization | Locale defaults to browser language client-side (empty in non-browser); `dateFormat='dd MMM yy'`; formatter callbacks default absent | Partial |
+| Add default pane | `true` | Missing |
+| Hovered series on top | `true` | Missing |
+
+### Time-scale option fields and defaults
+
+Reference: `src/model/time-scale.ts`, `src/api/options/time-scale-options-defaults.ts`.
+
+| Field | v5.3.0 default | Rust status |
+|---|---:|---|
+| `rightOffset` | 0 | Implemented primitive |
+| `rightOffsetPixels` | unset | Implemented primitive |
+| `barSpacing` | 6 | Implemented primitive |
+| `minBarSpacing` | 0.5 | Implemented primitive |
+| `maxBarSpacing` | 0 (no explicit max) | Implemented primitive |
+| `fixLeftEdge` / `fixRightEdge` | false / false | Implemented primitive |
+| `lockVisibleTimeRangeOnResize` | false | Partial |
+| `rightBarStaysOnScroll` | false | Implemented policy |
+| `borderVisible` / `borderColor` | true / `#2B2B43` | Partial scene integration |
+| `visible` | true | Partial |
+| `timeVisible` / `secondsVisible` | false / true | Partial |
+| `shiftVisibleRangeOnNewBar` | true | Implemented update policy |
+| `allowShiftVisibleRangeOnWhitespaceReplacement` | false | Implemented update policy |
+| `ticksVisible` | false | Partial |
+| `tickMarkMaxCharacterLength` | unset | Missing |
+| `uniformDistribution` | false | Partial tick selection |
+| `minimumHeight` | 0 | Missing option integration |
+| `allowBoldLabels` | true | Missing |
+| `ignoreWhitespaceIndices` | false | Partial; domain currently counts whitespace coordinates |
+| `enableConflation` | false | Missing |
+| `conflationThresholdFactor` | 1 | Missing |
+| `precomputeConflationOnInit` | false | Missing |
+| `precomputeConflationPriority` | `background` | Missing |
+
+### Price-scale option fields and defaults
+
+Reference: `src/model/price-scale.ts`, `src/api/options/price-scale-options-defaults.ts`.
+
+| Field | v5.3.0 default | Rust status |
+|---|---:|---|
+| `autoScale` | true | Implemented primitive |
+| `mode` | Normal | Implemented primitive |
+| `invertScale` | false | Implemented primitive |
+| `alignLabels` | true | Partial/implemented layout primitive |
+| `scaleMargins.top/bottom` | 0.2 / 0.1 | Implemented primitive |
+| `borderVisible` / `borderColor` | true / `#2B2B43` | Partial |
+| `textColor` | unset | Partial |
+| `entireTextOnly` | false | Missing |
+| `visible` | false for base scale defaults; right scale overrides to true | Partial |
+| `ticksVisible` | false | Partial |
+| `minimumWidth` | 0 | Missing |
+| `ensureEdgeTickMarksVisible` | false | Implemented primitive |
+| `tickMarkDensity` | 2.5 | Partial |
+
+Overlay price-scale options omit `visible` and `autoScale`; do not model them as the full visible left/right scale options.
+
+### Layout, grid and localization fields/defaults
+
+References: `layout-options.ts`, `layout-options-defaults.ts`, `grid.ts`, `grid-options-defaults.ts`, `localization-options.ts`, `chart-options-defaults.ts`.
+
+| Family | Fields | v5.3.0 defaults |
+|---|---|---|
+| Layout background | Solid `type/color` or vertical gradient `type/topColor/bottomColor` | Solid white `#FFFFFF` |
+| Layout text/font | `textColor,fontSize,fontFamily` | `#191919,12,defaultFontFamily` |
+| Pane separators | `panes.enableResize,separatorColor,separatorHoverColor` | `true,#E0E3EB,rgba(178,181,189,0.2)` |
+| Attribution/color | `attributionLogo,colorSpace,colorParsers` | `true,srgb,[]` |
+| Grid vertical/horizontal | Each has `color,style,visible` | Both `#D6DCDE,Solid,true` |
+| Localization | `locale,priceFormatter,tickmarksPriceFormatter,percentageFormatter,tickmarksPercentageFormatter,timeFormatter,dateFormat` | Browser locale client-side; formatter callbacks absent; `dd MMM yy` date format |
+
+### Common and built-in series fields/defaults
+
+References: `src/model/series-options.ts`, `src/api/options/series-options-defaults.ts`, and each `src/model/series/*-series.ts`.
+
+Common series fields:
+`lastValueVisible,title,priceScaleId,seriesLastValueMode,visible,hitTestTolerance,priceLineVisible,priceLineSource,priceLineWidth,priceLineColor,priceLineStyle,priceFormat,baseLineVisible,baseLineColor,baseLineWidth,baseLineStyle,autoscaleInfoProvider,conflationThresholdFactor`.
+
+Common defaults include: `title=''`, `visible=true`, `hitTestTolerance=3`, `lastValueVisible=true`, `priceLineVisible=true`, `priceLineSource=LastBar`, `priceLineWidth=1`, `priceLineColor=''`, `priceLineStyle=Dashed`, `baseLineVisible=true`, `baseLineWidth=1`, `baseLineColor=#B2B5BE`, `baseLineStyle=Solid`, price format `{type:price,precision:2,minMove:0.01}`. The default price-scale ID is selected from visible left/right scale configuration; it is not a fixed universal string.
+
+| Series | Fields | v5.3.0 style defaults |
+|---|---|---|
+| Candlestick | `upColor,downColor,wickVisible,borderVisible,borderColor,borderUpColor,borderDownColor,wickColor,wickUpColor,wickDownColor` | `#26a69a,#ef5350,true,true,#378658,#26a69a,#ef5350,#737375,#26a69a,#ef5350` |
+| Bar | `upColor,downColor,openVisible,thinBars` | `#26a69a,#ef5350,true,true` |
+| Line | `color,lineStyle,lineWidth,lineType,lineVisible,pointMarkersVisible,pointMarkersRadius,crosshairMarkerVisible,crosshairMarkerRadius,crosshairMarkerBorderColor,crosshairMarkerBackgroundColor,crosshairMarkerBorderWidth,lastPriceAnimation` | `#2196f3,Solid,3,Simple,true,false,unset,true,4,'','',2,Disabled` |
+| Area | `topColor,bottomColor,relativeGradient,invertFilledArea,lineColor,lineStyle,lineWidth,lineType,lineVisible,pointMarkersVisible,pointMarkersRadius,crosshairMarkerVisible,crosshairMarkerRadius,crosshairMarkerBorderColor,crosshairMarkerBackgroundColor,crosshairMarkerBorderWidth,lastPriceAnimation` | `rgba(46,220,135,.4),rgba(40,221,100,0),false,false,#33D778,Solid,3,Simple,true,false,unset,true,4,'','',2,Disabled` |
+| Baseline | `baseValue,relativeGradient,topFillColor1,topFillColor2,topLineColor,bottomFillColor1,bottomFillColor2,bottomLineColor,lineWidth,lineStyle,lineType,lineVisible,pointMarkersVisible,pointMarkersRadius,crosshairMarkerVisible,crosshairMarkerRadius,crosshairMarkerBorderColor,crosshairMarkerBackgroundColor,crosshairMarkerBorderWidth,lastPriceAnimation` | Base price 0; top fills `rgba(38,166,154,.28/.05)`, top line `rgba(38,166,154,1)`; bottom fills `rgba(239,83,80,.05/.28)`, bottom line `rgba(239,83,80,1)`; line `3,Solid,Simple,true`; markers false/unset; crosshair true/4/empty/empty/2; animation Disabled |
+| Histogram | `color,base` | `#26a69a,0` |
+| Custom | `color` | `#2196f3` |
+
+### Price format and price-line options
+
+- Built-in `PriceFormatBuiltIn`: `type=price|volume|percent`, `precision`, `minMove`, optional `base`; default price format is precision 2/minMove 0.01.
+- Custom `PriceFormatCustom`: `type=custom`, `formatter`, optional `tickmarksFormatter`, `minMove`, optional `base`.
+- Price-line fields: optional `id`, `price`, `color`, `lineWidth`, `lineStyle`, `lineVisible`, `axisLabelVisible`, `title`, `axisLabelColor`, `axisLabelTextColor`, `hitTestTolerance`. Create requires `price`; other fields are partial options.
+- Autoscale callback receives a base implementation and can return `AutoscaleInfo | null`; info includes `priceRange | null` and optional margins `above/below`.
+
+### Interaction and tracking option fields
+
+- `HandleScrollOptions`: `mouseWheel,pressedMouseMove,horzTouchDrag,vertTouchDrag`; all default true.
+- `HandleScaleOptions`: `mouseWheel,pinch,axisPressedMouseMove,axisDoubleClickReset`; mouseWheel/pinch true; time/price pressed-axis movement true; time/price double-click reset true. Axis option groups may also be set as a boolean.
+- `KineticScrollOptions`: `touch=true,mouse=false`.
+- `TrackingModeOptions.exitMode`: default `OnNextTap`.
+- `AxisPressedMouseMoveOptions` and `AxisDoubleClickOptions`: independent `time` and `price` booleans.
+
+### Marker and watermark option fields/defaults
+
+References: `src/plugins/series-markers/{types,options}.ts`, `src/plugins/text-watermark/options.ts`, `src/plugins/image-watermark/options.ts`.
+
+- Series marker base fields: `time,position,shape,color,id?,text?,size?`; price-position markers add `price`. Positions are `aboveBar|belowBar|inBar|atPriceTop|atPriceBottom|atPriceMiddle`; shapes are `circle|square|arrowUp|arrowDown`. Plugin options: `autoScale=true,zOrder='normal'`; z-order values `top|aboveSeries|normal`.
+- Text watermark options: `visible=true,horzAlign=center,vertAlign=center,lines=[]`. Each line: `color='rgba(0,0,0,0.5)',fontSize=48,fontFamily=defaultFontFamily,fontStyle='',text=''`; optional `lineHeight`.
+- Image watermark options: optional `maxWidth,maxHeight`, `alpha=1`, `padding=0`. Image URL/resource loading is browser-specific; Candela must define an equivalent host resource lifecycle.
+- Marker plugin API: `setMarkers`, `markers`, `detach`; update subscribes to series data changes and recalculates marker positions.
+
+### Data item shapes
+
+Reference: `src/model/data-consumer.ts`.
+
+- Whitespace: `time`, optional custom values for custom series.
+- Single-value data: `time,value`; Line adds optional `color`; Histogram adds optional `color`; Area adds optional `lineColor,topColor,bottomColor`; Baseline adds optional `topFillColor1,topFillColor2,topLineColor,bottomFillColor1,bottomFillColor2,bottomLineColor`.
+- OHLC: `time,open,high,low,close`; Bar adds optional `color`; Candlestick adds optional `color,borderColor,wickColor`.
+- All six built-in data types also accept whitespace rows.
+
+## Q. Extension lifecycle and specialized horizontal scale
+
+Pinned contracts: `src/model/icustom-series.ts`, `src/model/iseries-primitive.ts`, `src/model/ipane-primitive.ts`, `src/model/ihorz-scale-behavior.ts`.
+
+| Extension | Public lifecycle/contract | Rust status |
+|---|---|---|
+| Custom series view | `renderer()`, `update(data,seriesOptions)`, `data()`, `priceValueBuilder(plotRow)`, `isWhitespace(data)`, `defaultOptions()`, optional `destroy()`, optional `conflationReducer()` | Partial specification only |
+| Custom series renderer | `draw(target,priceConverter,isHovered,hitTestData?)`, optional hit test; renderer gets visible bars with x/time/originalData/barColor, bar spacing, visible range and conflation factor | Partial |
+| Series primitive | `updateAllViews`, `paneViews`, `priceAxisViews`, `timeAxisViews`, `priceAxisPaneViews`, `timeAxisPaneViews`, `autoscaleInfo`, `attached`, `detached`, `hitTest` | Missing full lifecycle |
+| Pane primitive | `updateAllViews`, `paneViews`, `attached`, `detached`, `hitTest`; pane views expose z-order and renderer; renderer has draw/background draw | Missing full lifecycle |
+| Primitive hit result | distance, hit-test priority, cursor style, external ID, z-order, background flag, marker/primitive item kind | Partial hit-test primitives |
+| Horizontal behavior | Convert user time to internal item; key/order items; convert internal back to user data; format tick marks; build tick marks; format time-scale points; set options | Missing generic behavior trait |
+
+Specialized chart constructors:
+- `createChart`: time-based chart using default time behavior.
+- `createChartEx`: generic horizontal-scale behavior supplied by caller.
+- `createYieldCurveChart`: yield-curve-specific horizontal scale.
+- `createOptionsChart`: options/price-based horizontal scale.
+
+The exact public option/type declarations for the specialized modes must be followed to their exported option interfaces before Phase 0 closes.
+
+
+## R. Specialized chart modes, public enum values and secondary marker plugin
+
+### Specialized chart modes
+
+| Constructor | Horizontal domain and options | Series restrictions / behavior |
+|---|---|---|
+| `createChart` | Time domain; `TimeChartOptions` extends chart options with `timeScale.tickMarkFormatter?` | All built-in series and custom series |
+| `createChartEx` | Caller-supplied `IHorzScaleBehavior<T>`; behavior owns conversion, key/order, formatting, tick generation, weights and option synchronization | Generic series data time type follows the custom horizontal item |
+| `createYieldCurveChart` | Numeric horizontal scale in month/base-resolution units; options include `yieldCurve.baseResolution=1`, `minimumTimeRange=120`, `startTimeRange=0`, optional `formatTime(months)` | Only Area and Line series; whitespace ignored for crosshair and grid lines |
+| `createOptionsChart` | Numeric price-based horizontal scale; `PriceChartOptions.localization.precision` controls x-axis decimal precision | Generic chart API with numeric horizontal values |
+
+Yield curve API uses `IYieldCurveChartApi`, which omits the base chart `addSeries` and restricts the replacement to Area/Line. The options chart uses `HorzScaleBehaviorPrice`; its horizontal values are price numbers, not time points.
+
+### Exported enum/type values
+
+| Export | v5.3.0 values | Rust status |
+|---|---|---|
+| `LineWidth` | 1, 2, 3, 4 | Partial; style inputs accept widths but type-level API parity not defined |
+| `LineType` | `Simple`, `WithSteps`, `Curved` | Partial; current line scene supports straight and step-after, not full Curved |
+| `LineStyle` | `Solid`, `Dotted`, `Dashed`, `LargeDashed`, `SparseDotted` | Partial; StrokePattern supports patterns but not public enum/API mapping |
+| `CrosshairMode` | `Normal`, `Magnet`, `Hidden`, `MagnetOHLC` | Implemented domain enum/behavior |
+| `PriceScaleMode` | `Normal`, `Logarithmic`, `Percentage`, `IndexedTo100` | Implemented domain enum/transform |
+| `MismatchDirection` | `NearestLeft=-1`, `None=0`, `NearestRight=1` | Missing public data lookup API |
+| `TrackingModeExitMode` | `OnTouchEnd`, `OnNextTap` | Missing |
+| `PriceLineSource` | `LastBar`, `LastVisible` | Partial; source policy not integrated into chart model |
+| `LastPriceAnimationMode` | `Disabled`, `Continuous`, `OnDataUpdate` | Missing animation behavior |
+| `ColorType` | `Solid`, `VerticalGradient` | Partial scene color model |
+| `TickMarkType` | `Year`, `Month`, `DayOfMonth`, `Time`, `TimeWithSeconds` | Partial time tick model |
+| `TickMarkWeight` | `LessThanSecond=0`, `Second=10`, `Minute1=20`, `Minute5=21`, `Minute30=22`, `Hour1=30`, `Hour3=31`, `Hour6=32`, `Hour12=33`, `Day=50`, `Month=60`, `Year=70` | Partial tick priority model |
+| `SeriesMarkerPosition` | `aboveBar`, `belowBar`, `inBar`, `atPriceTop`, `atPriceBottom`, `atPriceMiddle` | Partial |
+| `SeriesMarkerShape` | `circle`, `square`, `arrowUp`, `arrowDown` | Missing marker geometry |
+| `SeriesMarkerZOrder` | `top`, `aboveSeries`, `normal` | Partial scene layering |
+| `MarkerSign` | `Negative=-1`, `Neutral=0`, `Positive=1` | Missing |
+| `UpDownMarkersSupportedSeriesTypes` | `Line`, `Area` | Missing plugin contract |
+
+### Up/down marker plugin
+
+Pinned exports: `createUpDownMarkers`, `ISeriesUpDownMarkerPluginApi`, `SeriesUpDownMarker`, `MarkerSign`, `UpDownMarkersPluginOptions`.
+
+- Options: `positiveColor='#22AB94'`, `negativeColor='#F7525F'`, `updateVisibilityDuration=5000ms` (0 means persistent until next update).
+- Marker data: `time,value,sign`.
+- API: `applyOptions`, `setData`, `update(data,historicalUpdate?)`, `markers`, `setMarkers`, `clearMarkers`, `detach`.
+- Supports Line and Area only. It can own data set/update calls to derive markers from price changes; this is distinct from static series markers.
+- Candela has no equivalent plugin contract yet.
+
+### Watermark font defaults correction
+
+Text watermark line `fontFamily` defaults to the upstream default font family string `-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`; `lineHeight` defaults to `1.2 * fontSize` (not an independent fixed value). Browser font resolution is host-specific; Candela must resolve an equivalent native font family/fallback chain.
+
+
+## S. Dependency candidates — version, license and MSRV evidence (2026-12-17)
+
+This is a point-in-time ecosystem check, not an instruction to add every crate. Published crate metadata and project documentation are the source of truth at the time of adoption. MSRV compatibility alone is insufficient: the feature must justify dependency weight and runtime/allocation behavior.
+
+| Candidate / reviewed release | License | Published MSRV evidence | Footprint / maintenance evidence | Decision for Candela |
+|---|---|---|---|---|
+| `smallvec 1.16.2` | MIT OR Apache-2.0 | Verify exact `rust-version` in normalized manifest before adoption | Inline storage reduces heap traffic for bounded small collections; 1.16.2 docs describe stack-inline/heap fallback. Adds a small focused crate | Defer until allocation profile identifies recurring small heap vectors; compare with fixed arrays and current move-based scene composition |
+| `slotmap 1.1.1` | Zlib | Rust 1.58 | O(1) stable generational keys; optional Serde; minimal runtime dependency set; release 2025-12-06 | Candidate for chart/series/pane/drawing stable handles if ownership graph requires it. First compare typed monotonic IDs + Vec/HashMap and stale-handle requirements |
+| `rstar 0.14.0` | MIT OR Apache-2.0 | No explicit MSRV surfaced in reviewed docs; verify Cargo manifest and compile under 1.100.1 | Active georust project; supports nearest-neighbor, point/rectangle queries, bulk loading and removal; dependencies include heapless, num-traits, ordered-float, smallvec; Serde optional | Strong candidate for large drawing/annotation hit-test index, but defer until realistic object-count benchmarks show linear hit testing is insufficient |
+| `rayon 1.12.0` | MIT OR Apache-2.0 | Rust 1.80+ | Mature work-stealing parallel iterators; dependencies include rayon-core and either; optional wasm sync | Technically compatible with MSRV. Defer until profiling demonstrates large independent preparation workloads; avoid parallelizing small visible slices or state mutation |
+| `rust_decimal 1.43.0` | MIT | Rust 1.67.1 reported by reviewed release analysis; verify upstream manifest before adoption | Pure Rust decimal type; transitive set includes arrayvec/num-traits and optional integrations | Do not use for pixel/scale geometry or indicator hot paths. Consider only at external financial-input/formatting boundaries if exact decimal representation is a domain requirement |
+| `serde 1.0.230` | MIT OR Apache-2.0 | Docs.rs reports current stable build; confirm manifest MSRV when pinning | Core framework with serde_core; derive is optional; broadly maintained | Adopt only when stable drawing/config snapshot serialization becomes an actual API requirement; avoid forcing serialization onto internal runtime state |
+| `criterion 0.8.2` | MIT OR Apache-2.0 | Compatibility policy: Rust 1.88+ | Statistical microbenchmark harness; relatively broad dependency graph including clap, plotters/criterion-plot, itertools, serde and optional rayon/tokio | Do not add now: Divan 0.1.21 already exists. Reconsider only if statistical regression analysis/reporting becomes a demonstrated gap |
+| `indexmap 2.14.2` | MIT OR Apache-2.0 | Rust 1.85+ | Hashbrown-backed ordered map; compact iteration, optional features add dependencies | Defer unless insertion order is a public semantic requirement. Prefer Vec for ordered iteration plus map for lookup when cardinalities and ownership make that simpler |
+
+Evidence:
+- [smallvec docs.rs source](https://docs.rs/crate/smallvec/1.16.2/source/src/lib.rs)
+- [slotmap docs.rs metadata and MSRV/license](https://docs.rs/crate/slotmap/1.1.1)
+- [rstar docs.rs feature, dependency and license information](https://docs.rs/crate/rstar/0.14.0)
+- [rayon docs.rs MSRV, feature and license policy](https://docs.rs/crate/rayon/1.12.0)
+- [rust_decimal release metadata](https://docs.rs/crate/rust_decimal/1.43.0)
+- [serde docs.rs package metadata](https://docs.rs/crate/serde/1.0.230)
+- [criterion docs.rs compatibility, dependency and license policy](https://docs.rs/crate/criterion/0.8.2)
+- [indexmap docs.rs MSRV, license and feature metadata](https://docs.rs/crate/indexmap/2.14.2)
+
+Current direct dependencies remain `euclid`, `jiff`, `thiserror`; dev dependencies remain `divan`, `proptest`. No production dependency was added by this audit. Exact candidate versions and metadata must be rechecked against crates.io and the lockfile immediately before adoption.
+
+
+## T. Event payloads, callback contracts and API lifecycle details
+
+### Chart pointer/crosshair event payload
+
+Pinned declaration: `MouseEventParams<HorzScaleItem>`, `HoveredInfo<HorzScaleItem>` in `src/api/ichart-api.ts`.
+
+| Field | Upstream semantics | Rust evidence / gap |
+|---|---|---|
+| `time?` | Horizontal item at pointer; absent outside available data | TimePoint and crosshair resolution exist; no chart event snapshot |
+| `logical?` | Logical time-scale index | Logical coordinate types exist |
+| `point?` | Chart-relative point; absent on leave/outside chart | Geometry point exists; no event contract |
+| `paneIndex?` | Pane index where event occurred | Pane IDs/layout exist; no chart event contract |
+| `seriesData` | Map of every series to its original data item at that horizontal coordinate; includes built-in/custom data, not just hovered series | `resolve_series_data` resolves individual series; no chart-wide map snapshot |
+| `hoveredInfo?` | Semantic item type, source kind, object kind, owning series, object ID and pane index | Individual drawing/price-line hit results exist; no unified taxonomy |
+| `hoveredSeries?` | Deprecated alias for `hoveredInfo.series` | Missing compatibility alias |
+| `hoveredObjectId?` | Deprecated alias for `hoveredInfo.objectId` | Missing compatibility alias |
+| `sourceEvent?` | Original mouse/touch event data if available | Host input event abstraction is outside engine; define normalized optional source metadata |
+
+Event families are click, double click and crosshair move. Each has explicit subscribe/unsubscribe methods. Correctness requirements include stable handler identity, duplicate registration behavior, safe unsubscribe of unknown handlers, dispatch snapshot behavior if handlers unsubscribe during callbacks, chart removal cleanup, and event ordering relative to state/render invalidation.
+
+### Series data-change callback
+
+- `DataChangedScope = 'full' | 'update'`.
+- `subscribeDataChanged(handler)` / `unsubscribeDataChanged(handler)`.
+- `full` represents replacement/full data changes; `update` represents incremental update.
+- Marker plugins subscribe to this callback and recalculate their time-to-index mapping. A Rust equivalent must specify whether notifications occur before or after transactional publication and whether historical updates are classified as update or full.
+
+### Primitive attachment parameters and lifecycle
+
+- Series primitive attachment receives `chart`, owning `series`, `requestUpdate()`, and `horzScaleBehavior`.
+- Pane primitive attachment receives `chart` and `requestUpdate()`.
+- Both primitive base contracts expose `updateAllViews()`, `attached(params)`, `detached()`, and `hitTest(x,y)` (series primitives additionally expose axis/pane views, autoscale info, start/end time points).
+- Series axis views expose coordinate, optional fixed coordinate, text/text color/background, visibility and tick visibility.
+- Pane renderer exposes `draw` and optional `drawBackground`; pane view exposes renderer and z-order.
+- Primitive hovered item can expose distance, hit-test priority, cursor style, external ID, z-order, background flag and item type.
+- Attachment is not a one-time registration only: data/scale/layout invalidation triggers update requests and view recomputation. Detach must stop subscriptions and release host resources.
+
+### Custom series renderer contract details
+
+- `ICustomSeriesPaneView`: renderer access, update with data/options, visible-range data projection, price-value builder, whitespace predicate, default options, optional destroy, optional conflation reducer.
+- `ICustomSeriesPaneRenderer`: draw against target with price-coordinate converter, hover state and hit-test metadata; may return custom hit-test result.
+- Visible renderer data includes bars with x/time/original data/bar color, bar spacing, visible range and conflation factor.
+- Custom hit-test result includes distance and optional object ID/type/cursor style/hit-test data.
+- A Rust extension contract must avoid exposing GPUI/Canvas types and must define failure isolation, update invalidation, visible-range lifetime and destruction semantics.
+
+
+## U. Exact root package export graph and remaining public type aliases
+
+The root `src/index.ts` exports the following named symbols (reconciled against the pinned tag):
+
+| Export kind | Root exports |
+|---|---|
+| Enums/constants | `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType`, `TickMarkType` |
+| Type guards | `isBusinessDay`, `isUTCTimestamp` |
+| Series defaults/types | `customSeriesDefaultOptions`; `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult` |
+| Constructors/behavior | `createChart`, `createChartEx`, `defaultHorzScaleBehavior`, `createYieldCurveChart`, `createOptionsChart` |
+| Built-in definitions | `LineSeries`, `BaselineSeries`, `AreaSeries`, `BarSeries`, `CandlestickSeries`, `HistogramSeries` |
+| Plugin factories | `createTextWatermark`, `createImageWatermark`, `createSeriesMarkers`, `createUpDownMarkers` |
+| Version | `version()` |
+
+The following types are referenced by public API return/parameter signatures and plugin contracts, even where they are not named root exports. Their contracts must still be represented in the Rust public API or deliberately adapted:
+`IChartApi`, `IChartApiBase`, `ISeriesApi`, `ITimeScaleApi`, `IPriceScaleApi`, `IPaneApi`, `IPriceLine`, `MouseEventParams`, `MouseEventHandler`, `HoveredInfo`, `PaneSize`, `DataChangedScope`, `DataChangedHandler`, `BarsInfo`, `SeriesAttachedParameter`, `PaneAttachedParameter`, `ISeriesPrimitive`, `IPanePrimitive`, `SeriesDefinition`, `SeriesOptionsMap`, `SeriesPartialOptionsMap`, `SeriesDataItemTypeMap`, `Time`, `UTCTimestamp`, `BusinessDay`, `TickMarkWeight`, and `IHorzScaleBehavior`.
+
+Root export semantics:
+- `createChart(container,options?)` is the time-based constructor using `defaultHorzScaleBehavior`.
+- `createChartEx(container,horzScaleBehavior,options?)` is the generic constructor and synchronizes behavior options after chart creation.
+- `defaultHorzScaleBehavior` is the reusable time-scale behavior instance.
+- `version()` returns the package build version string.
+- The browser container argument and DOM return values are host-specific; chart model semantics and lifecycle remain applicable to a native implementation.
+
+### Export completeness checklist
+
+- [x] Named root values/types from `src/index.ts` listed above.
+- [x] Chart/series/time-scale/price-scale/pane method families inventoried in section J.
+- [ ] Follow all referenced declarations to every nested option, callback and deprecated alias.
+- [ ] Reconcile all declaration-level nullability and generic constraints.
+- [ ] Confirm no additional package-level generated exports are introduced by the release build/package metadata.
