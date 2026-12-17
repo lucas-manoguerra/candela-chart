@@ -21,7 +21,7 @@ No 100% claim is permitted until every applicable upstream API/behavior has evid
 
 | Area | Existing foundation | Current limitation |
 |---|---|---|
-| Data/time | Validated time/value types, ordered buffers, shared time domain and per-series index map; chart-owned `ChartModel`/`ChartDataLayer` with transactional single-series and batched multi-series replacement, incremental/historical updates and tail pop | Complete public series API/options, data-change events, and full chart/series lifecycle remain incomplete |
+| Data/time | Validated time/value types, ordered buffers, shared time domain and per-series index map; chart-owned `ChartModel`/`ChartDataLayer` with transactional single-series and batched multi-series replacement, atomic heterogeneous batch streaming updates, incremental/historical updates and tail pop | Whitespace reconciliation, viewport compensation, data-change events, data conflation, complete public series API/options and full chart/series lifecycle remain incomplete |
 | Horizontal scale | Coordinate transforms, visible ranges, viewport, fit/spacing, scroll bounds, edge constraints, right-offset modes and append compensation | No complete chart API, event subscriptions, kinetic/animated lifecycle or custom horizontal scale |
 | Price scale | Normal/log/percentage/indexed transforms, autoscale aggregation/coordinator, ticks, formatting, axis layout and interaction primitives | No chart-owned per-pane left/right/overlay scale registry or full public API |
 | Layout/scenes | Pane geometry, grid, axes, labels, markers and renderer-neutral scenes | No runtime chart/pane lifecycle, unified invalidation or concrete renderer |
