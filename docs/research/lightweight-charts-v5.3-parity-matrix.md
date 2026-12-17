@@ -649,3 +649,49 @@ Evidence:
 - [indexmap docs.rs MSRV, license and feature metadata](https://docs.rs/crate/indexmap/2.14.2)
 
 Current direct dependencies remain `euclid`, `jiff`, `thiserror`; dev dependencies remain `divan`, `proptest`. No production dependency was added by this audit. Exact candidate versions and metadata must be rechecked against crates.io and the lockfile immediately before adoption.
+
+
+## T. Event payloads, callback contracts and API lifecycle details
+
+### Chart pointer/crosshair event payload
+
+Pinned declaration: `MouseEventParams<HorzScaleItem>`, `HoveredInfo<HorzScaleItem>` in `src/api/ichart-api.ts`.
+
+| Field | Upstream semantics | Rust evidence / gap |
+|---|---|---|
+| `time?` | Horizontal item at pointer; absent outside available data | TimePoint and crosshair resolution exist; no chart event snapshot |
+| `logical?` | Logical time-scale index | Logical coordinate types exist |
+| `point?` | Chart-relative point; absent on leave/outside chart | Geometry point exists; no event contract |
+| `paneIndex?` | Pane index where event occurred | Pane IDs/layout exist; no chart event contract |
+| `seriesData` | Map of every series to its original data item at that horizontal coordinate; includes built-in/custom data, not just hovered series | `resolve_series_data` resolves individual series; no chart-wide map snapshot |
+| `hoveredInfo?` | Semantic item type, source kind, object kind, owning series, object ID and pane index | Individual drawing/price-line hit results exist; no unified taxonomy |
+| `hoveredSeries?` | Deprecated alias for `hoveredInfo.series` | Missing compatibility alias |
+| `hoveredObjectId?` | Deprecated alias for `hoveredInfo.objectId` | Missing compatibility alias |
+| `sourceEvent?` | Original mouse/touch event data if available | Host input event abstraction is outside engine; define normalized optional source metadata |
+
+Event families are click, double click and crosshair move. Each has explicit subscribe/unsubscribe methods. Correctness requirements include stable handler identity, duplicate registration behavior, safe unsubscribe of unknown handlers, dispatch snapshot behavior if handlers unsubscribe during callbacks, chart removal cleanup, and event ordering relative to state/render invalidation.
+
+### Series data-change callback
+
+- `DataChangedScope = 'full' | 'update'`.
+- `subscribeDataChanged(handler)` / `unsubscribeDataChanged(handler)`.
+- `full` represents replacement/full data changes; `update` represents incremental update.
+- Marker plugins subscribe to this callback and recalculate their time-to-index mapping. A Rust equivalent must specify whether notifications occur before or after transactional publication and whether historical updates are classified as update or full.
+
+### Primitive attachment parameters and lifecycle
+
+- Series primitive attachment receives `chart`, owning `series`, `requestUpdate()`, and `horzScaleBehavior`.
+- Pane primitive attachment receives `chart` and `requestUpdate()`.
+- Both primitive base contracts expose `updateAllViews()`, `attached(params)`, `detached()`, and `hitTest(x,y)` (series primitives additionally expose axis/pane views, autoscale info, start/end time points).
+- Series axis views expose coordinate, optional fixed coordinate, text/text color/background, visibility and tick visibility.
+- Pane renderer exposes `draw` and optional `drawBackground`; pane view exposes renderer and z-order.
+- Primitive hovered item can expose distance, hit-test priority, cursor style, external ID, z-order, background flag and item type.
+- Attachment is not a one-time registration only: data/scale/layout invalidation triggers update requests and view recomputation. Detach must stop subscriptions and release host resources.
+
+### Custom series renderer contract details
+
+- `ICustomSeriesPaneView`: renderer access, update with data/options, visible-range data projection, price-value builder, whitespace predicate, default options, optional destroy, optional conflation reducer.
+- `ICustomSeriesPaneRenderer`: draw against target with price-coordinate converter, hover state and hit-test metadata; may return custom hit-test result.
+- Visible renderer data includes bars with x/time/original data/bar color, bar spacing, visible range and conflation factor.
+- Custom hit-test result includes distance and optional object ID/type/cursor style/hit-test data.
+- A Rust extension contract must avoid exposing GPUI/Canvas types and must define failure isolation, update invalidation, visible-range lifetime and destruction semantics.
