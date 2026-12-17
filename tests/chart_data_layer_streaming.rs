@@ -284,9 +284,9 @@ fn shared_batch_timestamp_is_deduplicated_and_whitespace_keeps_its_slot() {
             SeriesUpdate::scalar(line, scalar(2_000, 2.0)),
             SeriesUpdate::new(
                 area,
-                candela_chart::chart::SeriesUpdateInput::Scalar(
-                    Observation::whitespace(timestamp(2_000)),
-                ),
+                candela_chart::chart::SeriesUpdateInput::Scalar(Observation::whitespace(
+                    timestamp(2_000),
+                )),
             ),
         ])
         .unwrap();
