@@ -28,8 +28,7 @@ pub struct ChartModel {
 impl ChartModel {
     pub fn new() -> Result<Self, ChartError> {
         let id = ChartId::allocate()?;
-        let primary_pane = PaneSpec::new(PaneId::new(1), 1.0, 40.0)
-            .map_err(ChartError::Layout)?;
+        let primary_pane = PaneSpec::new(PaneId::new(1), 1.0, 40.0).map_err(ChartError::Layout)?;
         Ok(Self {
             id,
             next_series_id: 1,
@@ -64,7 +63,10 @@ impl ChartModel {
     /// Adds a pane and assigns its stable chart-local identity.
     pub fn add_pane(&mut self, weight: f64, min_height: f64) -> Result<PaneId, ChartError> {
         self.active()?;
-        let next = self.next_pane_id.checked_add(1).ok_or(ChartError::PaneIdExhausted)?;
+        let next = self
+            .next_pane_id
+            .checked_add(1)
+            .ok_or(ChartError::PaneIdExhausted)?;
         let id = PaneId::new(self.next_pane_id);
         let spec = PaneSpec::new(id, weight, min_height).map_err(ChartError::Layout)?;
         self.panes.add_pane(spec).map_err(ChartError::Pane)?;
@@ -85,9 +87,15 @@ impl ChartModel {
     }
 
     /// Moves a live series to another pane without changing its identity.
-    pub fn move_series_to_pane(&mut self, handle: SeriesHandle, target: PaneId) -> Result<PaneId, ChartError> {
+    pub fn move_series_to_pane(
+        &mut self,
+        handle: SeriesHandle,
+        target: PaneId,
+    ) -> Result<PaneId, ChartError> {
         self.validate(handle)?;
-        self.panes.move_series(handle, target).map_err(ChartError::Pane)
+        self.panes
+            .move_series(handle, target)
+            .map_err(ChartError::Pane)
     }
 
     pub fn pane_for_series(&self, handle: SeriesHandle) -> Result<PaneId, ChartError> {
@@ -132,7 +140,9 @@ impl ChartModel {
             .ok_or(ChartError::SeriesIdExhausted)?;
         let h = SeriesHandle::new(self.id, id);
         let primary_pane = self.panes.primary_pane();
-        self.panes.register_series(h, primary_pane).map_err(ChartError::Pane)?;
+        self.panes
+            .register_series(h, primary_pane)
+            .map_err(ChartError::Pane)?;
         if let Err(error) = self.data.insert_series(id, v) {
             let _ = self.panes.unregister_series(h);
             return Err(error.into());
@@ -553,7 +563,10 @@ impl ChartModel {
         Ok(removed)
     }
     pub fn remove(&mut self) {
-        let handles: Vec<_> = self.series_in_order().map(SeriesDefinition::handle).collect();
+        let handles: Vec<_> = self
+            .series_in_order()
+            .map(SeriesDefinition::handle)
+            .collect();
         for handle in handles {
             let _ = self.panes.unregister_series(handle);
         }
@@ -1107,7 +1120,6 @@ mod index_alignment_tests {
     }
 }
 
-
 #[cfg(test)]
 mod pane_lifecycle_tests {
     use super::*;
@@ -1125,12 +1137,12 @@ mod pane_lifecycle_tests {
         assert_eq!(chart.panes().series_count(), 1);
 
         let secondary = chart.add_pane(1.0, 40.0).unwrap();
-        assert_eq!(
-            chart.move_series_to_pane(series, secondary),
-            Ok(primary)
-        );
+        assert_eq!(chart.move_series_to_pane(series, secondary), Ok(primary));
         assert_eq!(chart.pane_for_series(series), Ok(secondary));
-        assert_eq!(chart.remove_pane(secondary), Err(ChartError::Pane(PaneRegistryError::PaneNotEmpty)));
+        assert_eq!(
+            chart.remove_pane(secondary),
+            Err(ChartError::Pane(PaneRegistryError::PaneNotEmpty))
+        );
 
         chart.remove_series(series).unwrap();
         assert_eq!(chart.panes().series_count(), 0);

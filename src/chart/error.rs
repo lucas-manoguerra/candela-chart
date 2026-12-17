@@ -1,5 +1,5 @@
-use crate::{data::DataError, layout::LayoutError};
 use super::PaneRegistryError;
+use crate::{data::DataError, layout::LayoutError};
 use thiserror::Error;
 /// Errors returned by chart ownership and coordinated data operations.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]

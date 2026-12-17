@@ -97,10 +97,7 @@ impl PaneRegistry {
         Ok(())
     }
 
-    pub fn unregister_series(
-        &mut self,
-        handle: SeriesHandle,
-    ) -> Result<PaneId, PaneRegistryError> {
+    pub fn unregister_series(&mut self, handle: SeriesHandle) -> Result<PaneId, PaneRegistryError> {
         self.validate_chart(handle)?;
         self.series
             .remove(&handle.series_id())
@@ -125,10 +122,7 @@ impl PaneRegistry {
         Ok(previous)
     }
 
-    pub fn pane_for_series(
-        &self,
-        handle: SeriesHandle,
-    ) -> Result<PaneId, PaneRegistryError> {
+    pub fn pane_for_series(&self, handle: SeriesHandle) -> Result<PaneId, PaneRegistryError> {
         self.validate_chart(handle)?;
         self.series
             .get(&handle.series_id())
@@ -149,10 +143,7 @@ impl PaneRegistry {
     }
 
     /// Reorders panes while preserving the primary-pane identity.
-    pub fn set_pane_order(
-        &mut self,
-        order: &[PaneId],
-    ) -> Result<(), PaneRegistryError> {
+    pub fn set_pane_order(&mut self, order: &[PaneId]) -> Result<(), PaneRegistryError> {
         if order.len() != self.panes.len() {
             return Err(PaneRegistryError::InvalidPaneOrder);
         }
@@ -275,14 +266,22 @@ mod tests {
             Err(PaneRegistryError::InvalidPaneOrder)
         );
         assert_eq!(
-            registry.panes().iter().map(|p| p.id().get()).collect::<Vec<_>>(),
+            registry
+                .panes()
+                .iter()
+                .map(|p| p.id().get())
+                .collect::<Vec<_>>(),
             vec![1, 2, 3]
         );
         registry
             .set_pane_order(&[PaneId::new(3), PaneId::new(1), PaneId::new(2)])
             .unwrap();
         assert_eq!(
-            registry.panes().iter().map(|p| p.id().get()).collect::<Vec<_>>(),
+            registry
+                .panes()
+                .iter()
+                .map(|p| p.id().get())
+                .collect::<Vec<_>>(),
             vec![3, 1, 2]
         );
     }
