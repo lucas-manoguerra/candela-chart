@@ -1259,3 +1259,47 @@ mod pane_lifecycle_tests {
         assert_eq!(chart.pane_for_series(series), Err(ChartError::ChartRemoved));
     }
 }
+
+
+#[cfg(test)]
+mod pane_price_scale_lifecycle_tests {
+    use super::*;
+    use crate::scale::{PriceAxisSide, PriceScaleMode, PriceScaleOptions};
+
+    #[test]
+    fn chart_model_keeps_pane_and_price_scale_ownership_synchronized() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let series = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let primary_scale = chart.price_scales().scale_for_series(series).unwrap();
+
+        let secondary = chart.add_pane(1.0, 40.0).unwrap();
+        let secondary_scale = chart.price_scales().default_scale_for_pane(secondary).unwrap();
+        assert_ne!(primary_scale, secondary_scale);
+
+        assert_eq!(chart.move_series_to_pane(series, secondary), Ok(primary));
+        assert_eq!(chart.pane_for_series(series), Ok(secondary));
+        assert_eq!(chart.price_scales().scale_for_series(series), Ok(secondary_scale));
+
+        let left = chart.add_price_scale(secondary, PriceAxisSide::Left, PriceScaleOptions::new(PriceScaleMode::Normal)).unwrap();
+        assert_eq!(chart.set_series_price_scale(series, left), Ok(secondary_scale));
+        assert_eq!(chart.price_scales().scale_for_series(series), Ok(left));
+        assert_eq!(chart.remove_price_scale(left), Err(ChartError::PriceScale(super::super::PanePriceScaleRegistryError::ScaleNotEmpty)));
+
+        chart.remove_series(series).unwrap();
+        chart.remove_price_scale(left).unwrap();
+        chart.remove_pane(secondary).unwrap();
+        assert_eq!(chart.price_scales().series_count(), 0);
+        assert_eq!(chart.panes().panes().len(), 1);
+        assert_eq!(chart.price_scales().default_scale_for_pane(primary), Ok(primary_scale));
+    }
+
+    #[test]
+    fn primary_pane_removal_does_not_mutate_price_scale_registry() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let default_scale = chart.price_scales().default_scale_for_pane(primary).unwrap();
+        assert_eq!(chart.remove_pane(primary), Err(ChartError::Pane(super::super::PaneRegistryError::PrimaryPaneRemoval)));
+        assert_eq!(chart.price_scales().default_scale_for_pane(primary), Ok(default_scale));
+    }
+}
