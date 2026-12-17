@@ -395,6 +395,98 @@ mod tests {
         assert_eq!(area_index.shared_domain_len(), 4);
     }
     #[test]
+    fn pop_rebuilds_indexes_from_retained_data_without_losing_shared_coordinates() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+
+        chart
+            .set_scalar_data(
+                line,
+                vec![
+                    scalar(timestamp(1_000), 1.0),
+                    scalar(timestamp(2_000), 2.0),
+                    scalar(timestamp(3_000), 3.0),
+                ],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(2_000), 20.0),
+                    scalar(timestamp(3_000), 30.0),
+                    scalar(timestamp(4_000), 40.0),
+                ],
+            )
+            .unwrap();
+
+        assert!(chart.pop_scalar(line, 0).unwrap().is_empty());
+        assert_eq!(chart.pop_scalar(line, 3).unwrap().len(), 3);
+        assert!(
+            chart
+                .data()
+                .scalar_data(line.series_id())
+                .unwrap()
+                .is_empty()
+        );
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 3);
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(0)),
+            Some(timestamp(2_000))
+        );
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(2)),
+            Some(timestamp(4_000))
+        );
+
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(area_index.observation_count(), 3);
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(0)),
+            Some(0)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(2)),
+            Some(2)
+        );
+
+        assert_eq!(
+            chart.pop_scalar(area, 4),
+            Err(ChartError::Data(
+                crate::data::DataError::PopCountExceedsSeriesLength
+            ))
+        );
+        assert_eq!(chart.data().shared_time_domain().len(), 3);
+        assert_eq!(chart.data().scalar_data(area.series_id()).unwrap().len(), 3);
+
+        chart.pop_scalar(area, 3).unwrap();
+        assert!(chart.data().shared_time_domain().is_empty());
+        assert_eq!(
+            chart
+                .data()
+                .index_map(line.series_id())
+                .unwrap()
+                .shared_domain_len(),
+            0
+        );
+        assert_eq!(
+            chart
+                .data()
+                .index_map(area.series_id())
+                .unwrap()
+                .shared_domain_len(),
+            0
+        );
+    }
+
+    #[test]
     fn rejected_incremental_update_preserves_series_and_shared_indexes() {
         let mut chart = ChartModel::new().unwrap();
         let line = chart

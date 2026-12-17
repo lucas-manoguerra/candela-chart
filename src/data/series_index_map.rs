@@ -37,13 +37,21 @@ impl SeriesIndexMap {
             }
         }
 
-        let mut observation_to_logical = Vec::with_capacity(series.len());
+        Self::new_from_observations(series.observations(), shared_domain)
+    }
+
+    /// Builds a mapping from a validated ordered view without copying its observations.
+    pub(crate) fn new_from_observations<T: ChartValue>(
+        observations: &[crate::data::Observation<T>],
+        shared_domain: &SharedTimeDomain,
+    ) -> Result<Self, DataError> {
+        let mut observation_to_logical = Vec::with_capacity(observations.len());
         let mut logical_to_observation = vec![None; shared_domain.len()];
         let mut shared_points = shared_domain.iter().peekable();
 
         // Both inputs are strictly ordered, so a merge walk builds the maps
         // in O(n + m) rather than performing one binary search per observation.
-        for (observation_index, observation) in series.observations().iter().enumerate() {
+        for (observation_index, observation) in observations.iter().enumerate() {
             let logical_index = loop {
                 let Some((logical_index, shared_time)) = shared_points.peek().copied() else {
                     return Err(DataError::ObservationTimeNotInSharedDomain);

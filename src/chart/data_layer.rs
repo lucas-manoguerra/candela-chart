@@ -21,11 +21,44 @@ impl SeriesData {
         }
     }
     fn append_times(&self, out: &mut Vec<TimePoint>) {
+        self.append_times_prefix(out, self.len());
+    }
+    fn append_times_prefix(&self, out: &mut Vec<TimePoint>, retained_len: usize) {
         match self {
-            Self::Scalar(b) => out.extend(b.observations().iter().map(Observation::time)),
-            Self::Volume(b) => out.extend(b.observations().iter().map(Observation::time)),
-            Self::Ohlc(b) => out.extend(b.observations().iter().map(Observation::time)),
+            Self::Scalar(b) => out.extend(
+                b.observations()[..retained_len]
+                    .iter()
+                    .map(Observation::time),
+            ),
+            Self::Volume(b) => out.extend(
+                b.observations()[..retained_len]
+                    .iter()
+                    .map(Observation::time),
+            ),
+            Self::Ohlc(b) => out.extend(
+                b.observations()[..retained_len]
+                    .iter()
+                    .map(Observation::time),
+            ),
         }
+    }
+    fn index_map(
+        &self,
+        domain: &SharedTimeDomain,
+        retained_len: usize,
+    ) -> Result<SeriesIndexMap, ChartError> {
+        let index = match self {
+            Self::Scalar(b) => {
+                SeriesIndexMap::new_from_observations(&b.observations()[..retained_len], domain)?
+            }
+            Self::Volume(b) => {
+                SeriesIndexMap::new_from_observations(&b.observations()[..retained_len], domain)?
+            }
+            Self::Ohlc(b) => {
+                SeriesIndexMap::new_from_observations(&b.observations()[..retained_len], domain)?
+            }
+        };
+        Ok(index)
     }
     fn len(&self) -> usize {
         match self {
@@ -281,13 +314,27 @@ impl ChartDataLayer {
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<FiniteValue>>, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Scalar(buffer)) => buffer.clone(),
-            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
-            None => return Err(ChartError::UnknownSeries),
+        let retained_len = self
+            .series
+            .get(&id)
+            .ok_or(ChartError::UnknownSeries)
+            .and_then(|data| match data {
+                SeriesData::Scalar(buffer) => Ok(buffer
+                    .len()
+                    .checked_sub(n)
+                    .ok_or(DataError::PopCountExceedsSeriesLength)?),
+                _ => Err(ChartError::SeriesValueKindMismatch),
+            })?;
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.commit_replacement(id, SeriesData::Scalar(buffer))?;
+        self.domain = domain;
+        self.indexes = indexes;
         Ok(removed)
     }
     pub fn pop_volume(
@@ -295,13 +342,27 @@ impl ChartDataLayer {
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<VolumeValue>>, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Volume(buffer)) => buffer.clone(),
-            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
-            None => return Err(ChartError::UnknownSeries),
+        let retained_len = self
+            .series
+            .get(&id)
+            .ok_or(ChartError::UnknownSeries)
+            .and_then(|data| match data {
+                SeriesData::Volume(buffer) => Ok(buffer
+                    .len()
+                    .checked_sub(n)
+                    .ok_or(DataError::PopCountExceedsSeriesLength)?),
+                _ => Err(ChartError::SeriesValueKindMismatch),
+            })?;
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.commit_replacement(id, SeriesData::Volume(buffer))?;
+        self.domain = domain;
+        self.indexes = indexes;
         Ok(removed)
     }
     pub fn pop_ohlc(
@@ -309,13 +370,27 @@ impl ChartDataLayer {
         id: SeriesId,
         n: usize,
     ) -> Result<Vec<Observation<Ohlc>>, ChartError> {
-        let mut buffer = match self.series.get(&id) {
-            Some(SeriesData::Ohlc(buffer)) => buffer.clone(),
-            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
-            None => return Err(ChartError::UnknownSeries),
+        let retained_len = self
+            .series
+            .get(&id)
+            .ok_or(ChartError::UnknownSeries)
+            .and_then(|data| match data {
+                SeriesData::Ohlc(buffer) => Ok(buffer
+                    .len()
+                    .checked_sub(n)
+                    .ok_or(DataError::PopCountExceedsSeriesLength)?),
+                _ => Err(ChartError::SeriesValueKindMismatch),
+            })?;
+        if n == 0 {
+            return Ok(Vec::new());
+        }
+        let (domain, indexes) = self.prepare_pop(id, retained_len)?;
+        let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
+            unreachable!("series kind was validated before preparing the pop");
         };
         let removed = buffer.pop(n)?;
-        self.commit_replacement(id, SeriesData::Ohlc(buffer))?;
+        self.domain = domain;
+        self.indexes = indexes;
         Ok(removed)
     }
 
@@ -444,6 +519,39 @@ impl ChartDataLayer {
         let appended = index.append_observation(logical_index, observation_index);
         debug_assert!(appended);
         Ok(())
+    }
+
+    /// Prepares the post-pop domain and indexes from borrowed retained slices.
+    ///
+    /// No series buffer is cloned or mutated until every derived structure has
+    /// been validated, preserving the chart-wide transaction boundary.
+    fn prepare_pop(
+        &self,
+        id: SeriesId,
+        retained_len: usize,
+    ) -> Result<(SharedTimeDomain, BTreeMap<SeriesId, SeriesIndexMap>), ChartError> {
+        let mut points = Vec::new();
+        for (series_id, data) in &self.series {
+            let len = if *series_id == id {
+                retained_len
+            } else {
+                data.len()
+            };
+            data.append_times_prefix(&mut points, len);
+        }
+
+        let domain = SharedTimeDomain::from_time_points(points)?;
+        let mut indexes = BTreeMap::new();
+        for (series_id, data) in &self.series {
+            let len = if *series_id == id {
+                retained_len
+            } else {
+                data.len()
+            };
+            indexes.insert(*series_id, data.index_map(&domain, len)?);
+        }
+
+        Ok((domain, indexes))
     }
 
     fn commit_removal(&mut self, id: SeriesId) -> Result<(), ChartError> {
