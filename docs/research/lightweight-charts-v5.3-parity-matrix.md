@@ -12,6 +12,7 @@
 - Every top-level member of all 110 published interfaces is listed in [lightweight-charts-v5.3-interface-member-inventory.md](lightweight-charts-v5.3-interface-member-inventory.md) with inherited or member-specific disposition.
 - All public enum variants are reconciled in [lightweight-charts-v5.3-enum-crosswalk.md](lightweight-charts-v5.3-enum-crosswalk.md).
 - Existing Rust test names by cited target module are indexed in [lightweight-charts-v5.3-scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md); this does not replace assertion-level conformance review.
+- Pinned upstream test/docs/example observations are summarized in [lightweight-charts-v5.3-upstream-behavior-evidence.md](lightweight-charts-v5.3-upstream-behavior-evidence.md).
 
 ## Status vocabulary
 

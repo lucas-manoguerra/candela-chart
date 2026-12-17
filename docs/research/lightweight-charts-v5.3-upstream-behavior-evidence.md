@@ -1,0 +1,95 @@
+# Lightweight Charts v5.3.0 - upstream documentation, examples and test behavior audit
+
+- Reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
+- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
+- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md).
+- This audit supplements, but does not replace, the 190-scenario catalog or the assertion-level Rust test mapping required by G-002.
+
+## 1. Data-layer behavior
+
+| Upstream source | Blob SHA | Observed contract / edge cases | Candela scenarios |
+|---|---|---|---|
+| `tests/unittests/data-layer.spec.ts` (lines 65-1341) | `1723241aa16d9050bf3233c52ef90a6f1f6178d8` | New series can be added with or without changing the shared time scale; removing a series may or may not change the shared domain; append at end, replace latest point, historical correction, and insertion in the middle are distinct cases. Business-day and timestamp domains must remain consistent across set/update. OHLC updates ignore a generic `value` field. Updating/removing one series can require index/time-scale reconciliation in other series. Custom values are preserved/removed consistently. Whitespace points occupy the time scale without drawing; update can append/replace whitespace or replace whitespace with a bar; historical updates can target whitespace or another series' time point; trailing whitespace must not cause the last actual bar to move backward. Popping returns removed items and updates the shared time scale across multiple series. | SR-001..013, SR-026..028, TS-028, PF-009..012 |
+| `tests/type-checks/series.ts` (lines 22-151) | `e9dda86de28ac62dee34b5b2ff2d1550b4bff05d` | Compile-time examples cover all built-in series constructors/data shapes, series-specific options, valid/invalid option values, and null/undefined distinctions for autoscale providers and custom options. | SR-001, SR-017, SR-026, SR-029 |
+
+## 2. Horizontal scale, scrolling and viewport compensation
+
+| Upstream source | Blob SHA | Observed contract / edge cases | Candela scenarios |
+|---|---|---|---|
+| `tests/unittests/time-scale.spec.ts` (lines 41-207) | `4b51074e847175b9c9f70a7c3fef24787ba84f5b` | Index/coordinate conversions are inverse within the scale; all conversions to coordinate for the same index agree. A requested logical range is applied even when fewer bars are visible than the configured minimum. `fitContent` remains usable with very large bar spacing and few bars. `timeToIndex` returns null for empty scale, absent time and time between points; nearest lookup handles before-first, after-last and between-point values distinctly. Animated scrolling has explicit start-time, final-frame and pre-start-frame behavior. | TS-001..007, TS-025..027 |
+| `tests/unittests/chart-model-scroll.spec.ts` (lines 32-294) | `8574debec913b9eb22f3cbdfeef77e11cc327869` | Appending, prepending or removing bars during a drag must not create an unintended kinetic fling. When data arrives during a scroll, the visible position is compensated; multiple batches accumulate compensation; left-edge clamping and `fixLeftEdge` alter the boundary case; active kinetic animation must shift without jumping; a stopped animation must remain stopped. | TS-007..009, IN-001, IN-008, PF-010..011 |
+| `tests/unittests/time-scale-animation-append.spec.ts` (lines 29-82) | `c7d6107ba0b9ab367dbc951515e6aba2f24780a1` | Bars appended mid-animation must not make the view jump; the animation must still finish at its target. The test uses a deterministic clock to make frame timing reproducible. | TS-027, PF-010 |
+| `tests/unittests/timed-data.spec.ts` (lines 26-44) | `f01ba0d9d648119633bd6a5cd0e7707db98258e6` | Visible timed values are calculated for both the exact range and an extended range. | TS-004, TS-025 |
+| `tests/e2e/interactions/test-cases/scroll-while-appending/drag-append-keeps-position.js` | `75aa6db9eba2f9ef991c4ef0eecbf50b4241452c` | Regression case proves append compensation must persist through the next pointer move, not only the append itself; otherwise the view snaps by many bars. Synthetic pointer events and a manual animation clock make the sequence deterministic. | IN-001, TS-007..009, PF-010 |
+| `tests/e2e/interactions/test-cases/scroll-while-appending/animated-scroll-append.js` | `35ca421918b4df1b876bdfce12f79ecf71f276d4` | Appending during animated scroll changes the target distance; remaining frames may accelerate, but the viewport must not jump and must continue toward the newest bar. | TS-027, PF-010 |
+
+## 3. Price scale, price lines and option semantics
+
+| Upstream source | Blob SHA | Observed contract / edge cases | Candela scenarios |
+|---|---|---|---|
+| `tests/unittests/price-scale.spec.ts` (lines 16-129) | `69593ba5031c98a4050c32cefbd749406efb53e3` | Visible price ranges are checked in both normal and logarithmic modes. | PS-001..006 |
+| `tests/unittests/price-scale-api-options.spec.ts` (lines 46-119) | `25f2a4c5ff300a267abdd816e0a794a962cb9f87` | `options()` reads existing/default scale options; reflects applied changes; a not-yet-created overlay scale exposes the options it will be created with; chart-level overlay defaults are reflected; returned options are a copy rather than a shared object; a missing pane returns overlay defaults instead of throwing. | PS-010, PS-014..016 |
+| `tests/unittests/price-scale-degenerate-range.spec.ts` (lines 27-98) | `0703ee45c3c8c3d35b19fdd4930f482166eb115d` | Constant very large prices still convert to finite coordinates; logarithmic mode remains stable for constant values; ordinary values preserve the minimum-move span. | PS-001..004, PF-001 |
+| `tests/unittests/price-line-options-validator.spec.ts` (lines 7-42) | `ac0da8a233140a9a4061e2be7c9f3d2b8aa5b450` | A finite price is valid; hit-test tolerance may be omitted or non-negative; negative, non-numeric, Infinity and NaN values are rejected. | SR-030..031, EX-006 |
+| `tests/unittests/apply-options-null.spec.ts` (lines 39-150) | `4865c5492320c7724eac05928dc4a4ac20793e37` | `null` can reset selected formatter/autoscale-provider options to built-ins; `undefined` is not uniformly equivalent to `null` (custom price formatter can remain, while autoscale provider follows a released compatibility behavior); `null` remains a value for other custom-series options. | CH-002..003, SR-017, SR-029, PS-010, TS-017 |
+| `tests/unittests/series-options.spec.ts` (lines 7-17) | `4b83241d6dc76dcc6b68e7aa277a2d1b06fbb5e9` | Price precision derived from minimum price movement has a focused contract test. | SR-015, FM-008 |
+| `tests/e2e/interactions/test-cases/markers/hit-test-after-timescale-change.js` | `c1bad98827fd19e7695b97e4bd3ef97558679f5a` | A marker remains discoverable through crosshair hover after a time-scale scroll; hovered object identity is preserved even when a price line overlaps the marker's price. | EX-006, EX-016..017, CR-009 |
+
+## 4. Input and interaction policy
+
+| Upstream source | Blob SHA | Observed contract / edge cases | Candela scenarios |
+|---|---|---|---|
+| `tests/e2e/interactions/test-cases/mouse-wheel/default-scroll-handler.js` | `c9a6892970471f43b69093f833d242e67cb7147d` | Default wheel behavior changes the visible logical range in both horizontal and vertical directions. | IN-008 |
+| `tests/e2e/interactions/test-cases/mouse-wheel/enabled-scroll-handler.js` | `8acf550ab210928d6dbb9f31491c755080084bd8` | Explicitly enabling mouse-wheel scroll and scale handlers changes the visible range. | IN-006, IN-008 |
+| `tests/e2e/interactions/test-cases/mouse-wheel/disabled-scroll-handler.js` | `24b03d20b5e171989850bcfbf3624962007472d1` | Disabling both wheel handlers leaves the visible logical range unchanged. | IN-006, IN-008 |
+| `tests/e2e/interactions/test-cases/touch/dont-horz-page-scroll-when-handle-scroll-is-enabled.js` | `2bd995eaa2c4c16485668b036b661000b7c14529` | Enabling horizontal touch drag prevents the containing page from horizontally scrolling during the chart gesture. | IN-007 |
+| `tests/e2e/interactions/test-cases/plugins/hit-test-top.js` | `6df32dee752470f4b7e1a5a8e9a447fc3f2e8538` | Primitive hit testing returns cursor/object metadata and honors z-order/background-layer participation. | EX-006, EX-010, EX-013 |
+| `tests/e2e/interactions/interactions-test-cases.ts` (lines 49-158) | `42a1314d6b341e3949ca31b6442413222ec582e2` | Interaction cases are grouped and run through a shared deterministic harness; this is a test runner, not itself the full interaction specification. | IN-001..009 |
+
+## 5. Type-level public contract tests
+
+| Upstream source | Blob SHA | Observed contract / edge cases | Candela scenarios |
+|---|---|---|---|
+| `tests/type-checks/chart-options.ts` (lines 7-40) | `322ba86d3d1e6dc5c30603761e1af947760c80e2` | Chart options compile-time examples include nested partial options and optional/undefined formatter values. | CH-002..003 |
+| `tests/type-checks/series.ts` (lines 22-151) | `e9dda86de28ac62dee34b5b2ff2d1550b4bff05d` | Built-in series generic definitions, data shapes, options, `null` and `undefined` compatibility are compile-time checked; invalid cross-series options are rejected. | SR-001, SR-017, SR-026, SR-029 |
+| `tests/type-checks/series-markers.ts` (lines 13-123) | `900de824d901f7402625a181470c2f9784d551ac` | Marker plugin creation and subsequent `setMarkers` calls are type-checked against the series type and marker options. | EX-016..017 |
+
+## 6. Public examples and documentation
+
+| Upstream source | Blob SHA | Observable behavior documented | Candela scenarios |
+|---|---|---|---|
+| `website/examples/data/realtime-updates.mdx` (lines 19-37) | `9e82468321350ab0c7c0f603cab2488966556014` | Initial history uses `setData`; live ticks use `update`; calling `setData` every tick redraws the full series and resets user scroll; `scrollToRealTime` returns to the newest bar after navigating away. | SR-003..008, TS-007, TS-016, PF-010 |
+| `website/examples/data/infinite-history.mdx` (lines 19-29) | `ad50e22d8190b40d8d57d2f1d2d2cdbdb1814321` | Visible bar count is derived from time-scale width/bar spacing; history is fetched when scrolling backward; older data is merged with already-loaded data and supplied as a replacement. | SR-003..004, TS-018, TS-025, PF-009..010 |
+| `website/examples/data/whitespace.mdx` (lines 19-28) | `09d2e24b6e9fa908440a023ab960fac4aaef0fff` | A time-only row reserves a time-scale point but draws nothing, leaving a visual gap for periods without data. | SR-026, SR-027, TS-011..012 |
+| `website/examples/markers-and-lines/series-markers.mdx` (lines 20-38) | `b0ca30caee5d40a412622e44b0f42715d7ca4ae0` | Markers attach to a data point with position/shape/color/optional text; marker vertical placement comes from the data point rather than an explicit price; `setMarkers` replaces the collection and an empty array clears it. | EX-016..017 |
+| `website/examples/time-scale/visible-range.mdx` (lines 25-41) | `61453faefe45d3f53b04db941cf5f3d435ef0b49` | Time-based visible ranges clamp to available data; to preserve blank space beyond the data edges, disable edge fixing and use logical ranges; `timeToIndex` can anchor a logical range around a date while preserving zoom. | TS-003..006, TS-025..026 |
+| `website/examples/price-scales/price-scale-modes.mdx` (lines 25-47) | `2f1a60f8ca4b18fa1f1bfd073b1f4618d5530e27` | All series assigned to one price scale share its mode; a series requiring a different mode must be placed on another scale. | PS-013..016 |
+| `website/docs/panes.md` (lines 5-24) | `29d9383d97ab2e4423953dc317903c3bb35cd9bb` | A chart starts with one pane; panes can be added, series moved, pane height adjusted and panes removed; separator and resize options are part of pane layout. | PN-001..015, SR-023, SR-025 |
+| `website/docs/plugins/custom_series.md` (lines 7-142) | `ae6565acb722c7a296ecb30d6b8218cb4f558e23` | Custom series mirrors the built-in series API; the view supplies a renderer, receives current data/options, exposes visible-range data, builds price values for autoscale, marks whitespace and may implement hit testing. | EX-005, EX-014..015 |
+| `website/docs/plugins/series-primitives.mdx` (lines 7-141) | `2b62b6b428e94428b48fa089b5f2756a3cedaa23` | Series primitives attach/detach from a series; primitive state, views and renderers have separate responsibilities; views are collected on redraw; z-order and draw/drawBackground affect rendering; axis and pane views are distinct. | EX-003, EX-006, EX-008..012 |
+| `website/docs/plugins/pane-primitives.md` (lines 7-68) | `b4ba3742a009c2706c665df2b2a5ed78122ae9fc` | Pane primitives attach to a pane, not a series; only pane views are supplied; attached context contains chart/requestUpdate but no series; there is no autoscale contribution. | EX-004, EX-010, EX-012..013, PN-012 |
+
+## 7. Time-zone and indicator product boundaries
+
+| Upstream source | Blob SHA | Observed policy | Candela implication |
+|---|---|---|---|
+| `website/docs/time-zones.md` (lines 5-20, 39-127) | `c73387602b2ab75ac2f2ea729abec780bf57656f` | Lightweight Charts does not perform timezone conversion; it consumes UTC values exactly as supplied. Hosts must preprocess timestamps. DST can create repeated local times that violate ascending order; business-day dates usually should not be shifted. The documentation recommends reusing formatters and, for large datasets, using a binary-search starting offset followed by an offset-change scan. | Preserve UTC as the canonical time identity and never silently mutate input timestamps. Any native IANA display-zone support is an explicit Candela enhancement, not default LWC parity. Map to TS-028 and FM-010. |
+| `website/tutorials/analysis-indicators.mdx` (lines 7-90, 100-178) | `cc57d5332e827f5f2c3a4f48f128fbabfa79d60f` | Indicators are examples, not a built-in library or package-manager API. A helper creates a derived series, calculates initial values, subscribes to source-series data changes through a primitive, recalculates and updates the derived series. A pure calculation function is the alternative for static data/manual scheduling. | Keep indicator registry/configuration and derived-series orchestration outside the chart model/renderer core. Existing isolated calculation types may remain modular or be extracted to a dedicated crate; the desktop app owns selection/configuration and derived-series lifecycle. Map to G-014. |
+
+## 8. Architecture conclusions
+
+1. **Data updates are not interchangeable.** Use full replacement for initial data/reconciliation, append/latest replacement for live updates, and a separately specified historical-correction path. Do not rebuild the entire series on every live tick.
+2. **Shared time-domain ownership is chart-wide.** Series removal, historical corrections and whitespace changes can alter logical indexes and require coherent reconciliation across other series.
+3. **Viewport compensation is part of data correctness.** Appends during drag or animated scroll must not move the view unexpectedly; compensation must persist through later pointer moves and animation frames.
+4. **Time and logical ranges have different boundary semantics.** Time ranges clamp to actual data; logical ranges can represent blank space outside the data when edge fixing is disabled.
+5. **Price scale mode is shared by all series assigned to that scale.** Independent modes require separate scale identities/assignments.
+6. **Markers, price lines, custom series and primitives are lifecycle-managed extensions.** Hit testing, z-order, axis/pane views, invalidation and detach cleanup are observable behavior, not merely rendering details.
+7. **Indicators are not chart-core features.** The chart library renders derived series; indicator math, configuration and incremental calculation belong to a separate module/crate.
+8. **Drawing tools are application features.** The chart library supplies primitive and hit-test extension points; the toolbar, tool registry, editing model, persistence and undo policy belong above the chart engine.
+9. **UTC is the compatibility baseline.** Optional timezone-aware display is a deliberate product extension and must not change canonical data ordering/identity.
+
+## Remaining audit work
+
+- Inspect the remaining public test files for any API family not represented above, especially markers/up-down markers, price lines, pane resizing, touch gestures and specialized horizontal behaviors.
+- Convert each cited upstream observation into the exact local scenario/test assertion mapping required by G-002; upstream test names are evidence sources, not tests to copy.
+- Record any deliberate behavior differences as explicit decisions in the [Phase 0 gap register](lightweight-charts-v5.3-phase-0-gap-register.md).
