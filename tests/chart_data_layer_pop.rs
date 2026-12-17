@@ -76,7 +76,6 @@ fn popping_an_unshared_coordinate_rebuilds_the_shared_domain() {
     );
 }
 
-
 #[test]
 fn historical_insert_on_existing_shared_coordinate_preserves_unrelated_indexes() {
     let (mut chart, first, second) = chart_with_overlapping_series();

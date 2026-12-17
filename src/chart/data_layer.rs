@@ -137,7 +137,10 @@ enum PreparedPop {
 
 enum PreparedHistoricalInsertion {
     DomainUnchanged(SeriesIndexMap),
-    DomainChanged { domain: SharedTimeDomain, indexes: BTreeMap<SeriesId, SeriesIndexMap> },
+    DomainChanged {
+        domain: SharedTimeDomain,
+        indexes: BTreeMap<SeriesId, SeriesIndexMap>,
+    },
 }
 
 /// Coordinates heterogeneous series against one sorted, deduplicated time domain.
@@ -261,7 +264,8 @@ impl ChartDataLayer {
                 Some(_) => return Err(ChartError::SeriesValueKindMismatch),
                 None => return Err(ChartError::UnknownSeries),
             };
-            let prepared = self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let prepared =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
             let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
                 unreachable!("series kind was validated before preparing the append");
             };
@@ -299,7 +303,8 @@ impl ChartDataLayer {
                 Some(_) => return Err(ChartError::SeriesValueKindMismatch),
                 None => return Err(ChartError::UnknownSeries),
             };
-            let prepared = self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let prepared =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
             let Some(SeriesData::Volume(buffer)) = self.series.get_mut(&id) else {
                 unreachable!("series kind was validated before preparing the append");
             };
@@ -337,7 +342,8 @@ impl ChartDataLayer {
                 Some(_) => return Err(ChartError::SeriesValueKindMismatch),
                 None => return Err(ChartError::UnknownSeries),
             };
-            let prepared = self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let prepared =
+                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
             let Some(SeriesData::Ohlc(buffer)) = self.series.get_mut(&id) else {
                 unreachable!("series kind was validated before preparing the append");
             };
@@ -708,7 +714,11 @@ impl ChartDataLayer {
         Ok(PreparedHistoricalInsertion::DomainChanged { domain, indexes })
     }
 
-    fn publish_historical_insertion(&mut self, id: SeriesId, prepared: PreparedHistoricalInsertion) {
+    fn publish_historical_insertion(
+        &mut self,
+        id: SeriesId,
+        prepared: PreparedHistoricalInsertion,
+    ) {
         match prepared {
             PreparedHistoricalInsertion::DomainUnchanged(index) => {
                 self.indexes.insert(id, index);
