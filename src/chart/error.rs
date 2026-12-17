@@ -19,6 +19,8 @@ pub enum ChartError {
     InvalidSeriesOrder,
     #[error("a series may appear only once in a batch data replacement")]
     DuplicateSeriesDataReplacement,
+    #[error("a series may appear only once in a batch data update")]
+    DuplicateSeriesDataUpdate,
     #[error("chart has been removed")]
     ChartRemoved,
 }
