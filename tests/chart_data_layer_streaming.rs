@@ -324,6 +324,55 @@ fn shared_batch_timestamp_is_deduplicated_and_whitespace_keeps_its_slot() {
 }
 
 #[test]
+fn batch_initializes_an_empty_chart_with_multiple_tail_coordinates() {
+    let mut chart = ChartModel::new().unwrap();
+    let line = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    let candles = chart
+        .add_series(SeriesKind::Candlestick, SeriesValueKind::Ohlc)
+        .unwrap();
+
+    let outcomes = chart
+        .update_series(vec![
+            SeriesUpdate::scalar(line, scalar(2_000, 2.0)),
+            SeriesUpdate::ohlc(candles, ohlc(1_000, 10.0)),
+        ])
+        .unwrap();
+
+    assert_eq!(
+        outcomes,
+        vec![
+            (line, UpdateOutcome::Appended),
+            (candles, UpdateOutcome::Appended),
+        ]
+    );
+    let domain: Vec<_> = chart
+        .data()
+        .shared_time_domain()
+        .iter()
+        .map(|(_, time)| time)
+        .collect();
+    assert_eq!(domain, vec![timestamp(1_000), timestamp(2_000)]);
+    assert_eq!(
+        chart
+            .data()
+            .index_map(line.series_id())
+            .unwrap()
+            .logical_index_for_observation(0),
+        Some(LogicalIndex::new(1))
+    );
+    assert_eq!(
+        chart
+            .data()
+            .index_map(candles.series_id())
+            .unwrap()
+            .logical_index_for_observation(0),
+        Some(LogicalIndex::new(0))
+    );
+}
+
+#[test]
 fn empty_batch_is_a_noop() {
     let mut chart = ChartModel::new().unwrap();
     let line = chart
