@@ -10,5 +10,6 @@ pub use error::ChartError;
 pub use ids::{ChartId, SeriesHandle, SeriesId};
 pub use model::ChartModel;
 pub use series::{
-    SeriesDataInput, SeriesDataReplacement, SeriesDefinition, SeriesKind, SeriesValueKind,
+    SeriesDataInput, SeriesDataReplacement, SeriesDefinition, SeriesKind, SeriesUpdate,
+    SeriesUpdateInput, SeriesValueKind,
 };
