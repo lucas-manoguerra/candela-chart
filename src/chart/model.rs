@@ -114,3 +114,24 @@ mod tests {
         assert_eq!(chart.data().shared_time_domain().len(), 1);
     }
 }
+
+
+#[cfg(test)]
+mod index_alignment_tests {
+    use super::*;
+    use crate::time::{TimePoint, UtcTimestamp};
+
+    #[test]
+    fn newly_added_empty_series_maps_the_existing_shared_domain() {
+        let mut chart = ChartModel::new().unwrap();
+        let first = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let time = TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(1_000).unwrap());
+        chart.set_scalar_data(first, vec![Observation::value(time, FiniteValue::new(1.0).unwrap()).unwrap()]).unwrap();
+
+        let second = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
+        let index = chart.data().index_map(second.series_id()).unwrap();
+        assert_eq!(index.observation_count(), 0);
+        assert_eq!(index.shared_domain_len(), 1);
+        assert_eq!(index.observation_index_at(crate::data::LogicalIndex::new(0)), None);
+    }
+}
