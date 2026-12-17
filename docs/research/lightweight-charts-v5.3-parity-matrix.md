@@ -74,7 +74,7 @@ Upstream: `src/api/itime-scale-api.ts`, `src/model/time-data.ts`, `src/model/tim
 
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
-| UTC timestamp and business-day types | `UtcTimestamp`, `CalendarDate` | Implemented | Verify all accepted input forms/boundaries |
+| UTC timestamp and business-day types | `UtcTimestamp`, `CalendarDate` | Partial | Upstream also accepts strict `YYYY-MM-DD` strings and has explicit type guards; verify conversion and public input compatibility |
 | Intraday seconds/timezone semantics | Jiff-backed time formatting | Partial | Full normalization, timezone and DST behavior |
 | Custom horizontal time type | No generic behavior trait | Missing | User-defined ordering/key/formatting |
 | Mixed time formats across series | Shared domain rejects incompatible domains | Incompatible | Pin upstream behavior and document compatibility policy |
@@ -571,3 +571,53 @@ Specialized chart constructors:
 - `createOptionsChart`: options/price-based horizontal scale.
 
 The exact public option/type declarations for the specialized modes must be followed to their exported option interfaces before Phase 0 closes.
+
+
+## R. Specialized chart modes, public enum values and secondary marker plugin
+
+### Specialized chart modes
+
+| Constructor | Horizontal domain and options | Series restrictions / behavior |
+|---|---|---|
+| `createChart` | Time domain; `TimeChartOptions` extends chart options with `timeScale.tickMarkFormatter?` | All built-in series and custom series |
+| `createChartEx` | Caller-supplied `IHorzScaleBehavior<T>`; behavior owns conversion, key/order, formatting, tick generation, weights and option synchronization | Generic series data time type follows the custom horizontal item |
+| `createYieldCurveChart` | Numeric horizontal scale in month/base-resolution units; options include `yieldCurve.baseResolution=1`, `minimumTimeRange=120`, `startTimeRange=0`, optional `formatTime(months)` | Only Area and Line series; whitespace ignored for crosshair and grid lines |
+| `createOptionsChart` | Numeric price-based horizontal scale; `PriceChartOptions.localization.precision` controls x-axis decimal precision | Generic chart API with numeric horizontal values |
+
+Yield curve API uses `IYieldCurveChartApi`, which omits the base chart `addSeries` and restricts the replacement to Area/Line. The options chart uses `HorzScaleBehaviorPrice`; its horizontal values are price numbers, not time points.
+
+### Exported enum/type values
+
+| Export | v5.3.0 values | Rust status |
+|---|---|---|
+| `LineWidth` | 1, 2, 3, 4 | Partial; style inputs accept widths but type-level API parity not defined |
+| `LineType` | `Simple`, `WithSteps`, `Curved` | Partial; current line scene supports straight and step-after, not full Curved |
+| `LineStyle` | `Solid`, `Dotted`, `Dashed`, `LargeDashed`, `SparseDotted` | Partial; StrokePattern supports patterns but not public enum/API mapping |
+| `CrosshairMode` | `Normal`, `Magnet`, `Hidden`, `MagnetOHLC` | Implemented domain enum/behavior |
+| `PriceScaleMode` | `Normal`, `Logarithmic`, `Percentage`, `IndexedTo100` | Implemented domain enum/transform |
+| `MismatchDirection` | `NearestLeft=-1`, `None=0`, `NearestRight=1` | Missing public data lookup API |
+| `TrackingModeExitMode` | `OnTouchEnd`, `OnNextTap` | Missing |
+| `PriceLineSource` | `LastBar`, `LastVisible` | Partial; source policy not integrated into chart model |
+| `LastPriceAnimationMode` | `Disabled`, `Continuous`, `OnDataUpdate` | Missing animation behavior |
+| `ColorType` | `Solid`, `VerticalGradient` | Partial scene color model |
+| `TickMarkType` | `Year`, `Month`, `DayOfMonth`, `Time`, `TimeWithSeconds` | Partial time tick model |
+| `TickMarkWeight` | `LessThanSecond=0`, `Second=10`, `Minute1=20`, `Minute5=21`, `Minute30=22`, `Hour1=30`, `Hour3=31`, `Hour6=32`, `Hour12=33`, `Day=50`, `Month=60`, `Year=70` | Partial tick priority model |
+| `SeriesMarkerPosition` | `aboveBar`, `belowBar`, `inBar`, `atPriceTop`, `atPriceBottom`, `atPriceMiddle` | Partial |
+| `SeriesMarkerShape` | `circle`, `square`, `arrowUp`, `arrowDown` | Missing marker geometry |
+| `SeriesMarkerZOrder` | `top`, `aboveSeries`, `normal` | Partial scene layering |
+| `MarkerSign` | `Negative=-1`, `Neutral=0`, `Positive=1` | Missing |
+| `UpDownMarkersSupportedSeriesTypes` | `Line`, `Area` | Missing plugin contract |
+
+### Up/down marker plugin
+
+Pinned exports: `createUpDownMarkers`, `ISeriesUpDownMarkerPluginApi`, `SeriesUpDownMarker`, `MarkerSign`, `UpDownMarkersPluginOptions`.
+
+- Options: `positiveColor='#22AB94'`, `negativeColor='#F7525F'`, `updateVisibilityDuration=5000ms` (0 means persistent until next update).
+- Marker data: `time,value,sign`.
+- API: `applyOptions`, `setData`, `update(data,historicalUpdate?)`, `markers`, `setMarkers`, `clearMarkers`, `detach`.
+- Supports Line and Area only. It can own data set/update calls to derive markers from price changes; this is distinct from static series markers.
+- Candela has no equivalent plugin contract yet.
+
+### Watermark font defaults correction
+
+Text watermark line `fontFamily` defaults to the upstream default font family string `-apple-system, BlinkMacSystemFont, 'Trebuchet MS', Roboto, Ubuntu, sans-serif`; `lineHeight` defaults to `1.2 * fontSize` (not an independent fixed value). Browser font resolution is host-specific; Candela must resolve an equivalent native font family/fallback chain.
