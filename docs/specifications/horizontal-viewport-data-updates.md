@@ -8,7 +8,7 @@ The viewport remains independent of SeriesBuffer and SharedTimeDomain mutation. 
 
 ## Update classification
 
-HorizontalDataDomainChange has six variants:
+HorizontalDataDomainChange has five variants:
 
 - PointsAddedToRight: the base index advances while the first shared time point remains unchanged. This is reserved for new rightmost coordinates; insertions within the existing domain use HistoricalInsertion. replaced_whitespace indicates that an existing whitespace point was replaced by real data.
 - LeftEdgeShifted: the first shared time point moved earlier, shifting existing logical indices. No append compensation is applied.
