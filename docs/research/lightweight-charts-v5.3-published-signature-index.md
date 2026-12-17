@@ -106,7 +106,7 @@ export declare enum ColorType {
 
 - Kind: enum; published bundle line: 35.
 - API family: Events and interaction payloads; Candela disposition: **Partial**.
-- Conformance scenarios: CR-001..010; IN-001..009.
+- Conformance scenarios: CR-001..004.
 
 ```ts
 export declare enum CrosshairMode {
@@ -222,8 +222,8 @@ export declare enum TickMarkType {
 ## TrackingModeExitMode
 
 - Kind: enum; published bundle line: 195.
-- API family: Events and interaction payloads; Candela disposition: **Partial**.
-- Conformance scenarios: CR-001..010; IN-001..009.
+- API family: Events and interaction payloads; Candela disposition: **Missing**.
+- Conformance scenarios: IN-010.
 
 ```ts
 export declare enum TrackingModeExitMode {
@@ -851,7 +851,7 @@ export interface HistogramStyleOptions {
 
 - Kind: interface; published bundle line: 1348.
 - API family: Horizontal scale and time; Candela disposition: **Partial**.
-- Conformance scenarios: TS-001..028; IN-008; PF-010; SR-032; PF-021..024.
+- Conformance scenarios: TS-001..029; IN-008; PF-010; SR-032; PF-021..024.
 
 ```ts
 export interface HorzScaleOptions {

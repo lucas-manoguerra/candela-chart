@@ -191,28 +191,28 @@
 
 ## ChartOptionsBase (18 members)
 
-- API family: Chart constructors and chart model; parent disposition: **Partial**; scenarios: CH-002..004.
+- API family: Chart constructors and chart model; parent disposition: **Partial**; scenarios: CH-001..018; IN-010.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `width` | `width: number` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `height` | `height: number` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `autoSize` | `autoSize: boolean` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `layout` | `layout: LayoutOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `leftPriceScale` | `leftPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `rightPriceScale` | `rightPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `defaultVisiblePriceScaleId` | `defaultVisiblePriceScaleId: "left" \| "right"` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `overlayPriceScales` | `overlayPriceScales: OverlayPriceScaleOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `timeScale` | `timeScale: HorzScaleOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `crosshair` | `crosshair: CrosshairOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `grid` | `grid: GridOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `handleScroll` | `handleScroll: HandleScrollOptions \| boolean` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `handleScale` | `handleScale: HandleScaleOptions \| boolean` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `kineticScroll` | `kineticScroll: KineticScrollOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `trackingMode` | `trackingMode: TrackingModeOptions` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `localization` | `localization: LocalizationOptionsBase` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `addDefaultPane` | `addDefaultPane: boolean` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `hoveredSeriesOnTop` | `hoveredSeriesOnTop: boolean` | **Partial** | CH-002..004 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `width` | `width: number` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `height` | `height: number` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `autoSize` | `autoSize: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `layout` | `layout: LayoutOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `leftPriceScale` | `leftPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `rightPriceScale` | `rightPriceScale: VisiblePriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `defaultVisiblePriceScaleId` | `defaultVisiblePriceScaleId: "left" \| "right"` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `overlayPriceScales` | `overlayPriceScales: OverlayPriceScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `timeScale` | `timeScale: HorzScaleOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `crosshair` | `crosshair: CrosshairOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `grid` | `grid: GridOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `handleScroll` | `handleScroll: HandleScrollOptions \| boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `handleScale` | `handleScale: HandleScaleOptions \| boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `kineticScroll` | `kineticScroll: KineticScrollOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `trackingMode` | `trackingMode: TrackingModeOptions` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `localization` | `localization: LocalizationOptionsBase` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `addDefaultPane` | `addDefaultPane: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `hoveredSeriesOnTop` | `hoveredSeriesOnTop: boolean` | **Partial** | CH-001..018; IN-010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## ChartOptionsImpl (1 members)
 
@@ -374,36 +374,36 @@
 
 ## HorzScaleOptions (26 members)
 
-- API family: Horizontal scale and time; parent disposition: **Partial**; scenarios: TS-001..028; IN-008; PF-010; SR-032; PF-021..024.
+- API family: Horizontal scale and time; parent disposition: **Partial**; scenarios: TS-001..029; IN-008; PF-010; SR-032; PF-021..024.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `rightOffset` | `rightOffset: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `rightOffsetPixels` | `rightOffsetPixels?: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `barSpacing` | `barSpacing: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `minBarSpacing` | `minBarSpacing: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `maxBarSpacing` | `maxBarSpacing: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `fixLeftEdge` | `fixLeftEdge: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `fixRightEdge` | `fixRightEdge: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `lockVisibleTimeRangeOnResize` | `lockVisibleTimeRangeOnResize: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `rightBarStaysOnScroll` | `rightBarStaysOnScroll: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `borderVisible` | `borderVisible: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `borderColor` | `borderColor: string` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `visible` | `visible: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `timeVisible` | `timeVisible: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `secondsVisible` | `secondsVisible: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `shiftVisibleRangeOnNewBar` | `shiftVisibleRangeOnNewBar: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `allowShiftVisibleRangeOnWhitespaceReplacement` | `allowShiftVisibleRangeOnWhitespaceReplacement: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `ticksVisible` | `ticksVisible: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `tickMarkMaxCharacterLength` | `tickMarkMaxCharacterLength?: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `uniformDistribution` | `uniformDistribution: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `minimumHeight` | `minimumHeight: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `allowBoldLabels` | `allowBoldLabels: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `ignoreWhitespaceIndices` | `ignoreWhitespaceIndices: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `enableConflation` | `enableConflation: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `conflationThresholdFactor` | `conflationThresholdFactor?: number` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `precomputeConflationOnInit` | `precomputeConflationOnInit: boolean` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
-| `precomputeConflationPriority` | `precomputeConflationPriority: "background" \| "user-visible" \| "user-blocking"` | **Partial** | TS-001..028; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `rightOffset` | `rightOffset: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `rightOffsetPixels` | `rightOffsetPixels?: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `barSpacing` | `barSpacing: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `minBarSpacing` | `minBarSpacing: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `maxBarSpacing` | `maxBarSpacing: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `fixLeftEdge` | `fixLeftEdge: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `fixRightEdge` | `fixRightEdge: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `lockVisibleTimeRangeOnResize` | `lockVisibleTimeRangeOnResize: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `rightBarStaysOnScroll` | `rightBarStaysOnScroll: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `borderVisible` | `borderVisible: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `borderColor` | `borderColor: string` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `visible` | `visible: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `timeVisible` | `timeVisible: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `secondsVisible` | `secondsVisible: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `shiftVisibleRangeOnNewBar` | `shiftVisibleRangeOnNewBar: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `allowShiftVisibleRangeOnWhitespaceReplacement` | `allowShiftVisibleRangeOnWhitespaceReplacement: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `ticksVisible` | `ticksVisible: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `tickMarkMaxCharacterLength` | `tickMarkMaxCharacterLength?: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `uniformDistribution` | `uniformDistribution: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `minimumHeight` | `minimumHeight: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `allowBoldLabels` | `allowBoldLabels: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `ignoreWhitespaceIndices` | `ignoreWhitespaceIndices: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `enableConflation` | `enableConflation: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `conflationThresholdFactor` | `conflationThresholdFactor?: number` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `precomputeConflationOnInit` | `precomputeConflationOnInit: boolean` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `precomputeConflationPriority` | `precomputeConflationPriority: "background" \| "user-visible" \| "user-blocking"` | **Partial** | TS-001..029; IN-008; PF-010; SR-032; PF-021..024 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## HoveredInfo (6 members)
 
@@ -711,7 +711,7 @@
 
 ## ITimeScaleApi (24 members)
 
-- API family: Horizontal scale and time; parent disposition: **Partial**; scenarios: TS-001..028; IN-008; PF-010.
+- API family: Horizontal scale and time; parent disposition: **Partial**; scenarios: TS-001..029.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
@@ -1299,11 +1299,11 @@
 
 ## TrackingModeOptions (1 members)
 
-- API family: Events and interaction payloads; parent disposition: **Partial**; scenarios: CR-001..010; IN-001..009.
+- API family: Events and interaction payloads; parent disposition: **Partial**; scenarios: IN-001..010.
 
 | Member | Published member signature | Candela disposition | Scenario IDs | Evidence boundary |
 |---|---|---|---|---|
-| `exitMode` | `exitMode: TrackingModeExitMode` | **Partial** | CR-001..010; IN-001..009 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
+| `exitMode` | `exitMode: TrackingModeExitMode` | **Partial** | IN-001..010 | Inherited from parent interface disposition; member-level Rust semantic comparison remains open. |
 
 ## UpDownMarkersPluginOptions (3 members)
 

@@ -1,8 +1,8 @@
 # Lightweight Charts v5.3.0 - upstream documentation, examples and test behavior audit
 
 - Reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
-- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **57 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
-- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md).
+- Purpose: extract observable contracts and edge cases from public upstream tests, documentation and examples. Current audit covers **73 pinned files** across public tests, e2e graphics/coverage, type checks, source landmarks, documentation and examples. This is a paraphrased research record; no upstream test or example implementation is copied.
+- Each source is identified by its path and pinned blob SHA. Scenario IDs refer to the local [conformance catalog](lightweight-charts-v5.3-conformance-catalog.md). The pinned repository tree contains 69 e2e coverage cases; 18 are individually inspected in this audit and 51 remain to triage. Graphics snapshots and interaction suites are additional sources beyond that coverage directory.
 - This audit supplements, but does not replace, the 190-scenario catalog or the assertion-level Rust test mapping required by G-002.
 
 ## 1. Data-layer behavior
@@ -79,6 +79,28 @@
 | `tests/unittests/make-font.spec.ts` (lines 7-22) | `0a418a58a45dcb4059264a30b232b063b032d641` | Font construction preserves family/style and supplies a default family when omitted. | FM-013 |
 | `tests/unittests/text-width-cache.spec.ts` (lines 30-138) | `f2a9330eef08156d442662db826c5d41ccc38b70` | Text measurement cache matches measureText, purges entries, does not cache zero width for nonempty strings and supports optimization regexes. | FM-004, FM-013, PF-018 |
 | `tests/unittests/walk-line.spec.ts` (lines 33-116) | `85044354e8d921d8ab9ad2a1b883cbb105ca9c73` | Curve control points avoid overshoot, retain flat segments, keep horizontal tangents at local extremes, handle two points and duplicate x coordinates without NaN. | FM-012, PF-018 |
+## 5.6. Additional public API coverage cases
+
+These pinned coverage cases exercise API composition and lifecycle in the browser harness. They are not substitutes for assertion-level unit tests, but they expose real public call sequences and integration boundaries.
+
+| Upstream source | Blob SHA | Observable API sequence / contract | Candela scenarios |
+|---|---|---|---|
+| `tests/e2e/coverage/test-cases/chart/options.js` (lines 6-28) | `227212784a086bcbf2293125ea48fab7236a1d4f` | Reads chart options, applies nested chart options and series options after initial data setup. | CH-002..003, SR-017 |
+| `tests/e2e/coverage/test-cases/chart/horizontal-scale.js` (lines 27-100) | `a1efba3cd65e82c05822511a79fa170e4b08a6ec` | Creates a chart with custom `HorzScaleBehaviorPrice`, supplies price-like horizontal values, and exercises diagonal scroll-up/right and down/left gestures. | TS-013, IN-008 |
+| `tests/e2e/coverage/test-cases/chart/handle-scale.js` (lines 11-38) | `f49eabce3c86aa68e974ae4f1f4682e9dfc4bcc4` | Applies handle-scale options and drives combined axis gestures. | IN-006, IN-008 |
+| `tests/e2e/coverage/test-cases/chart/handle-scroll.js` (lines 11-31) | `65b97d96feb26553c2ab8d6747dc528b384b9133` | Disables handleScroll and verifies chart gestures do not change the viewport. | IN-006, IN-008 |
+| `tests/e2e/coverage/test-cases/chart/screenshot.js` (lines 5-25) | `f19a34b9ad94102f64c57c3cd0272d9204e26d65` | Exercises default screenshot, top-layer inclusion and crosshair inclusion as independent flags. | CH-018, FM-015 |
+| `tests/e2e/coverage/test-cases/chart/yield-curve.js` (lines 1-115) | `293c00d1becccbc19ac531612380457d3d465fc0` | Creates a specialized yield-curve chart, attaches multiple series, appends/replaces data and performs shorter full replacements. | TS-014, SR-003..008, PF-010 |
+| `tests/e2e/coverage/test-cases/interactions/tracking-mode.js` (lines 1-33) | `3ceabbc69f74e41de928862c3ed6caa32c301dab` | Drives long-touch and diagonal-swipe gestures through tracking mode. | IN-007, IN-010 |
+| `tests/e2e/coverage/test-cases/panes/pane-api.js` (lines 13-47) | `1eba4cef4e7605310dd6850a8b9970b3ec1beca6` | Adds panes/series, queries pane list/index/height/series, changes height/stretch factor, reorders panes and queries the host element. | PN-008..013, PN-015, SR-023, SR-025 |
+| `tests/e2e/coverage/test-cases/plugins/custom-series.js` (lines 1-362) | `5efb8e4a45a934af1278180efc7a96c0731b8485` | Custom series renderer consumes visible-range data, price conversions, options, type, price scale and `dataByIndex` with each mismatch direction; chart click/crosshair subscriptions are exercised. | SR-016, SR-019, SR-028, EX-005, EX-014..015 |
+| `tests/e2e/coverage/test-cases/plugins/up-down-markers.js` (lines 5-47) | `fa1a29c58395bb54361f6b2008b8c2ce49e092e0` | Creates the up/down marker plugin on a yield-curve series, sets initial data and incrementally adds positive, neutral and negative events. | EX-002 |
+| `tests/e2e/coverage/test-cases/price-scale/options.js` (lines 12-71) | `bf163ac7c3299a44a722c8560c3dbbeebcd6e308` | Reads left/right scale widths, applies scale options, moves series between left/right scales and exercises price/coordinate conversions. | PS-010..017, SR-016, SR-018 |
+| `tests/e2e/coverage/test-cases/series/markers.js` (lines 9-35) | `02d58573065716616dc640c154ef59c9e6b62221` | Creates marker primitive, applies marker options and clears all markers with an empty array. | EX-016..017 |
+| `tests/e2e/coverage/test-cases/series/price-line.js` (lines 5-66) | `b1274f584073d601fa156a289622bb31671468f9` | Creates several price lines, reads options, removes one and updates another. | SR-030..031 |
+| `tests/e2e/coverage/test-cases/series/update-data.js` (lines 11-114) | `282cf9b3dd947e7f9e119fd07a134bd3eb3a6d3f` | Uses setData for initial series, updates latest and historical points across multiple series/scales, changes options and returns to real time. | SR-003..008, SR-034, TS-016, PF-010..011 |
+| `tests/e2e/coverage/test-cases/time-scale/general.js` (lines 5-101) | `44763c6a3c86d7ee1b500762f2860429db152530` | Exercises conversions, dimensions, visible time range, edge fixing, scroll position, immediate/animated scrolling, real-time scroll, reset and lock-visible-range-on-resize. | TS-001..007, TS-016..018, TS-025..029 |
+| `tests/e2e/coverage/test-cases/time-scale/seconds.js` (lines 13-41) | `60e44a2feafde593d4485ba673a110474d0757f9` | Enables time and seconds visibility and exercises second-resolution time labels. | TS-015, TS-017, FM-009..011 |
 ## 6. Public examples and documentation
 
 | Upstream source | Blob SHA | Observable behavior documented | Candela scenarios |

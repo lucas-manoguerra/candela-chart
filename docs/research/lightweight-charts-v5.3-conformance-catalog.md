@@ -6,9 +6,9 @@
 - Research task: [#104](https://github.com/lucas-manoguerra/candela-chart/issues/104)
 - Companion: [parity matrix](lightweight-charts-v5.3-parity-matrix.md)
 - Upstream behavior evidence from public tests/docs/examples is summarized in [lightweight-charts-v5.3-upstream-behavior-evidence.md](lightweight-charts-v5.3-upstream-behavior-evidence.md).
-- Scenario inventory: **199 unique stable IDs** across 11 domains (CH 18, SR 35, TS 28, PS 17, PN 15, CR 10, IN 9, EX 19, DR 9, FM 15, PF 24).
+- Scenario inventory: **201 unique stable IDs** across 11 domains (CH 18, SR 35, TS 29, PS 17, PN 15, CR 10, IN 10, EX 19, DR 9, FM 15, PF 24).
 - Each scenario's final evidence cell includes an existing Rust test/source target or a proposed test target where the chart-level contract is not implemented yet.
-- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 126 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
+- The target-module test inventory generated from the current Rust test listing is in [scenario-test-evidence.md](lightweight-charts-v5.3-scenario-test-evidence.md): 73 scenarios cite a target file/module containing executable tests and 128 have no executable tests in the cited target. This is discovery evidence only; assertion review remains open.
 
 This catalog specifies observable behavior to reproduce. It is independently authored; it does not copy upstream implementation or tests. Scenario IDs are stable references for future Rust tests. A scenario is not passing merely because a lower-level primitive exists.
 
@@ -107,6 +107,7 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | TS-026 | Convert coordinates outside loaded data | Logical extrapolation is supported where specified; time conversion returns null when no actual time point exists | `HorizontalScaleTransform`/`TimeScale`; `tests/time_scale.rs`; Partial |
 | TS-027 | Scroll to a position with animation | Immediate and animated paths converge to the same final range; cancellation/teardown does not leave an active transition | No animation clock; target `tests/time_scale_animation.rs`; Missing |
 | TS-028 | Distinguish business-day and UTC-timestamp values | Date-only and absolute-time variants are classified without timezone reinterpretation; wrong-domain values are rejected by time conversion | `src/time/time_point.rs`: `identifies_and_compares_time_domains`; `src/time/calendar_date.rs`: `parses_and_formats_iso_calendar_dates`, `rejects_invalid_month_day_and_year`; `src/time/utc_timestamp.rs`: `parses_and_formats_timezone_qualified_instants`, `orders_timestamps_by_exact_instant`; Partial (typed domain behavior exists; public guard functions are absent) |
+| TS-029 | Reset time scale and lock visible range on resize | `resetTimeScale` restores default fit/scroll state; with `lockVisibleTimeRangeOnResize=true`, resize preserves the visible time interval; empty and zero-size layout transitions are deterministic | `HorizontalViewport` reset/fit primitives only; no chart-owned option/event contract; target `tests/time_scale_api.rs`; Partial |
 
 ## D. Price scales and series autoscale
 
@@ -173,13 +174,14 @@ Each scenario names the observable contract, normal path, boundary/invalid varia
 | IN-007 | Transition between touch and pinch | One-to-two-to-one pointer transitions preserve anchors; cancellation releases every capture; no stale gesture snapshot | Missing touch/pinch policy; target `tests/touch_interaction.rs`; Missing |
 | IN-008 | Process simultaneous wheel deltas | Preserve diagonal X/Y deltas; distinguish pixel/line/page modes; combine pan/zoom without axis lock | App adapter partially supports diagonal deltas; target `tests/wheel_interaction.rs`; Partial |
 | IN-009 | Cancel active gesture during chart teardown | Destroying chart releases pointer capture and subscriptions; subsequent pointer events are ignored safely | No chart lifecycle owner; target `tests/chart_interaction_policy.rs`; Missing |
+| IN-010 | Exit touch tracking mode by configured policy | `OnTouchEnd` exits on touch end; `OnNextTap` remains active until the next tap; long press, diagonal swipe, pointer cancellation and chart teardown do not leave stale tracking state | No tracking-mode state/exit policy; target `tests/tracking_mode.rs`; Missing |
 
 ## G. Markers, primitives, custom series and drawing
 
 | ID | Contract / operation | Required assertions and variants | Current evidence / status |
 |---|---|---|---|
 | EX-001 | Series markers | All shapes/positions, size/text, autoscale, z-order and update lifecycle | Marker scenes; Partial; test target: src/render/price_axis_marker_scene.rs; src/render/time_axis_marker_scene.rs (inline unit tests)|
-| EX-002 | Up/down markers | Positive/negative/neutral signs, visibility duration and data-derived updates | Missing; test target: tests/up_down_markers.rs (planned; up/down marker extension missing)|
+| EX-002 | Up/down markers | `createUpDownMarkers` attaches to a series; `setData` initializes, `update` adds positive/neutral/negative events in time order, and marker visibility/cleanup are deterministic | Missing; target `tests/up_down_markers.rs` (planned) |
 | EX-003 | Series primitive attach/detach | Attach params, update request, all view families, hit test and destruction | Spec only; Partial; test target: tests/series_primitive_lifecycle.rs (planned; primitive owner missing)|
 | EX-004 | Pane primitive lifecycle | Background/pane draw order, hit test and detach | Spec only; Missing; test target: tests/pane_primitive_lifecycle.rs (planned; pane primitive owner missing)|
 | EX-005 | Custom series | Default options, whitespace, price-value builder, visible data and renderer update | Spec only; Partial; test target: tests/custom_series_extension.rs|

@@ -11,10 +11,10 @@
 | `MarkerSign` | `Positive` | `1` | No direct Rust type | **Missing** | No up/down marker domain model or marker plugin. | EX-002; EX-018 |
 | `ColorType` | `Solid` | `"solid"` | `Color` / renderer primitives | **Partial** | Solid RGBA colors exist; no public solid-vs-vertical-gradient color type or gradient background contract. | CH-004; PN-001..015; FM-003..013 |
 | `ColorType` | `VerticalGradient` | `"gradient"` | `Color` / renderer primitives | **Partial** | Solid RGBA colors exist; no public solid-vs-vertical-gradient color type or gradient background contract. | CH-004; PN-001..015; FM-003..013 |
-| `CrosshairMode` | `Normal` | `0` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..010; IN-001..009 |
-| `CrosshairMode` | `Magnet` | `1` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..010; IN-001..009 |
-| `CrosshairMode` | `Hidden` | `2` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..010; IN-001..009 |
-| `CrosshairMode` | `MagnetOHLC` | `3` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..010; IN-001..009 |
+| `CrosshairMode` | `Normal` | `0` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..004 |
+| `CrosshairMode` | `Magnet` | `1` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..004 |
+| `CrosshairMode` | `Hidden` | `2` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..004 |
+| `CrosshairMode` | `MagnetOHLC` | `3` | `src/interaction/crosshair_mode.rs::CrosshairMode` | **Partial** | All semantic variants exist; `MagnetOHLC` maps to Rust `MagnetOhlc`. Chart-owned option/event integration is incomplete. | CR-001..004 |
 | `LastPriceAnimationMode` | `Disabled` | `0` | No direct Rust type | **Missing** | No last-price animation state machine or frame scheduler. | SR-001..031; EX-001..018 |
 | `LastPriceAnimationMode` | `Continuous` | `1` | No direct Rust type | **Missing** | No last-price animation state machine or frame scheduler. | SR-001..031; EX-001..018 |
 | `LastPriceAnimationMode` | `OnDataUpdate` | `2` | No direct Rust type | **Missing** | No last-price animation state machine or frame scheduler. | SR-001..031; EX-001..018 |
@@ -40,7 +40,7 @@
 | `TickMarkType` | `DayOfMonth` | `2` | `src/scale/time_tick_mark.rs::TimeTickWeight` | **Partial** | Tick weight/density primitives exist, but Year/Month/DayOfMonth/Time/TimeWithSeconds are not a one-to-one type mapping. | TS-001..028; IN-008; PF-010 |
 | `TickMarkType` | `Time` | `3` | `src/scale/time_tick_mark.rs::TimeTickWeight` | **Partial** | Tick weight/density primitives exist, but Year/Month/DayOfMonth/Time/TimeWithSeconds are not a one-to-one type mapping. | TS-001..028; IN-008; PF-010 |
 | `TickMarkType` | `TimeWithSeconds` | `4` | `src/scale/time_tick_mark.rs::TimeTickWeight` | **Partial** | Tick weight/density primitives exist, but Year/Month/DayOfMonth/Time/TimeWithSeconds are not a one-to-one type mapping. | TS-001..028; IN-008; PF-010 |
-| `TrackingModeExitMode` | `OnTouchEnd` | `0` | No direct Rust type | **Missing** | No touch tracking mode or exit-policy state machine. | CR-001..010; IN-001..009 |
-| `TrackingModeExitMode` | `OnNextTap` | `1` | No direct Rust type | **Missing** | No touch tracking mode or exit-policy state machine. | CR-001..010; IN-001..009 |
+| `TrackingModeExitMode` | `OnTouchEnd` | `0` | No direct Rust type | **Missing** | No touch tracking mode or exit-policy state machine. | IN-010 |
+| `TrackingModeExitMode` | `OnNextTap` | `1` | No direct Rust type | **Missing** | No touch tracking mode or exit-policy state machine. | IN-010 |
 
 Summary: **11 enums** and **36 variants**. `CrosshairMode`, `PriceScaleMode` and `LineStyle` have direct Rust enum/primitive mappings (with integration gaps); other enums are partial or missing as stated.
