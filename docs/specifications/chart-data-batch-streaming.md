@@ -35,7 +35,7 @@ Results preserve request order and report `Appended` or `ReplacedLatest` for eac
 
 ## Resource and complexity policy
 
-The live path does not clone or rebuild existing series buffers. It prepares typed update plans, sorts only the newly introduced coordinates, preflights affected series maps, then extends existing reverse maps in place. With `k` updates, `u` distinct new shared coordinates, and `s` registered series, the coordination cost is approximately `O(k log k + u*s)`, excluding each series' own append. The common feed case where all series update at one timestamp has `u = 1`.
+The live path does not clone or rebuild existing series buffers. It prepares typed update plans, sorts only the newly introduced coordinates, preflights affected series maps, then extends existing reverse maps in place. With `k` updates, `u` distinct new shared coordinates, `s` registered series, and `n` existing shared coordinates, the coordination cost is approximately `O(k(log s + log n + log u) + u*s)`, excluding each series' own append. The `u*s` term is the in-place extension of all reverse maps for newly introduced logical coordinates. The common feed case where all series update at one timestamp has `u = 1`.
 
 This reduces repeated chart-wide preflight work compared with issuing one independent update call per series. The Divan benchmark `batch_streaming::{sequential_live_updates, atomic_live_updates}` compares both paths at 1, 10, 50 and 100 series. No speedup is claimed until measurements are collected on a controlled runner.
 
