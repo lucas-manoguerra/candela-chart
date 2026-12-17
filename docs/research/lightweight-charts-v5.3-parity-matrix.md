@@ -728,3 +728,10 @@ Root export semantics:
 - [ ] Follow all referenced declarations to every nested option, callback and deprecated alias.
 - [ ] Reconcile all declaration-level nullability and generic constraints.
 - [ ] Confirm no additional package-level generated exports are introduced by the release build/package metadata.
+
+
+## V. Behavior-level conformance catalog
+
+The declaration and option inventory above is complemented by the scenario catalog in [lightweight-charts-v5.3-conformance-catalog.md](lightweight-charts-v5.3-conformance-catalog.md). It defines stable scenario IDs across chart/series lifecycle, data updates, horizontal and price scales, panes, crosshair/input, extension lifecycle, formatting, export and performance.
+
+A scenario definition is not passing evidence. Status remains Partial/Missing until a test exercises the corresponding public Rust contract. The catalog also records unresolved product decisions and dependency-ordered Phase 0 gaps.
