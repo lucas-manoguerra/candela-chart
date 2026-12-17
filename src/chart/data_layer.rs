@@ -306,40 +306,81 @@ impl ChartDataLayer {
             return Ok(());
         }
 
-        let mut domain = self.domain.clone();
-        let insertion = domain.insert(time)?;
-        let mut indexes = self.indexes.clone();
+        // An append to one series can still land on an existing shared
+        // coordinate. Only a genuinely new tail coordinate needs every
+        // reverse map extended.
+        let existing_logical_index = self.domain.index_of(time);
+        let insertion = if existing_logical_index.is_some() {
+            crate::data::InsertTimeOutcome::AlreadyPresent
+        } else if self
+            .domain
+            .last_index()
+            .and_then(|index| self.domain.time_at(index))
+            .is_none_or(|latest| {
+                latest
+                    .cmp_same_domain(time)
+                    .is_some_and(|ordering| ordering.is_lt())
+            })
+        {
+            crate::data::InsertTimeOutcome::Appended
+        } else {
+            crate::data::InsertTimeOutcome::InsertedHistorical
+        };
 
-        match insertion {
-            crate::data::InsertTimeOutcome::Appended => {
-                for index in indexes.values_mut() {
-                    index.append_shared_coordinate();
-                }
-            }
-            crate::data::InsertTimeOutcome::AlreadyPresent => {}
-            crate::data::InsertTimeOutcome::InsertedHistorical => {
-                let mut candidate = self.series.clone();
-                candidate.insert(id, staged);
-                return self.commit(candidate);
-            }
+        if insertion == crate::data::InsertTimeOutcome::InsertedHistorical {
+            // A different series may already extend beyond this observation.
+            // Historical changes shift logical coordinates, so rebuild all
+            // maps off to the side and publish only after validation.
+            let mut candidate = self.series.clone();
+            candidate.insert(id, staged);
+            return self.commit(candidate);
         }
 
         let observation_index = staged
             .len()
             .checked_sub(1)
             .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
-        let logical_index = domain
-            .index_of(time)
-            .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
-        let index = indexes.get_mut(&id).ok_or(ChartError::UnknownSeries)?;
+        let logical_index = match insertion {
+            crate::data::InsertTimeOutcome::AlreadyPresent => {
+                existing_logical_index.ok_or(DataError::ObservationTimeNotInSharedDomain)?
+            }
+            crate::data::InsertTimeOutcome::Appended => self
+                .domain
+                .len()
+                .try_into()
+                .map(crate::data::LogicalIndex::new)
+                .map_err(|_| DataError::ObservationTimeNotInSharedDomain)?,
+            crate::data::InsertTimeOutcome::InsertedHistorical => {
+                return Err(DataError::ObservationTimeNotInSharedDomain.into());
+            }
+        };
 
-        if !index.append_observation(logical_index, observation_index) {
+        // Prepare and validate the only map that receives an observation
+        // before mutating any published state.
+        let mut updated_index = self
+            .indexes
+            .get(&id)
+            .ok_or(ChartError::UnknownSeries)?
+            .clone();
+        if insertion == crate::data::InsertTimeOutcome::Appended {
+            updated_index.append_shared_coordinate();
+        }
+        if !updated_index.append_observation(logical_index, observation_index) {
             return Err(DataError::ObservationTimeNotInSharedDomain.into());
         }
 
+        if insertion == crate::data::InsertTimeOutcome::Appended {
+            let inserted = self.domain.insert(time)?;
+            debug_assert_eq!(inserted, crate::data::InsertTimeOutcome::Appended);
+            for (series_id, index) in &mut self.indexes {
+                if *series_id != id {
+                    index.append_shared_coordinate();
+                }
+            }
+        }
+
+        self.indexes.insert(id, updated_index);
         self.series.insert(id, staged);
-        self.domain = domain;
-        self.indexes = indexes;
         Ok(())
     }
 

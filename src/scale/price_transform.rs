@@ -15,7 +15,7 @@ impl LogarithmicFormula {
     /// Derives the same logarithmic offsets used by Lightweight Charts v5.3.0.
     pub fn for_range(range: PriceRangeBounds) -> Self {
         let difference = range.span();
-        if difference >= 1.0 || difference < LOG_ZERO_THRESHOLD {
+        if !(LOG_ZERO_THRESHOLD..1.0).contains(&difference) {
             return Self {
                 logical_offset: DEFAULT_LOGICAL_OFFSET,
                 coordinate_offset: DEFAULT_COORDINATE_OFFSET,

@@ -347,6 +347,54 @@ mod tests {
     }
 
     #[test]
+    fn incremental_append_before_another_series_tail_rebuilds_shifted_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let area = chart
+            .add_series(SeriesKind::Area, SeriesValueKind::Scalar)
+            .unwrap();
+        chart
+            .set_scalar_data(
+                line,
+                vec![scalar(timestamp(1_000), 1.0), scalar(timestamp(2_000), 2.0)],
+            )
+            .unwrap();
+        chart
+            .set_scalar_data(
+                area,
+                vec![
+                    scalar(timestamp(1_000), 10.0),
+                    scalar(timestamp(3_000), 30.0),
+                ],
+            )
+            .unwrap();
+
+        assert_eq!(
+            chart.update_scalar(line, scalar(timestamp(2_500), 2.5)),
+            Ok(UpdateOutcome::Appended)
+        );
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 4);
+        assert_eq!(
+            domain.time_at(crate::data::LogicalIndex::new(2)),
+            Some(timestamp(2_500))
+        );
+        let line_index = chart.data().index_map(line.series_id()).unwrap();
+        let area_index = chart.data().index_map(area.series_id()).unwrap();
+        assert_eq!(
+            line_index.observation_index_at(crate::data::LogicalIndex::new(2)),
+            Some(2)
+        );
+        assert_eq!(
+            area_index.observation_index_at(crate::data::LogicalIndex::new(3)),
+            Some(1)
+        );
+        assert_eq!(area_index.shared_domain_len(), 4);
+    }
+    #[test]
     fn rejected_incremental_update_preserves_series_and_shared_indexes() {
         let mut chart = ChartModel::new().unwrap();
         let line = chart
