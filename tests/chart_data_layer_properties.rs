@@ -35,7 +35,10 @@ fn assert_matches_reference(
         })
         .collect::<Vec<_>>();
 
-    prop_assert_eq!(actual_domain, expected_domain.iter().copied().collect::<Vec<_>>());
+    prop_assert_eq!(
+        actual_domain,
+        expected_domain.iter().copied().collect::<Vec<_>>()
+    );
 
     for (series_index, handle) in handles.iter().enumerate() {
         let expected = &reference[series_index];
@@ -52,7 +55,11 @@ fn assert_matches_reference(
             let expected_value = FiniteValue::new(*value).unwrap();
             prop_assert_eq!(observation.value_ref(), Some(&expected_value));
 
-            let logical_index = chart.data().shared_time_domain().index_of(timestamp(*time)).unwrap();
+            let logical_index = chart
+                .data()
+                .shared_time_domain()
+                .index_of(timestamp(*time))
+                .unwrap();
             prop_assert_eq!(
                 index.logical_index_for_observation(observation_index),
                 Some(logical_index)
