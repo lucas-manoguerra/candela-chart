@@ -135,6 +135,11 @@ enum PreparedPop {
     },
 }
 
+enum PreparedHistoricalInsertion {
+    DomainUnchanged(SeriesIndexMap),
+    DomainChanged { domain: SharedTimeDomain, indexes: BTreeMap<SeriesId, SeriesIndexMap> },
+}
+
 /// Coordinates heterogeneous series against one sorted, deduplicated time domain.
 /// Replacement and historical operations publish only after rebuilding all indexes.
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -256,15 +261,13 @@ impl ChartDataLayer {
                 Some(_) => return Err(ChartError::SeriesValueKindMismatch),
                 None => return Err(ChartError::UnknownSeries),
             };
-            let (domain, indexes) =
-                self.prepare_historical_insertion(id, insertion_index, observation.time())?;
+            let prepared = self.prepare_historical_insertion(id, insertion_index, observation.time())?;
             let Some(SeriesData::Scalar(buffer)) = self.series.get_mut(&id) else {
                 unreachable!("series kind was validated before preparing the append");
             };
             let applied = buffer.apply_update(observation, plan);
             debug_assert_eq!(applied, outcome);
-            self.domain = domain;
-            self.indexes = indexes;
+            self.publish_historical_insertion(id, prepared);
             return Ok(outcome);
         }
         self.commit_update(id, observation.time(), outcome)?;
@@ -377,9 +380,8 @@ impl ChartDataLayer {
         };
         let applied = buffer.apply_historical_update(p, plan);
         debug_assert_eq!(applied, outcome);
-        if let Some((domain, indexes)) = prepared {
-            self.domain = domain;
-            self.indexes = indexes;
+        if let Some(prepared) = prepared {
+            self.publish_historical_insertion(id, prepared);
         }
         Ok(outcome)
     }
@@ -673,15 +675,23 @@ impl ChartDataLayer {
     }
 
     /// Prepares a historical insertion using borrowed series data and a virtual target point.
+    ///
+    /// If another series already contributes the coordinate, the shared domain and
+    /// every unrelated index remain valid; only the target index is rebuilt.
     fn prepare_historical_insertion(
         &self,
         id: SeriesId,
         insertion_index: usize,
         time: TimePoint,
-    ) -> Result<(SharedTimeDomain, BTreeMap<SeriesId, SeriesIndexMap>), ChartError> {
+    ) -> Result<PreparedHistoricalInsertion, ChartError> {
         let target = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
         if insertion_index > target.len() {
             return Err(DataError::ObservationTimeNotInSharedDomain.into());
+        }
+
+        if self.domain.index_of(time).is_some() {
+            let index = target.index_map_with_inserted_time(&self.domain, insertion_index, time)?;
+            return Ok(PreparedHistoricalInsertion::DomainUnchanged(index));
         }
 
         let mut points = Vec::new();
@@ -701,7 +711,19 @@ impl ChartDataLayer {
             indexes.insert(*series_id, index);
         }
 
-        Ok((domain, indexes))
+        Ok(PreparedHistoricalInsertion::DomainChanged { domain, indexes })
+    }
+
+    fn publish_historical_insertion(&mut self, id: SeriesId, prepared: PreparedHistoricalInsertion) {
+        match prepared {
+            PreparedHistoricalInsertion::DomainUnchanged(index) => {
+                self.indexes.insert(id, index);
+            }
+            PreparedHistoricalInsertion::DomainChanged { domain, indexes } => {
+                self.domain = domain;
+                self.indexes = indexes;
+            }
+        }
     }
 
     /// Prepares the post-pop domain and indexes from borrowed retained slices.
