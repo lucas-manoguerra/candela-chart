@@ -6,7 +6,9 @@ mod ids;
 mod model;
 mod series;
 
-pub use data_change::{ChartDataChange, ChartDataChangeKind, DataChangeBatch, LogicalRange};
+pub use data_change::{
+    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, DataChangeBatch, LogicalRange,
+};
 pub use data_layer::ChartDataLayer;
 pub use error::ChartError;
 pub use ids::{ChartId, SeriesHandle, SeriesId};

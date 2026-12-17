@@ -6,6 +6,7 @@ mod candlestick_scene;
 mod crosshair_scene;
 mod grid;
 mod histogram_scene;
+mod invalidation;
 mod line_scene;
 mod price_axis_marker_scene;
 mod price_axis_scene;
@@ -23,6 +24,7 @@ pub use candlestick_scene::{
 pub use crosshair_scene::{CrosshairSceneBuilder, CrosshairSceneError, CrosshairSceneStyle};
 pub use grid::{GridBuilder, GridError, PaneGridTicks};
 pub use histogram_scene::{HistogramSceneBuilder, HistogramSceneError, HistogramStyle};
+pub use invalidation::ChartRenderInvalidation;
 pub use line_scene::{LineInterpolation, LineSceneBuilder, LineSceneError, LineStyle};
 pub use price_axis_marker_scene::{
     PriceAxisMarker, PriceAxisMarkerError, PriceAxisMarkerSceneBuilder, PriceAxisMarkerStyle,
