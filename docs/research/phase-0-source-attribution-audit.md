@@ -5,7 +5,7 @@ This record captures repository facts verified against the `candela-chart` check
 ## Repository baseline
 
 - Audited branch: `docs/104-v5.3-behavior-conformance`.
-- Audited head at inspection: `b72e0b22f9f984c64da6df2a7d8613e0d2ef1dde`.
+- Audited head at inspection: `612f69982fb03d06d3eeef7c4e48e8fbec07dbeb`.
 - Upstream reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
 - Package: `candela-chart` 0.1.0, library target `candela_chart`, Rust edition 2024, declared MSRV 1.85.
 - The project is a single Cargo package, not a multi-crate workspace.
@@ -110,6 +110,44 @@ The v5.3 documentation states that the library's attribution requirements includ
 
 Current project README states that no project license has been selected and that no permission to reuse this project's code is granted by public visibility. Cargo metadata independently confirms the missing package license field. Do not add an Apache license or TradingView NOTICE to this project merely because it is the behavioral reference. If upstream source, tests, assets, or other licensed material is ever incorporated, stop and perform a specific provenance and license review before distribution. This engineering note is not legal advice.
 
+## Pinned upstream package, build and root-export audit
+
+The package/build surface was rechecked from the exact `v5.3.0` tag. Blob identifiers are recorded so this audit is reproducible without copying upstream source:
+
+| Upstream file | Blob SHA | Verified facts |
+|---|---|---|
+| `package.json` | `ae148f738987abf28ebd19682d991efb12d5692e` | Package `lightweight-charts` 5.3.0; repository manifest marks it private; Apache-2.0; Node engine `>=22.3`; runtime dependency `fancy-canvas 2.1.0`; ESM package; `main`/`module` point to production `.mjs`; types point to `dist/typings.d.ts`; `files` publishes `dist/**`. |
+| `src/index.ts` | `ca209be835cfa0b866feee7d268c2420b77d923c` | Authoritative source root entrypoint; public constructors, enums/constants, built-in series definitions, custom-series types, plugin factories and `version()`. |
+| `rollup.config.js` | `e7f535bf1c8b4fd2096824164ff1dd5f669ba803` | ESM development/production bundles, standalone ESM and standalone IIFE; non-standalone bundles externalize `fancy-canvas`; output retains an Apache license banner. |
+| `tsconfig.prod.json` | `78de395468d30a9ca8415bc76e3c093fcbe21bf9` | Production TypeScript compilation, `stripInternal`, enum stripping and property-renaming transforms. |
+| `dts-config.json` | `4a39c8aa45a19de5a86f08485d95d95c97caa791` | Bundles `lib/prod/src/index.d.ts` into `dist/typings.d.ts`. |
+| `scripts/clean-package-json.js` | `ba5da25766b51ab611ff78e6a21129538656db61` | Release preparation removes `private`, `engines`, devDependencies, scripts and packageManager from the package manifest. |
+
+### Explicit root entrypoint export families
+
+`src/index.ts` exposes the following public groups (the source root is not equivalent to all internal declarations):
+
+- **Chart constructors and horizontal behavior:** `createChart`, `createChartEx`, `defaultHorzScaleBehavior`, `createYieldCurveChart`, `createOptionsChart`.
+- **Built-in series definitions:** `LineSeries`, `BaselineSeries`, `AreaSeries`, `BarSeries`, `CandlestickSeries`, `HistogramSeries`.
+- **Core enums/constants/helpers:** `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType`, `isBusinessDay`, `isUTCTimestamp`, `TickMarkType`, `customSeriesDefaultOptions`.
+- **Custom series types:** `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult`.
+- **Plugin factories:** `createTextWatermark`, `createImageWatermark`, `createSeriesMarkers`, `createUpDownMarkers`.
+- **Version:** `version()`.
+
+The package `exports` map exposes the package manifest and one root entry (`.`) with development/production/default conditions. There are no separately declared public package subpaths in this manifest. The generated declaration bundle is the package's published type surface; internal source modules not reachable from `src/index.ts` must not be counted as root exports without evidence from the generated declarations.
+
+### API families selected for signature reconciliation
+
+The following source declarations were verified at the pinned tag and are the primary API roots for subsequent signature/behavior comparison:
+
+- `src/api/ichart-api.ts` — chart base API, event payloads, chart lifecycle and chart options.
+- `src/api/iseries-api.ts` — series data/readback, update/pop, options, price lines, markers and data-change events.
+- `src/api/itime-scale-api.ts` — visible ranges, coordinate conversion, scrolling, zoom and range subscriptions.
+- `src/api/iprice-scale-api.ts` — scale options, visible range, autoscale and width.
+- `src/api/ipane-api.ts` — pane height/order/series, primitive lifecycle, price-scale lookup and empty-pane policy.
+- `src/api/create-chart.ts`, `src/api/create-yield-curve-chart.ts`, `src/api/create-options-chart.ts` — standard, generic horizontal behavior, yield-curve and price-horizontal chart constructors.
+
+This package/build audit is complete at the manifest and root-entrypoint level. Exhaustive `dist/typings.d.ts` symbol reconciliation, all overloads/generic constraints/callback nullability, and behavior-to-Rust test mapping remain open; do not treat the listed source API families as a completed signature audit.
 ## Outstanding audit work
 
 - Reconcile every root-reachable public declaration, including signatures, generic bounds, public fields, associated items, aliases, deprecated members and visibility, against the pinned v5.3.0 package entrypoint and declarations.
