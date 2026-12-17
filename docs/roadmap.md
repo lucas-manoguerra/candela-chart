@@ -83,11 +83,11 @@ Do not start broad chart-model implementation by treating low-level primitives a
 ### Dependency-ordered implementation increments after Phase 0
 
 1. Chart model foundation: typed chart/series/pane IDs, chart instance lifecycle, ownership and deterministic teardown.
-2. Atomic data layer: transactional multi-series replacement, append/latest replacement, historical updates, whitespace reconciliation, pop/readback and change scopes.
+2. Atomic data layer: transactional multi-series replacement, append/latest replacement, historical updates, whitespace reconciliation, pop/readback, time-scale compaction, crosshair cache invalidation and change scopes.
 3. Series API and options: built-in type definitions, common/type-specific options, defaults, validation, readback and series-owned price lines.
-4. Horizontal-scale behavior and viewport API: time/logical/pixel conversion, custom behavior contract, visible ranges, fit/scroll/zoom and update compensation.
+4. Horizontal-scale behavior and viewport API: time/logical/pixel conversion, custom behavior contract, visible ranges, fit/scroll/zoom and append/prepend compensation during drag, kinetic and animated transitions.
 5. Pane/price-scale composition: runtime pane collection, left/right/overlay scale registry, series assignment and autoscale ownership.
-6. Crosshair/events/interactions: chart-wide series data snapshots, event payloads/subscriptions, pointer/touch policies and cancellation.
+6. Crosshair/events/interactions: chart-wide series data snapshots, event payloads/subscriptions, pointer/touch policies, live-data gesture compensation and cancellation.
 7. Extensions: custom series, series/pane primitives, markers, hit testing and destruction.
 8. Formatting/visual/export: exact defaults, format callbacks, watermarks and renderer-host snapshot boundary.
 9. Indicator and drawing product extensions, then a separately pinned Supercharts analysis baseline.

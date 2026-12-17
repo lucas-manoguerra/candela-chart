@@ -22,7 +22,7 @@
 - **Incompatible**: intentional behavior difference requiring explicit compatibility decision.
 - **N/A by boundary**: browser/DOM/Canvas mechanism; Candela must provide a native-host equivalent where observable behavior matters.
 
-Current disposition tally: **2 Implemented**, **121 Partial**, **71 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
+Current disposition tally: **2 Implemented**, **121 Partial**, **73 Missing**. The two Implemented claims are bounded primitives only (PF-019 scene composition and PF-020 indexed visible slices), not full chart API parity.
 
 ## A. Chart instance API and lifecycle
 
@@ -53,7 +53,9 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | API / behavior | Rust evidence | Status | Gap / conformance work |
 |---|---|---|---|
 | Typed series identity, create/remove | `SeriesBuffer`, scene builders; no chart series owner | Partial | Stable IDs, ownership, attach/detach, transactional removal |
-| `setData()` replacement | `SeriesBuffer`, shared domain | Partial | Atomic multi-series replacement and stale time-point cleanup |
+| `setData()` replacement | `SeriesBuffer`, shared domain | Partial | Atomic multi-series replacement, logical-index compaction and pane-view cache invalidation before crosshair recomputation |
+| SeriesOptionsCommon.autoscaleInfoProvider reset | AutoScaleSource primitives only | Missing | Custom provider changes autoscale; setting undefined must restore the default provider and prior price-coordinate mapping |
+| Data mutation during active gesture | No chart-owned gesture/data compensation coordinator | Missing | Append/prepend during drag, left-edge clamp, kinetic fling or animated scroll preserves anchor, velocity and final target |
 | `update()` append/latest replace | `SeriesBuffer::update`, viewport policies | Partial | Full chart data-layer semantics and exact replacement rules |
 | Historical update flag | None | Missing | Historical insert/update, sorted insertion, viewport/index effects |
 | `pop(count)` | None | Missing | Tail removal and shared-domain reconciliation |

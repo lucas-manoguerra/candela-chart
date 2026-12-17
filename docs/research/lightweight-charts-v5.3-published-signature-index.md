@@ -411,7 +411,7 @@ export interface AutoScaleMargins {
 
 - Kind: interface; published bundle line: 545.
 - API family: Price scale and price formatting; Candela disposition: **Partial**.
-- Conformance scenarios: PS-001..017.
+- Conformance scenarios: PS-001..017; SR-036.
 
 ```ts
 export interface AutoscaleInfo {
@@ -600,7 +600,7 @@ export interface CandlestickStyleOptions {
 
 - Kind: interface; published bundle line: 919.
 - API family: Chart constructors and chart model; Candela disposition: **Partial**.
-- Conformance scenarios: CH-001..018; IN-010; PN-016; PS-018.
+- Conformance scenarios: CH-001..018; IN-010..011; PN-016; PS-018.
 
 ```ts
 export interface ChartOptionsBase {
@@ -851,7 +851,7 @@ export interface HistogramStyleOptions {
 
 - Kind: interface; published bundle line: 1348.
 - API family: Horizontal scale and time; Candela disposition: **Partial**.
-- Conformance scenarios: TS-001..029; IN-008; PF-010; SR-032; PF-021..024.
+- Conformance scenarios: TS-001..029; IN-008; IN-011; PF-010; SR-032; PF-021..024.
 
 ```ts
 export interface HorzScaleOptions {
@@ -917,7 +917,7 @@ export interface IChartApi extends IChartApiBase<Time> {
 
 - Kind: interface; published bundle line: 1601.
 - API family: Chart constructors and chart model; Candela disposition: **Missing**.
-- Conformance scenarios: CH-001..018; IN-001..010; CR-005..010; PN-001..017.
+- Conformance scenarios: CH-001..018; IN-001..011; CR-005..010; PN-001..017.
 
 ```ts
 export interface IChartApiBase<HorzScaleItem = Time> {
@@ -1160,7 +1160,7 @@ export interface IRange<T> {
 
 - Kind: interface; published bundle line: 2346.
 - API family: Series API, data, options and markers; Candela disposition: **Partial**.
-- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PS-018.
+- Conformance scenarios: SR-001..037; EX-001..019; PF-009..012; PS-018.
 
 ```ts
 export interface ISeriesApi<TSeriesType extends SeriesType, HorzScaleItem = Time, TData = SeriesDataItemTypeMap<HorzScaleItem>[TSeriesType], TOptions = SeriesOptionsMap[TSeriesType], TPartialOptions = SeriesPartialOptionsMap[TSeriesType]> {
@@ -1819,7 +1819,7 @@ export interface SeriesMarkersOptions {
 
 - Kind: interface; published bundle line: 4056.
 - API family: Series API, data, options and markers; Candela disposition: **Partial**.
-- Conformance scenarios: SR-001..035; EX-001..019; PF-009..012; PF-021; PS-018.
+- Conformance scenarios: SR-001..037; EX-001..019; PF-009..012; PF-021; PS-018.
 
 ```ts
 export interface SeriesOptionsCommon {
@@ -2174,7 +2174,7 @@ export type AreaSeriesPartialOptions = SeriesPartialOptions<AreaStyleOptions>;
 
 - Kind: type; published bundle line: 4681.
 - API family: Price scale and price formatting; Candela disposition: **Partial**.
-- Conformance scenarios: PS-001..017.
+- Conformance scenarios: PS-001..017; SR-036.
 
 ```ts
 export type AutoscaleInfoProvider = (baseImplementation: () => AutoscaleInfo | null) => AutoscaleInfo | null;
