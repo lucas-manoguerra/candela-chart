@@ -1,9 +1,9 @@
-use super::series::SeriesDataInput;
+use super::series::{SeriesDataInput, SeriesHistoricalUpdateInput};
 use super::{ChartError, SeriesId, SeriesValueKind};
 use crate::{
     data::{
-        DataError, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain,
-        UpdateOutcome, UpdatePlan,
+        DataError, HistoricalUpdatePlan, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap,
+        SharedTimeDomain, UpdateOutcome, UpdatePlan,
     },
     time::TimePoint,
     values::{FiniteValue, Ohlc, VolumeValue},
@@ -281,6 +281,91 @@ impl PreparedSeriesUpdate {
                     unreachable!("validated OHLC series kind changed during batch preparation");
                 };
                 let applied = buffer.apply_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+        }
+    }
+}
+
+enum PreparedHistoricalUpdate {
+    Scalar {
+        id: SeriesId,
+        observation: Observation<FiniteValue>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+    Volume {
+        id: SeriesId,
+        observation: Observation<VolumeValue>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+    Ohlc {
+        id: SeriesId,
+        observation: Observation<Ohlc>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+}
+
+impl PreparedHistoricalUpdate {
+    fn id(&self) -> SeriesId {
+        match self {
+            Self::Scalar { id, .. } | Self::Volume { id, .. } | Self::Ohlc { id, .. } => *id,
+        }
+    }
+
+    fn time(&self) -> TimePoint {
+        match self {
+            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => *time,
+        }
+    }
+
+    fn outcome(&self) -> UpdateOutcome {
+        match self {
+            Self::Scalar { outcome, .. }
+            | Self::Volume { outcome, .. }
+            | Self::Ohlc { outcome, .. } => *outcome,
+        }
+    }
+
+    fn insertion_index(&self) -> Option<usize> {
+        match self {
+            Self::Scalar { plan, outcome, .. }
+            | Self::Volume { plan, outcome, .. }
+            | Self::Ohlc { plan, outcome, .. } => {
+                (*outcome == UpdateOutcome::InsertedHistorical).then(|| plan.index())
+            }
+        }
+    }
+
+    fn apply(self, series: &mut BTreeMap<SeriesId, SeriesData>) -> UpdateOutcome {
+        match self {
+            Self::Scalar { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Scalar(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated scalar series kind changed during historical batch preparation");
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Volume { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Volume(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated volume series kind changed during historical batch preparation");
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Ohlc { id, observation, plan, outcome, .. } => {
+                let Some(SeriesData::Ohlc(buffer)) = series.get_mut(&id) else {
+                    unreachable!("validated OHLC series kind changed during historical batch preparation");
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
                 debug_assert_eq!(applied, outcome);
                 applied
             }
