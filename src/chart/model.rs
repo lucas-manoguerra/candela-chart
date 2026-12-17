@@ -553,8 +553,9 @@ impl ChartModel {
         Ok(removed)
     }
     pub fn remove(&mut self) {
-        for definition in self.series_in_order() {
-            let _ = self.panes.unregister_series(definition.handle());
+        let handles: Vec<_> = self.series_in_order().map(SeriesDefinition::handle).collect();
+        for handle in handles {
+            let _ = self.panes.unregister_series(handle);
         }
         self.data.clear();
         self.series.clear();
