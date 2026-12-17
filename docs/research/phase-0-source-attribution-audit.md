@@ -147,6 +147,20 @@ The following source declarations were verified at the pinned tag and are the pr
 - `src/api/ipane-api.ts` — pane height/order/series, primitive lifecycle, price-scale lookup and empty-pane policy.
 - `src/api/create-chart.ts`, `src/api/create-yield-curve-chart.ts`, `src/api/create-options-chart.ts` — standard, generic horizontal behavior, yield-curve and price-horizontal chart constructors.
 
+The pinned API interface files were also indexed for their public method surfaces:
+
+| Upstream interface | Blob SHA | Public methods / members | Principal behavior families |
+|---|---|---:|---|
+| `IChartApiBase` + `IChartApi` | `355032357499d6a6248afb33de81b43feeadb7ab` | 24 base methods + chart `applyOptions` | Remove/resize, series removal, click/double-click/crosshair subscriptions, scale handles, options, screenshot, panes, external crosshair, pane size, horizontal behavior. |
+| `ISeriesApi` | `7d8ab11de2f21da8bc38e3c8277e89c8d2f1a2f3` | 25 methods | Format/coordinate conversion, logical-range bars, options, setData/update/historical update/pop, readback, data-change events, price lines, primitives, pane/order ownership. |
+| `ITimeScaleApi` | `5d15d8e42298214fcfb44698baf292af5c961035` | 24 methods | Scroll/real-time, visible time/logical ranges, fit/reset, conversions, dimensions, range/size subscriptions, options. |
+| `IPriceScaleApi` | `921fb9298ad7445a1f20a5df9b3a57f66b28ddcd` | 6 methods | Options, width, visible range, autoscale. |
+| `IPaneApi` | `0bcd193d1013261304848b0da26f6cee51e2ee7f` | 13 methods | Height/order, series enumeration, DOM element, primitive attach/detach, scale lookup, preserve-empty and stretch factor. |
+| `IPriceLine` | `5521d2b4da541dcedbe29ac63ab535f05ddb0719` | 2 methods | Apply/read price-line options. |
+| `ISeriesPrimitiveBase` | `8e6914acd20a820474da41ae65bf7796be8be88c` | 10 optional hooks | View invalidation, pane/axis views, autoscale contribution, attached/detached lifecycle, hit testing. |
+| `IPanePrimitiveBase` | `f6c6e72c78b751f22d9f3667494b77ea168bcfc5` | 5 optional hooks | View invalidation, pane views, attached/detached lifecycle, hit testing. |
+
+The counts above are source interface member counts, not counts of all inherited generic members or generated declaration aliases. `IChartApi` adds one chart-specific `applyOptions` method to `IChartApiBase`. Primitive interfaces also depend on renderer/view contracts in the same source files; those contracts include axis labels, pane renderers, z-order and hit-test metadata. The Rust matrix currently marks chart ownership/lifecycle as Missing, while series, time/price scales, panes, price lines and primitive behavior are Partial where only lower-level reusable primitives exist.
 This package/build audit is complete at the manifest and root-entrypoint level. Exhaustive `dist/typings.d.ts` symbol reconciliation, all overloads/generic constraints/callback nullability, and behavior-to-Rust test mapping remain open; do not treat the listed source API families as a completed signature audit.
 ## Outstanding audit work
 
