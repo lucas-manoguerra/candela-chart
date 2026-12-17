@@ -1302,7 +1302,8 @@ mod pane_lifecycle_tests {
 #[cfg(test)]
 mod pane_price_scale_lifecycle_tests {
     use super::*;
-    use crate::scale::{PriceAxisSide, PriceScaleMode, PriceScaleOptions};
+    use crate::chart::PriceAxisSide;
+    use crate::scale::{PriceScaleMode, PriceScaleOptions};
 
     #[test]
     fn chart_model_keeps_pane_and_price_scale_ownership_synchronized() {
