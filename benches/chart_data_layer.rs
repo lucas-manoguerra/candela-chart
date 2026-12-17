@@ -1,6 +1,7 @@
 use candela_chart::{
     chart::{
-        ChartModel, SeriesDataReplacement, SeriesHandle, SeriesKind, SeriesUpdate, SeriesValueKind,
+        ChartModel, SeriesDataReplacement, SeriesHandle, SeriesHistoricalUpdate, SeriesKind,
+        SeriesUpdate, SeriesValueKind,
     },
     data::Observation,
     time::{TimePoint, UtcTimestamp},
@@ -257,6 +258,54 @@ mod batch_streaming {
                     })
                     .collect();
                 black_box(chart.update_series(updates).unwrap());
+                black_box(chart.data().shared_time_domain().len());
+            });
+    }
+}
+
+#[divan::bench_group(sample_count = 10, sample_size = 2)]
+mod historical_batch {
+    use super::*;
+
+    #[divan::bench(args = [1, 10, 50, 100])]
+    fn sequential_historical_updates(bencher: Bencher, series_count: usize) {
+        bencher
+            .with_inputs(|| fixture(series_count))
+            .bench_local_refs(|(chart, handles)| {
+                for (index, handle) in handles.iter().copied().enumerate() {
+                    let result = chart.update_scalar_historical(
+                        handle,
+                        observation(
+                            1_001 + i64::try_from(index * 2).unwrap(),
+                            index as f64 + 1.0,
+                        ),
+                    );
+                    black_box(result.unwrap());
+                }
+                black_box(chart.data().shared_time_domain().len());
+            });
+    }
+
+    #[divan::bench(args = [1, 10, 50, 100])]
+    fn atomic_historical_updates(bencher: Bencher, series_count: usize) {
+        bencher
+            .with_inputs(|| fixture(series_count))
+            .bench_local_refs(|(chart, handles)| {
+                let updates = handles
+                    .iter()
+                    .copied()
+                    .enumerate()
+                    .map(|(index, handle)| {
+                        SeriesHistoricalUpdate::scalar(
+                            handle,
+                            observation(
+                                1_001 + i64::try_from(index * 2).unwrap(),
+                                index as f64 + 1.0,
+                            ),
+                        )
+                    })
+                    .collect();
+                black_box(chart.update_series_historical(updates).unwrap());
                 black_box(chart.data().shared_time_domain().len());
             });
     }

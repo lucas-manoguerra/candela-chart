@@ -1,6 +1,6 @@
 use super::{
     ChartDataLayer, ChartError, ChartId, SeriesDataReplacement, SeriesDefinition, SeriesHandle,
-    SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
+    SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
 };
 use crate::{
     data::{Observation, UpdateOutcome},
@@ -149,6 +149,29 @@ impl ChartModel {
             handles.push(handle);
         }
         let outcomes = self.data.update_series(updates)?;
+        Ok(handles.into_iter().zip(outcomes).collect())
+    }
+
+    /// Applies historical corrections to several series as one transaction.
+    ///
+    /// Each series may appear only once. The returned outcomes preserve request
+    /// order and distinguish inserted points from historical/latest replacements.
+    pub fn update_series_historical(
+        &mut self,
+        updates: Vec<SeriesHistoricalUpdate>,
+    ) -> Result<Vec<(SeriesHandle, UpdateOutcome)>, ChartError> {
+        self.active()?;
+        let mut seen = HashSet::with_capacity(updates.len());
+        let mut handles = Vec::with_capacity(updates.len());
+        for update in &updates {
+            let handle = update.handle();
+            self.validate(handle)?;
+            if !seen.insert(handle.series_id()) {
+                return Err(ChartError::DuplicateSeriesHistoricalUpdate);
+            }
+            handles.push(handle);
+        }
+        let outcomes = self.data.update_series_historical(updates)?;
         Ok(handles.into_iter().zip(outcomes).collect())
     }
 

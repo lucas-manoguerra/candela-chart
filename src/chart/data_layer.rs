@@ -1,9 +1,9 @@
-use super::series::SeriesDataInput;
+use super::series::{SeriesDataInput, SeriesHistoricalUpdateInput};
 use super::{ChartError, SeriesId, SeriesValueKind};
 use crate::{
     data::{
-        DataError, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap, SharedTimeDomain,
-        UpdateOutcome, UpdatePlan,
+        DataError, HistoricalUpdatePlan, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap,
+        SharedTimeDomain, UpdateOutcome, UpdatePlan,
     },
     time::TimePoint,
     values::{FiniteValue, Ohlc, VolumeValue},
@@ -288,6 +288,109 @@ impl PreparedSeriesUpdate {
     }
 }
 
+enum PreparedHistoricalUpdate {
+    Scalar {
+        id: SeriesId,
+        observation: Observation<FiniteValue>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+    Volume {
+        id: SeriesId,
+        observation: Observation<VolumeValue>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+    Ohlc {
+        id: SeriesId,
+        observation: Observation<Ohlc>,
+        plan: HistoricalUpdatePlan,
+        outcome: UpdateOutcome,
+        time: TimePoint,
+    },
+}
+
+impl PreparedHistoricalUpdate {
+    fn id(&self) -> SeriesId {
+        match self {
+            Self::Scalar { id, .. } | Self::Volume { id, .. } | Self::Ohlc { id, .. } => *id,
+        }
+    }
+
+    fn time(&self) -> TimePoint {
+        match self {
+            Self::Scalar { time, .. } | Self::Volume { time, .. } | Self::Ohlc { time, .. } => {
+                *time
+            }
+        }
+    }
+
+    fn insertion_index(&self) -> Option<usize> {
+        match self {
+            Self::Scalar { plan, outcome, .. }
+            | Self::Volume { plan, outcome, .. }
+            | Self::Ohlc { plan, outcome, .. } => {
+                (*outcome == UpdateOutcome::InsertedHistorical).then(|| plan.index())
+            }
+        }
+    }
+
+    fn apply(self, series: &mut BTreeMap<SeriesId, SeriesData>) -> UpdateOutcome {
+        match self {
+            Self::Scalar {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
+                let Some(SeriesData::Scalar(buffer)) = series.get_mut(&id) else {
+                    unreachable!(
+                        "validated scalar series kind changed during historical batch preparation"
+                    );
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Volume {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
+                let Some(SeriesData::Volume(buffer)) = series.get_mut(&id) else {
+                    unreachable!(
+                        "validated volume series kind changed during historical batch preparation"
+                    );
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+            Self::Ohlc {
+                id,
+                observation,
+                plan,
+                outcome,
+                ..
+            } => {
+                let Some(SeriesData::Ohlc(buffer)) = series.get_mut(&id) else {
+                    unreachable!(
+                        "validated OHLC series kind changed during historical batch preparation"
+                    );
+                };
+                let applied = buffer.apply_historical_update(observation, plan);
+                debug_assert_eq!(applied, outcome);
+                applied
+            }
+        }
+    }
+}
+
 enum PreparedPop {
     DomainUnchanged(SeriesIndexMap),
     DomainChanged {
@@ -521,6 +624,139 @@ impl ChartDataLayer {
                 debug_assert!(appended);
             }
             outcomes.push(outcome);
+        }
+
+        Ok(outcomes)
+    }
+
+    /// Applies historical corrections to several series in one chart-wide transaction.
+    ///
+    /// When any correction introduces a new shared coordinate, the domain and
+    /// all reverse maps are rebuilt once from the virtual post-update data.
+    /// Corrections at coordinates already owned by another series rebuild only
+    /// the affected series maps. Series buffers are never cloned.
+    pub(crate) fn update_series_historical(
+        &mut self,
+        updates: Vec<super::series::SeriesHistoricalUpdate>,
+    ) -> Result<Vec<UpdateOutcome>, ChartError> {
+        if updates.is_empty() {
+            return Ok(Vec::new());
+        }
+
+        let mut batch_domain = self.domain.domain();
+        let mut prepared = Vec::with_capacity(updates.len());
+
+        for update in updates {
+            let id = update.handle().series_id();
+            let input = update.input();
+            let data = self.series.get(&id).ok_or(ChartError::UnknownSeries)?;
+            let correction = match (data, input) {
+                (SeriesData::Scalar(buffer), SeriesHistoricalUpdateInput::Scalar(observation)) => {
+                    self.ensure_domain(observation.time())?;
+                    validate_batch_domain(&mut batch_domain, observation.time())?;
+                    let plan = buffer.preview_historical_update(&observation)?;
+                    PreparedHistoricalUpdate::Scalar {
+                        id,
+                        time: observation.time(),
+                        outcome: plan.outcome(),
+                        observation,
+                        plan,
+                    }
+                }
+                (SeriesData::Volume(buffer), SeriesHistoricalUpdateInput::Volume(observation)) => {
+                    self.ensure_domain(observation.time())?;
+                    validate_batch_domain(&mut batch_domain, observation.time())?;
+                    let plan = buffer.preview_historical_update(&observation)?;
+                    PreparedHistoricalUpdate::Volume {
+                        id,
+                        time: observation.time(),
+                        outcome: plan.outcome(),
+                        observation,
+                        plan,
+                    }
+                }
+                (SeriesData::Ohlc(buffer), SeriesHistoricalUpdateInput::Ohlc(observation)) => {
+                    self.ensure_domain(observation.time())?;
+                    validate_batch_domain(&mut batch_domain, observation.time())?;
+                    let plan = buffer.preview_historical_update(&observation)?;
+                    PreparedHistoricalUpdate::Ohlc {
+                        id,
+                        time: observation.time(),
+                        outcome: plan.outcome(),
+                        observation,
+                        plan,
+                    }
+                }
+                _ => return Err(ChartError::SeriesValueKindMismatch),
+            };
+            prepared.push(correction);
+        }
+
+        let insertions: Vec<_> = prepared
+            .iter()
+            .filter_map(|update| {
+                update
+                    .insertion_index()
+                    .map(|index| (update.id(), index, update.time()))
+            })
+            .collect();
+
+        let prepared_indexes = if insertions.is_empty() {
+            None
+        } else {
+            let domain_changed = insertions
+                .iter()
+                .any(|(_, _, time)| self.domain.index_of(*time).is_none());
+
+            if domain_changed {
+                let mut points = Vec::new();
+                for data in self.series.values() {
+                    data.append_times(&mut points);
+                }
+                points.extend(insertions.iter().map(|(_, _, time)| *time));
+                let domain = SharedTimeDomain::from_time_points(points)?;
+
+                let mut indexes = BTreeMap::new();
+                for (id, data) in &self.series {
+                    let index = if let Some((_, insertion_index, time)) =
+                        insertions.iter().find(|(target, _, _)| target == id)
+                    {
+                        data.index_map_with_inserted_time(&domain, *insertion_index, *time)?
+                    } else {
+                        data.index_map(&domain, data.len())?
+                    };
+                    indexes.insert(*id, index);
+                }
+                Some((Some(domain), indexes))
+            } else {
+                let mut indexes = BTreeMap::new();
+                for (id, insertion_index, time) in &insertions {
+                    let data = self.series.get(id).ok_or(ChartError::UnknownSeries)?;
+                    indexes.insert(
+                        *id,
+                        data.index_map_with_inserted_time(&self.domain, *insertion_index, *time)?,
+                    );
+                }
+                Some((None, indexes))
+            }
+        };
+
+        let mut outcomes = Vec::with_capacity(prepared.len());
+        for correction in prepared {
+            outcomes.push(correction.apply(&mut self.series));
+        }
+
+        match prepared_indexes {
+            Some((Some(domain), indexes)) => {
+                self.domain = domain;
+                self.indexes = indexes;
+            }
+            Some((None, indexes)) => {
+                for (id, index) in indexes {
+                    self.indexes.insert(id, index);
+                }
+            }
+            None => {}
         }
 
         Ok(outcomes)
