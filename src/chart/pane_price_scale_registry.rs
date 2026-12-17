@@ -411,7 +411,7 @@ mod tests {
 
     #[test]
     fn rejects_foreign_handles_and_preserves_last_scale() {
-        let mut first = ChartModel::new().unwrap();
+        let first = ChartModel::new().unwrap();
         let mut second = ChartModel::new().unwrap();
         let foreign = second
             .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
