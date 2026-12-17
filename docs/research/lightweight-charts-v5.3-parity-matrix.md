@@ -360,3 +360,48 @@ Deliver broad cohesive subsystem PRs containing implementation, specs, tests, do
 - [ ] Rust 1.100.1 tests, Clippy `-D warnings`, fmt, docs and diff check pass.
 
 A 100% parity claim is prohibited while any applicable API or behavior remains missing, partial, incompatible without accepted deviation, or unevaluated.
+
+
+## O. Package entrypoint exports and additional public option families
+
+Pinned upstream entrypoint: `src/index.ts`. This is a separate check against interface methods: public package exports also include chart constructors, type guards, enums, built-in definitions and plugins.
+
+| Export family | v5.3.0 public exports / behavior | Rust evidence | Status / work |
+|---|---|---|---|
+| Standard chart constructor | `createChart`, `createChartEx`, `defaultHorzScaleBehavior`, `IChartApi`, `ChartOptions` | No chart instance API | Missing; implement native chart model/constructor contract without DOM container argument |
+| Specialized chart constructors | `createYieldCurveChart`, `createOptionsChart` | No equivalent scale modes | Missing; depends on custom/numeric horizontal-scale design |
+| Version | `version()` | Crate package version | Partial; define public engine version contract only if compatibility requires it |
+| Built-in series definitions | `LineSeries`, `BaselineSeries`, `AreaSeries`, `BarSeries`, `CandlestickSeries`, `HistogramSeries` | Scene builders for same six visual families | Partial; definitions/options/data lifecycle absent |
+| Custom-series defaults and types | `customSeriesDefaultOptions`, `ICustomSeriesPaneView`, `ICustomSeriesPaneRenderer`, `CustomBarItemData`, `CustomData`, `CustomSeriesHitTestResult` | Custom-series extension specification | Partial; typed Rust equivalent and runtime lifecycle needed |
+| Time helpers/types | `Time`, `UTCTimestamp`, `BusinessDay`, `isBusinessDay`, `isUTCTimestamp`, `TickMarkType`, `TickMarkWeight` | UtcTimestamp, CalendarDate, TimePoint | Partial; public type/guard equivalence and tick classification |
+| Public enums | `LineStyle`, `LineType`, `TrackingModeExitMode`, `CrosshairMode`, `MismatchDirection`, `PriceScaleMode`, `PriceLineSource`, `LastPriceAnimationMode`, `ColorType` | CrosshairMode, PriceScaleMode, StrokePattern and other narrow enums | Partial; enumerate values and behavior; missing line types/track mode/mismatch etc |
+| Watermark plugins | `createTextWatermark`, `createImageWatermark` | No watermark model | Missing; native scene primitive contract; image resource resolution in host |
+| Marker plugins | `createSeriesMarkers`, `createUpDownMarkers` | Axis marker scene builders | Partial; complete marker collections, plugin lifecycle and options |
+| Price-line public interface | `IPriceLine.applyOptions/options` | PriceLine and collection | Partial; API parity and series ownership |
+
+### Chart option family inventory
+
+The public `ChartOptionsImpl` composes several independent option groups. Current Rust has focused options for layout, scales and scene builders, but no complete chart options aggregate or deep-partial merge contract.
+
+- [ ] Width/height and auto-size behavior.
+- [ ] Layout: solid/gradient background, text color, font family/size, attribution logo, color space, custom color parsers, pane separator options.
+- [ ] Grid: horizontal/vertical line visibility, color and style.
+- [ ] Crosshair: mode, vertical/horizontal line styles, labels, snapping to hidden series indices.
+- [ ] Time scale: spacing/offset, edge locks, resize lock, visibility/borders/ticks, seconds/time visibility, range-shift policies, uniform distribution, label limits, conflation options.
+- [ ] Left/right price scales: visibility, mode, inversion, alignment, margins, borders, ticks, minimum width, edge tick marks, density and label policy.
+- [ ] Overlay price-scale defaults.
+- [ ] Localization: locale, date format, price/percentage/time formatters and tickmark formatters.
+- [ ] Interaction gates: mouse wheel, pressed mouse move, horizontal/vertical touch, pinch, axis scaling and tracking-mode exit.
+- [ ] Kinetic scroll and animation settings where exposed by the public API.
+
+### Series and extension option inventory
+
+- [ ] Full common series options and every per-type field from `SeriesOptionsMap`.
+- [ ] Price format built-ins/custom callbacks, precision, minMove/base, batch tickmark formatting.
+- [ ] Autoscale provider callback and source margins.
+- [ ] Conflation threshold/custom series reducer behavior.
+- [ ] Primitive pane-view z-order, renderer hit-test result, cursor metadata and hovered object IDs.
+- [ ] Watermark text/image options and lifecycle.
+- [ ] Marker plugin position/shape/size/color/text/visibility and update semantics.
+
+This section was added after inspecting the pinned package entrypoint and option declaration files. Phase 0 remains open until every exported declaration and every nested option field has a reconciled status and conformance test strategy.
