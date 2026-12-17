@@ -62,7 +62,6 @@ impl ChartDataLayer {
         }Ok(())
     }
     fn commit(&mut self,c:BTreeMap<SeriesId,SeriesData>)->Result<(),ChartError>{let(d,i)=Self::build_indexes(&c)?;self.series=c;self.domain=d;self.indexes=i;Ok(())}
-    fn rebuild(&mut self)->Result<(),ChartError>{let(d,i)=Self::build_indexes(&self.series)?;self.domain=d;self.indexes=i;Ok(())}
     fn build_indexes(s:&BTreeMap<SeriesId,SeriesData>)->Result<(SharedTimeDomain,BTreeMap<SeriesId,SeriesIndexMap>),ChartError>{
         let mut points=Vec::new();for d in s.values(){d.append_times(&mut points)}let domain=SharedTimeDomain::from_time_points(points)?;let mut indexes=BTreeMap::new();
         for(id,d)in s{let m=match d{SeriesData::Scalar(b)=>SeriesIndexMap::new(b,&domain)?,SeriesData::Volume(b)=>SeriesIndexMap::new(b,&domain)?,SeriesData::Ohlc(b)=>SeriesIndexMap::new(b,&domain)?};indexes.insert(*id,m);}Ok((domain,indexes))
