@@ -1105,3 +1105,67 @@ mod index_alignment_tests {
         );
     }
 }
+
+
+#[cfg(test)]
+mod pane_lifecycle_tests {
+    use super::*;
+    use crate::layout::PaneId;
+
+    #[test]
+    fn chart_model_owns_series_pane_lifecycle() {
+        let mut chart = ChartModel::new().unwrap();
+        let primary = chart.panes().primary_pane();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+
+        assert_eq!(chart.pane_for_series(series), Ok(primary));
+        assert_eq!(chart.panes().series_count(), 1);
+
+        let secondary = chart.add_pane(1.0, 40.0).unwrap();
+        assert_eq!(
+            chart.move_series_to_pane(series, secondary),
+            Ok(primary)
+        );
+        assert_eq!(chart.pane_for_series(series), Ok(secondary));
+        assert_eq!(chart.remove_pane(secondary), Err(ChartError::Pane(PaneRegistryError::PaneNotEmpty)));
+
+        chart.remove_series(series).unwrap();
+        assert_eq!(chart.panes().series_count(), 0);
+        chart.remove_pane(secondary).unwrap();
+        assert_eq!(chart.panes().panes().len(), 1);
+    }
+
+    #[test]
+    fn failed_pane_move_and_invalid_layout_leave_chart_state_unchanged() {
+        let mut chart = ChartModel::new().unwrap();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let primary = chart.panes().primary_pane();
+        let unknown = PaneId::new(u64::MAX);
+
+        assert_eq!(
+            chart.move_series_to_pane(series, unknown),
+            Err(ChartError::Pane(PaneRegistryError::UnknownPane))
+        );
+        assert_eq!(chart.pane_for_series(series), Ok(primary));
+        assert!(matches!(
+            chart.add_pane(f64::NAN, 40.0),
+            Err(ChartError::Layout(LayoutError::InvalidPaneWeight))
+        ));
+        assert_eq!(chart.panes().panes().len(), 1);
+    }
+
+    #[test]
+    fn removing_chart_releases_all_series_pane_ownership() {
+        let mut chart = ChartModel::new().unwrap();
+        let series = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        chart.remove();
+        assert_eq!(chart.panes().series_count(), 0);
+        assert_eq!(chart.pane_for_series(series), Err(ChartError::ChartRemoved));
+    }
+}
