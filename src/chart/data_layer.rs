@@ -745,13 +745,17 @@ impl ChartDataLayer {
             outcomes.push(correction.apply(&mut self.series));
         }
 
-        if let Some((Some(domain), indexes)) = prepared_indexes {
-            self.domain = domain;
-            self.indexes = indexes;
-        } else if let Some((None, indexes)) = prepared_indexes {
-            for (id, index) in indexes {
-                self.indexes.insert(id, index);
+        match prepared_indexes {
+            Some((Some(domain), indexes)) => {
+                self.domain = domain;
+                self.indexes = indexes;
             }
+            Some((None, indexes)) => {
+                for (id, index) in indexes {
+                    self.indexes.insert(id, index);
+                }
+            }
+            None => {}
         }
 
         Ok(outcomes)
