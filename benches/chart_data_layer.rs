@@ -49,6 +49,32 @@ fn fixture(series_count: usize) -> Fixture {
     (chart, handles)
 }
 
+
+/// Builds a fixture where each series owns a disjoint time interval.
+fn fixture_with_unique_coordinates(series_count: usize) -> Fixture {
+    let mut chart = ChartModel::new().unwrap();
+    let mut handles = Vec::with_capacity(series_count);
+
+    for series_index in 0..series_count {
+        let handle = chart
+            .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+            .unwrap();
+        let series_offset = i64::try_from(series_index * DATA_POINTS * 2).unwrap();
+        let data = (0..DATA_POINTS)
+            .map(|index| {
+                observation(
+                    series_offset + i64::try_from(index * 2).unwrap(),
+                    index as f64 + series_index as f64,
+                )
+            })
+            .collect();
+        chart.set_scalar_data(handle, data).unwrap();
+        handles.push(handle);
+    }
+
+    (chart, handles)
+}
+
 #[divan::bench_group(sample_count = 30, sample_size = 50)]
 mod chart_data_layer {
     use super::*;
@@ -96,6 +122,21 @@ mod chart_data_layer {
     fn pop_tail(bencher: Bencher, series_count: usize) {
         bencher
             .with_inputs(|| fixture(series_count))
+            .bench_local_refs(|(chart, handles)| {
+                let removed = chart.pop_scalar(handles[0], 1).unwrap();
+                black_box(removed.len());
+            });
+    }
+}
+
+#[divan::bench_group(sample_count = 10, sample_size = 10)]
+mod chart_data_layer_unique_pop {
+    use super::*;
+
+    #[divan::bench(args = [1, 10, 50, 100])]
+    fn pop_unique_tail(bencher: Bencher, series_count: usize) {
+        bencher
+            .with_inputs(|| fixture_with_unique_coordinates(series_count))
             .bench_local_refs(|(chart, handles)| {
                 let removed = chart.pop_scalar(handles[0], 1).unwrap();
                 black_box(removed.len());
