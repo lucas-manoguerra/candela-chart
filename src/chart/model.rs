@@ -33,3 +33,84 @@ impl ChartModel{
  fn active(&self)->Result<(),ChartError>{if self.removed{Err(ChartError::ChartRemoved)}else{Ok(())}}
  fn refresh_order(&mut self){for(i,id)in self.order.iter().enumerate(){if let Some(s)=self.series.get_mut(id){*s=s.with_order(i)}}}
 }
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::time::{CalendarDate, TimePoint, UtcTimestamp};
+
+    fn timestamp(milliseconds: i64) -> TimePoint {
+        TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(milliseconds).unwrap())
+    }
+
+    fn scalar(time: TimePoint, value: f64) -> Observation<FiniteValue> {
+        Observation::value(time, FiniteValue::new(value).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn rejects_handles_from_another_chart() {
+        let mut first = ChartModel::new().unwrap();
+        let second = ChartModel::new().unwrap();
+        let handle = first.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+
+        assert_eq!(second.series(handle), Err(ChartError::ForeignSeriesHandle));
+    }
+
+    #[test]
+    fn maintains_one_shared_domain_and_incremental_series_indexes() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let area = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
+
+        chart.set_scalar_data(line, vec![scalar(timestamp(1_000), 10.0), scalar(timestamp(3_000), 30.0)]).unwrap();
+        chart.set_scalar_data(area, vec![scalar(timestamp(2_000), 20.0)]).unwrap();
+
+        let domain = chart.data().shared_time_domain();
+        assert_eq!(domain.len(), 3);
+        assert_eq!(chart.data().index_map(line.series_id()).unwrap().observation_count(), 2);
+        assert_eq!(chart.data().index_map(area.series_id()).unwrap().observation_count(), 1);
+
+        chart.update_scalar(line, scalar(timestamp(4_000), 40.0)).unwrap();
+        assert_eq!(chart.data().shared_time_domain().len(), 4);
+        assert_eq!(chart.data().index_map(line.series_id()).unwrap().observation_count(), 3);
+        assert_eq!(chart.data().index_map(area.series_id()).unwrap().shared_domain_len(), 4);
+    }
+
+    #[test]
+    fn rejects_invalid_series_order_without_mutating_order() {
+        let mut chart = ChartModel::new().unwrap();
+        let first = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let second = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
+
+        assert_eq!(chart.set_series_order(&[first, first]), Err(ChartError::InvalidSeriesOrder));
+        let order: Vec<_> = chart.series_in_order().map(|series| series.handle()).collect();
+        assert_eq!(order, vec![first, second]);
+    }
+
+    #[test]
+    fn removal_invalidates_handles_and_releases_data() {
+        let mut chart = ChartModel::new().unwrap();
+        let handle = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        chart.set_scalar_data(handle, vec![scalar(timestamp(1_000), 1.0)]).unwrap();
+
+        chart.remove();
+        assert!(chart.is_removed());
+        assert_eq!(chart.series(handle), Err(ChartError::ChartRemoved));
+        assert!(chart.data().shared_time_domain().is_empty());
+    }
+
+    #[test]
+    fn mixed_time_domains_fail_without_publishing_replacement() {
+        let mut chart = ChartModel::new().unwrap();
+        let line = chart.add_series(SeriesKind::Line, SeriesValueKind::Scalar).unwrap();
+        let area = chart.add_series(SeriesKind::Area, SeriesValueKind::Scalar).unwrap();
+        chart.set_scalar_data(line, vec![scalar(timestamp(1_000), 1.0)]).unwrap();
+
+        let date = CalendarDate::new(2026, 12, 17).unwrap();
+        let invalid = scalar(TimePoint::CalendarDate(date), 2.0);
+        assert_eq!(chart.set_scalar_data(area, vec![invalid]), Err(ChartError::Data(crate::data::DataError::MixedTimeDomains)));
+        assert_eq!(chart.data().series_len(area.series_id()), Some(0));
+        assert_eq!(chart.data().shared_time_domain().len(), 1);
+    }
+}
