@@ -11,7 +11,7 @@ impl ChartModel{
  pub fn is_removed(&self)->bool{self.removed}
  pub fn series_count(&self)->usize{self.series.len()}
  pub fn data(&self)->&ChartDataLayer{&self.data}
- pub fn add_series(&mut self,k:SeriesKind,v:SeriesValueKind)->Result<SeriesHandle,ChartError>{self.active()?;if !k.accepts(v){return Err(ChartError::SeriesValueKindMismatch)}let id=SeriesId::new(self.next_series_id);self.next_series_id=self.next_series_id.checked_add(1).ok_or(ChartError::SeriesIdExhausted)?;let h=SeriesHandle::new(self.id,id);self.series.insert(id,SeriesDefinition::new(h,k,v,self.order.len()));self.data.insert_series(id,v);self.order.push(id);Ok(h)}
+ pub fn add_series(&mut self,k:SeriesKind,v:SeriesValueKind)->Result<SeriesHandle,ChartError>{self.active()?;if !k.accepts(v){return Err(ChartError::SeriesValueKindMismatch)}let id=SeriesId::new(self.next_series_id);self.next_series_id=self.next_series_id.checked_add(1).ok_or(ChartError::SeriesIdExhausted)?;let h=SeriesHandle::new(self.id,id);self.data.insert_series(id,v)?;self.series.insert(id,SeriesDefinition::new(h,k,v,self.order.len()));self.order.push(id);Ok(h)}
  pub fn series(&self,h:SeriesHandle)->Result<&SeriesDefinition,ChartError>{self.validate(h)?;self.series.get(&h.series_id()).ok_or(ChartError::UnknownSeries)}
  pub fn series_in_order(&self)->impl Iterator<Item=&SeriesDefinition>{self.order.iter().filter_map(|id|self.series.get(id))}
  pub fn remove_series(&mut self,h:SeriesHandle)->Result<(),ChartError>{self.validate(h)?;self.data.remove_series(h.series_id())?;self.series.remove(&h.series_id());self.order.retain(|id|*id!=h.series_id());self.refresh_order();Ok(())}
