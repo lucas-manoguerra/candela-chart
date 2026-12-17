@@ -5,7 +5,7 @@ This record captures repository facts verified against the `candela-chart` check
 ## Repository baseline
 
 - Audited branch: `docs/104-v5.3-behavior-conformance`.
-- Audited head at inspection: `192d3d7c12c7c028b18b1b8d6e90bb4ec9cda4c3`.
+- Audited head at inspection: `b72e0b22f9f984c64da6df2a7d8613e0d2ef1dde`.
 - Upstream reference: `tradingview/lightweight-charts@v5.3.0`, commit `0bad38a070220e6315aa779bb80483fe97cf6d1b`.
 - Package: `candela-chart` 0.1.0, library target `candela_chart`, Rust edition 2024, declared MSRV 1.85.
 - The project is a single Cargo package, not a multi-crate workspace.
@@ -59,7 +59,7 @@ The generated artifact is `target/doc/candela_chart.json` (~4.53 MB at inspectio
 | `values` | 6 | `src/values/mod.rs` |
 | **Total** | **97** | |
 
-These are statement counts, not symbol counts: grouped `pub use` declarations may export multiple names, and aliases must be resolved to their target declarations. They provide a reproducible module-level index, not a substitute for the required symbol-by-symbol disposition. The generated rustdoc JSON is the authoritative input for that next pass because it resolves public paths and re-export targets without treating private implementation declarations as public API.
+These are statement counts, not symbol counts: grouped `pub use` declarations may export multiple names, and aliases must be resolved to their target declarations. They provide a reproducible module-level index, not a substitute for the required symbol-by-symbol disposition. The generated rustdoc JSON is the authoritative input because it resolves public paths and re-export targets without treating private implementation declarations as public API. A symbol-level inventory generated from that snapshot is committed at [rust-public-api-inventory.md](rust-public-api-inventory.md): it records all 211 root-reachable re-exported names, target declaration kind, source file/line, deprecation metadata, and a per-module parity-scope disposition. This is the root export disposition baseline; associated methods/fields/trait members/signatures still require a separate pass.
 
 ### Manifest facts rechecked at audited head
 
