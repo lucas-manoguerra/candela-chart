@@ -494,7 +494,7 @@ References: `layout-options.ts`, `layout-options-defaults.ts`, `grid.ts`, `grid-
 |---|---|---|
 | Layout background | Solid `type/color` or vertical gradient `type/topColor/bottomColor` | Solid white `#FFFFFF` |
 | Layout text/font | `textColor,fontSize,fontFamily` | `#191919,12,defaultFontFamily` |
-| Pane separators | `panes.enableResize,separatorColor,separatorHoverColor` | `true,#E0E3EB,#9598A1` |
+| Pane separators | `panes.enableResize,separatorColor,separatorHoverColor` | `true,#E0E3EB,rgba(178,181,189,0.2)` |
 | Attribution/color | `attributionLogo,colorSpace,colorParsers` | `true,srgb,[]` |
 | Grid vertical/horizontal | Each has `color,style,visible` | Both `#D6DCDE,Solid,true` |
 | Localization | `locale,priceFormatter,tickmarksPriceFormatter,percentageFormatter,tickmarksPercentageFormatter,timeFormatter,dateFormat` | Browser locale client-side; formatter callbacks absent; `dd MMM yy` date format |
