@@ -39,9 +39,62 @@ impl ChartDataLayer {
     pub fn set_volume_data(&mut self,id:SeriesId,d:Vec<Observation<VolumeValue>>)->Result<(),ChartError>{let mut c=self.series.clone();match c.get_mut(&id){Some(SeriesData::Volume(b))=>b.replace_all(d)?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)}self.commit(c)}
     pub fn set_ohlc_data(&mut self,id:SeriesId,d:Vec<Observation<Ohlc>>)->Result<(),ChartError>{let mut c=self.series.clone();match c.get_mut(&id){Some(SeriesData::Ohlc(b))=>b.replace_all(d)?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)}self.commit(c)}
 
-    pub fn update_scalar(&mut self,id:SeriesId,p:Observation<FiniteValue>)->Result<UpdateOutcome,ChartError>{self.ensure_domain(p.time())?;let o=match self.series.get_mut(&id){Some(SeriesData::Scalar(b))=>b.update(p.clone())?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)};self.sync_append(id,p.time(),o)?;Ok(o)}
-    pub fn update_volume(&mut self,id:SeriesId,p:Observation<VolumeValue>)->Result<UpdateOutcome,ChartError>{self.ensure_domain(p.time())?;let o=match self.series.get_mut(&id){Some(SeriesData::Volume(b))=>b.update(p.clone())?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)};self.sync_append(id,p.time(),o)?;Ok(o)}
-    pub fn update_ohlc(&mut self,id:SeriesId,p:Observation<Ohlc>)->Result<UpdateOutcome,ChartError>{self.ensure_domain(p.time())?;let o=match self.series.get_mut(&id){Some(SeriesData::Ohlc(b))=>b.update(p.clone())?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)};self.sync_append(id,p.time(),o)?;Ok(o)}
+    pub fn update_scalar(
+        &mut self,
+        id: SeriesId,
+        observation: Observation<FiniteValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.ensure_domain(observation.time())?;
+        let mut staged = match self.series.get(&id) {
+            Some(SeriesData::Scalar(buffer)) => SeriesData::Scalar(buffer.clone()),
+            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+            None => return Err(ChartError::UnknownSeries),
+        };
+        let outcome = match &mut staged {
+            SeriesData::Scalar(buffer) => buffer.update(observation.clone())?,
+            _ => unreachable!("staged variant is known"),
+        };
+        self.commit_update(id, staged, observation.time(), outcome)?;
+        Ok(outcome)
+    }
+
+    pub fn update_volume(
+        &mut self,
+        id: SeriesId,
+        observation: Observation<VolumeValue>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.ensure_domain(observation.time())?;
+        let mut staged = match self.series.get(&id) {
+            Some(SeriesData::Volume(buffer)) => SeriesData::Volume(buffer.clone()),
+            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+            None => return Err(ChartError::UnknownSeries),
+        };
+        let outcome = match &mut staged {
+            SeriesData::Volume(buffer) => buffer.update(observation.clone())?,
+            _ => unreachable!("staged variant is known"),
+        };
+        self.commit_update(id, staged, observation.time(), outcome)?;
+        Ok(outcome)
+    }
+
+    pub fn update_ohlc(
+        &mut self,
+        id: SeriesId,
+        observation: Observation<Ohlc>,
+    ) -> Result<UpdateOutcome, ChartError> {
+        self.ensure_domain(observation.time())?;
+        let mut staged = match self.series.get(&id) {
+            Some(SeriesData::Ohlc(buffer)) => SeriesData::Ohlc(buffer.clone()),
+            Some(_) => return Err(ChartError::SeriesValueKindMismatch),
+            None => return Err(ChartError::UnknownSeries),
+        };
+        let outcome = match &mut staged {
+            SeriesData::Ohlc(buffer) => buffer.update(observation.clone())?,
+            _ => unreachable!("staged variant is known"),
+        };
+        self.commit_update(id, staged, observation.time(), outcome)?;
+        Ok(outcome)
+    }
 
     pub fn update_scalar_historical(&mut self,id:SeriesId,p:Observation<FiniteValue>)->Result<UpdateOutcome,ChartError>{let mut c=self.series.clone();let o=match c.get_mut(&id){Some(SeriesData::Scalar(b))=>b.update_historical(p)?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)};self.commit(c)?;Ok(o)}
     pub fn update_volume_historical(&mut self,id:SeriesId,p:Observation<VolumeValue>)->Result<UpdateOutcome,ChartError>{let mut c=self.series.clone();let o=match c.get_mut(&id){Some(SeriesData::Volume(b))=>b.update_historical(p)?,Some(_)=>return Err(ChartError::SeriesValueKindMismatch),None=>return Err(ChartError::UnknownSeries)};self.commit(c)?;Ok(o)}
@@ -53,14 +106,55 @@ impl ChartDataLayer {
 
     pub(crate) fn clear(&mut self){self.series.clear();self.indexes.clear();self.domain.clear();}
     fn ensure_domain(&self,t:TimePoint)->Result<(),ChartError>{if self.domain.domain().is_some_and(|d|d!=t.domain()){Err(DataError::MixedTimeDomains.into())}else{Ok(())}}
-    fn sync_append(&mut self,id:SeriesId,t:TimePoint,o:UpdateOutcome)->Result<(),ChartError>{
-        if o!=UpdateOutcome::Appended{return Ok(())}
-        match self.domain.insert(t)?{
-            crate::data::InsertTimeOutcome::Appended=>{for m in self.indexes.values_mut(){m.append_shared_coordinate();}let logical=self.domain.last_index().ok_or(DataError::ObservationTimeNotInSharedDomain)?;let ix=self.series.get(&id).ok_or(ChartError::UnknownSeries)?.len()-1;if !self.indexes.get_mut(&id).is_some_and(|m|m.append_observation(logical,ix)){self.rebuild()?;}}
-            crate::data::InsertTimeOutcome::AlreadyPresent=>{let logical=self.domain.index_of(t).ok_or(DataError::ObservationTimeNotInSharedDomain)?;let ix=self.series.get(&id).ok_or(ChartError::UnknownSeries)?.len()-1;if !self.indexes.get_mut(&id).is_some_and(|m|m.append_observation(logical,ix)){self.rebuild()?;}}
-            crate::data::InsertTimeOutcome::InsertedHistorical=>self.rebuild()?,
-        }Ok(())
+    fn commit_update(
+        &mut self,
+        id: SeriesId,
+        staged: SeriesData,
+        time: TimePoint,
+        outcome: UpdateOutcome,
+    ) -> Result<(), ChartError> {
+        if outcome != UpdateOutcome::Appended {
+            self.series.insert(id, staged);
+            return Ok(());
+        }
+
+        let mut domain = self.domain.clone();
+        let insertion = domain.insert(time)?;
+        let mut indexes = self.indexes.clone();
+
+        match insertion {
+            crate::data::InsertTimeOutcome::Appended => {
+                for index in indexes.values_mut() {
+                    index.append_shared_coordinate();
+                }
+            }
+            crate::data::InsertTimeOutcome::AlreadyPresent => {}
+            crate::data::InsertTimeOutcome::InsertedHistorical => {
+                let mut candidate = self.series.clone();
+                candidate.insert(id, staged);
+                return self.commit(candidate);
+            }
+        }
+
+        let observation_index = staged
+            .len()
+            .checked_sub(1)
+            .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
+        let logical_index = domain
+            .index_of(time)
+            .ok_or(DataError::ObservationTimeNotInSharedDomain)?;
+        let index = indexes.get_mut(&id).ok_or(ChartError::UnknownSeries)?;
+
+        if !index.append_observation(logical_index, observation_index) {
+            return Err(DataError::ObservationTimeNotInSharedDomain.into());
+        }
+
+        self.series.insert(id, staged);
+        self.domain = domain;
+        self.indexes = indexes;
+        Ok(())
     }
+
     fn commit(&mut self,c:BTreeMap<SeriesId,SeriesData>)->Result<(),ChartError>{let(d,i)=Self::build_indexes(&c)?;self.series=c;self.domain=d;self.indexes=i;Ok(())}
     fn build_indexes(s:&BTreeMap<SeriesId,SeriesData>)->Result<(SharedTimeDomain,BTreeMap<SeriesId,SeriesIndexMap>),ChartError>{
         let mut points=Vec::new();for d in s.values(){d.append_times(&mut points)}let domain=SharedTimeDomain::from_time_points(points)?;let mut indexes=BTreeMap::new();
