@@ -207,7 +207,6 @@ fn rebuilding_after_historical_insertion_updates_shifted_indices() {
     );
 }
 
-
 proptest::proptest! {
     #[test]
     fn generated_sparse_series_indexes_are_bidirectionally_consistent(
