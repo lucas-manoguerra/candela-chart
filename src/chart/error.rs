@@ -1,4 +1,5 @@
-use crate::data::DataError;
+use crate::{data::DataError, layout::LayoutError};
+use super::PaneRegistryError;
 use thiserror::Error;
 /// Errors returned by chart ownership and coordinated data operations.
 #[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
@@ -27,4 +28,10 @@ pub enum ChartError {
     ChartRemoved,
     #[error("chart data change revision space is exhausted")]
     DataRevisionExhausted,
+    #[error(transparent)]
+    Pane(#[from] PaneRegistryError),
+    #[error(transparent)]
+    Layout(#[from] LayoutError),
+    #[error("pane identity space is exhausted")]
+    PaneIdExhausted,
 }
