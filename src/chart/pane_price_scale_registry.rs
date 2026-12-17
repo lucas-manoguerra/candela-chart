@@ -188,6 +188,7 @@ impl PanePriceScaleRegistry {
         let target_scale = self.default_scale_for_pane(target_pane)?;
         let (_, pane, scale) = self.series.get_mut(&handle.series_id()).ok_or(PanePriceScaleRegistryError::UnknownSeries)?;
         let previous = (*pane, *scale);
+        if *pane == target_pane { return Ok(previous); }
         *pane = target_pane;
         *scale = target_scale;
         Ok(previous)
