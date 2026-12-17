@@ -1,37 +1,74 @@
 # Development roadmap
 
-This roadmap records the current implementation status of `candela-chart` and the capabilities that remain before broader Supercharts parity can be evaluated. It is a navigation and planning document, not a parity claim. A capability is considered implemented only to the extent stated by its specification and acceptance tests.
+This roadmap tracks the native Rust implementation against a pinned functional reference. It is not a parity claim. The authoritative status snapshot is the [Lightweight Charts v5.3.0 parity matrix](research/lightweight-charts-v5.3-parity-matrix.md); the detailed upstream investigation remains in the [v5.3.0 research baseline](research/lightweight-charts-v5.3-baseline.md).
 
-The pinned functional reference is TradingView Lightweight Charts v5.3.0. The research baseline describes the audited upstream surface and known differences: [Lightweight Charts v5.3.0 research baseline](research/lightweight-charts-v5.3-baseline.md).
+## Product objective
+
+1. Complete observable functional parity with TradingView Lightweight Charts v5.3.0 in Rust.
+2. Improve architecture, memory use, render preparation and performance where profiling demonstrates a benefit.
+3. Extend the engine with built-in technical indicators, a safe custom-indicator contract, and renderer-neutral drawing/analysis semantics.
+4. After the engine foundation, pursue a separate TradingView Supercharts chart-analysis parity program using a separately pinned product reference.
+
+No 100% claim is permitted until every applicable upstream API/behavior has evidence of implementation and conformance, or an intentional deviation has been explicitly accepted.
 
 ## Ownership boundary
 
-`candela-chart` owns reusable, renderer-neutral chart-domain behavior: data and time domains, scales, viewport calculations, layout geometry, scene descriptions, series geometry, annotations, and toolkit-independent interaction policies. It must not depend on GPUI, a desktop application, a windowing system, or a concrete graphics backend.
+`candela-chart` owns reusable renderer-neutral behavior: data/time domains, chart/series/pane model, scales, viewport, layout, geometry, scene descriptions, indicator calculations/contracts, drawing objects, hit testing, and toolkit-independent interaction policies.
 
-`candela` owns desktop/application responsibilities: GPUI event adaptation, window and workspace composition, provider and market data integration, application state, persistence, and rendering `candela-chart` scenes through its native backend. Frontend integration work belongs in `candela`, not in this crate. See the [Candela Desktop repository](https://github.com/lucas-manoguerra/candela).
+`candela` owns GPUI event adaptation, window/workspace composition, native rendering/backend resources, provider/market-data integration, app state, persistence, and native user workflows such as indicator browser/configuration, Draw toolbar, object tree and workspace controls. The engine must not depend on GPUI, a windowing system or a concrete graphics backend.
 
-## Capability status
+## Evidence-backed current foundation
 
-| Area | Implemented in `candela-chart` | Remaining work |
+| Area | Existing foundation | Current limitation |
 |---|---|---|
-| Data model and shared time domain | Validated time/value types, ordered series observations, shared time domain, logical indices, and per-series index maps. See [series data contract](specifications/series-data-contract.md), [shared time domain](specifications/shared-time-domain.md), and [series index map](specifications/series-index-map.md). | Define and test any additional update semantics only when required by a concrete upstream behavior or product requirement. |
-| Horizontal scale and viewport | Logical/pixel transform, visible logical range, stateful viewport, fit-content, spacing constraints, data-derived scroll bounds, fixed-edge constraints, right-offset modes, right-bar-stays-on-scroll, and append compensation. See [horizontal transform](specifications/horizontal-scale-transform.md), [viewport state](specifications/horizontal-viewport-state.md), [scroll bounds](specifications/horizontal-viewport-scroll-bounds.md), [edge constraints](specifications/horizontal-viewport-edge-constraints.md), [right offset](specifications/horizontal-viewport-right-offset.md), and [data updates](specifications/horizontal-viewport-data-updates.md). | Active horizontal scroll/scale transition snapshot compensation is implemented through a caller-owned renderer-neutral snapshot; see [horizontal viewport data updates](specifications/horizontal-viewport-data-updates.md). SharedTimeDomain/TimeScale already return explicit empty results for data-backed queries. Caller-owned viewport retention and frontend gesture gating across empty/populated transitions are specified in [horizontal viewport empty-domain composition](specifications/horizontal-viewport-empty-domain.md). Running animation compensation and kinetic scrolling remain unimplemented. Pointer lifecycle and event routing remain frontend/caller responsibilities. |
-| Time and price scales | Time-coordinate mapping and tick candidates; price transforms (normal, logarithmic, percentage, indexed), autoscaling, visible-range aggregation, price ticks/formatting/locales, price-axis labels and collision layout, and renderer-independent vertical scale interaction state/input routing. See [time mapping](specifications/time-scale-coordinate-mapping.md), [price mapping](specifications/price-scale-coordinate-mapping.md), [autoscaling](specifications/price-scale-autoscaling.md), [price tick marks](specifications/price-tick-marks.md), [price formatting](specifications/price-formatting.md), and [price-scale interactions](specifications/price-scale-interactions.md). | Full CLDR localization and adaptive precision remain future work. Platform-specific input adaptation remains frontend work. |
-| Layout and render scene | Renderer-neutral scene primitives, pane geometry, grid, time/price axes, renderer-measured time-axis label collision layout, price-axis label layout, axis markers, and price-line title/annotation scenes. See [pane layout](specifications/pane-layout.md), [chart grid](specifications/chart-grid.md), [time-axis scene](specifications/time-axis-scene.md), [time-axis label collision](specifications/time-axis-label-collision-layout.md), [price-axis scene](specifications/price-axis-scene.md), and [price-axis label layout](specifications/price-axis-label-layout.md). | Concrete renderer integration, font/resource management, clipping and invalidation policy belong to consuming frontends. Golden-image testing requires a concrete renderer. |
-| Built-in series geometry | Renderer-neutral straight/step-after line, area, baseline, histogram, OHLC bar, and candlestick scene builders. See [line series](specifications/line-series.md), [baseline series](specifications/baseline-series.md), [OHLC bars](specifications/ohlc-bars.md), [OHLC candlesticks](specifications/ohlc-candlesticks.md), and [histograms](specifications/histograms.md). | The renderer-neutral custom-series extension contract is defined in [custom series extension](specifications/custom-series-extension.md). Additional built-in series types require separate specifications and acceptance criteria. Backend-specific rasterization remains outside this crate. |
-| Crosshair and pointer-independent interaction | Crosshair state and modes (Normal, Magnet, MagnetOhlc, Hidden), exact per-series data resolution, renderer-neutral crosshair scene, vertical magnet candidate selection, and optional visible-series logical-index snapping. See [crosshair state](specifications/crosshair-state.md), [data resolution](specifications/crosshair-data-resolution.md), [crosshair scene](specifications/crosshair-scene.md), [magnet selection](specifications/crosshair-magnet-selection.md), and [visible-index snapping](specifications/crosshair-visible-index-snap.md). | Horizontal pointer/gesture lifecycle, touch and keyboard interaction, kinetic scrolling, and cross-chart synchronization remain separate work. Synchronization needs a dedicated behavioral specification before implementation. |
-| Annotations and drawing | Renderer-neutral price-line contracts, collections, coordinate resolution, hit testing, and pointer-captured editing primitives. See [custom price line](specifications/custom-price-line.md) and the drawing module contracts. | Broader drawing-tool catalogs, persistence formats, and application-level tool UX require separate scope and ownership decisions. |
-| Multi-pane and built-in indicators | Weighted pane layout geometry, per-pane plot/axis regions, reusable per-series scale resolution, Wilder RSI, simple and exponential moving averages, and MACD calculations with timestamp-aligned outputs. See [built-in indicator calculations](specifications/built-in-indicators.md). | Indicator catalogs/configuration UI, richer pane orchestration and resizing policy, cross-chart synchronization, and additional advanced overlays are not claimed as complete. |
-| Performance and hardening | Unit, integration, and documentation tests; deterministic scale tests; benchmark targets compiled in CI. See [benchmark development guide](development/benchmarks.md) and [ADR-0029](decisions/0029-divan-benchmarking.md). | Run and analyze representative benchmarks on controlled hardware, establish baselines before thresholds, add renderer-level visual tests when a backend is available, and continue API/MSRV review. Do not optimize speculatively. |
+| Data/time | Validated time/value types, ordered buffers, shared time domain and per-series index map | No chart-owned atomic data layer or complete series lifecycle |
+| Horizontal scale | Coordinate transforms, visible ranges, viewport, fit/spacing, scroll bounds, edge constraints, right-offset modes and append compensation | No complete chart API, event subscriptions, kinetic/animated lifecycle or custom horizontal scale |
+| Price scale | Normal/log/percentage/indexed transforms, autoscale aggregation/coordinator, ticks, formatting, axis layout and interaction primitives | No chart-owned per-pane left/right/overlay scale registry or full public API |
+| Layout/scenes | Pane geometry, grid, axes, labels, markers and renderer-neutral scenes | No runtime chart/pane lifecycle, unified invalidation or concrete renderer |
+| Series | Scene builders for candlestick, OHLC bar, line, area, baseline and histogram | No complete chart-owned series API/options/data lifecycle |
+| Interaction | Crosshair modes, magnet selection, data resolution, price-line and price-scale routers | No unified event bus, full pointer/touch lifecycle, chart synchronization or kinetic scroll |
+| Extensions/drawing | Custom-series specification, price lines, drawing model/registry/editing and hit testing | Upstream primitive/custom-series lifecycle incomplete; drawing catalog belongs to separate product extension inventory |
+| Indicators | Wilder RSI, SMA, EMA and MACD calculations | No catalog/configuration, custom-indicator extension or engine pane orchestration |
+| Performance | Allocation-aware scene composition, visible-range/index primitives, Divan benchmark and property-test foundation | Only narrow benchmark coverage; no chart invalidation/conflation architecture or controlled baseline suite |
 
-## Work sequencing
+See the parity matrix for row-level status, references, test evidence and missing behavior. Existing module names are not evidence of complete API parity.
 
-1. Close documentation/specification gaps before implementing a capability whose behavior is not yet explicit.
-2. Prefer small, independently testable renderer-neutral contracts in this repository.
-3. Keep platform events, application orchestration, and native rendering in `candela`.
-4. For each increment, create an issue with scope, ownership, dependencies, and observable acceptance criteria; reserve it before editing and deliver one focused pull request.
-5. Re-audit the pinned v5.3.0 reference and record intentional deviations. Do not infer parity from a list of implemented components.
+## Delivery strategy
 
-## Explicit non-goals
+Use **large cohesive subsystem PRs**. Each should include the implementation slice, specification, deterministic/unit/integration tests, docs and relevant benchmarks. Avoid one PR per trivial method, but keep independent ownership boundaries separate. A feature is not complete when only its geometry primitive exists: lifecycle, options, updates, errors, events, and observable behavior must be covered.
 
-This roadmap does not promise complete Lightweight Charts v5.3.0 parity, full Supercharts parity, a particular rendering backend, or a fixed delivery schedule. Pending areas must be researched and specified before implementation; new work should not duplicate capabilities already covered by the linked specifications.
+Dependency-ordered milestones:
+
+1. Chart model, data layer and series lifecycle.
+2. Complete built-in series data/options/defaults/markers/visibility/order.
+3. Time-scale API, subscriptions, transitions and resize behavior.
+4. Price-scale registry/API, per-pane overlays and series binding.
+5. Pane runtime lifecycle, movement and resizing.
+6. Unified events, crosshair, pointer/touch gestures and chart synchronization.
+7. Custom series, series/pane primitives and extension lifecycle.
+8. Complete options, formatting, localization, visual behavior and export snapshot.
+9. Invalidation, visible-range preparation, conflation, resource lifecycle and representative performance benchmarks.
+10. Built-in/custom indicator contracts and drawing-tool semantics.
+11. Separately pinned Supercharts analysis-only matrix and application workflows.
+
+The current Phase 0 task is [#102](https://github.com/lucas-manoguerra/candela-chart/issues/102). Parent program: [#101](https://github.com/lucas-manoguerra/candela-chart/issues/101).
+
+## Dependency policy
+
+Prefer mature Rust crates where they provide a real domain capability, but do not accumulate dependencies speculatively. For every addition, assess license, maintenance, Rust 1.100.1 MSRV, feature/dependency footprint, allocation/runtime behavior, ownership boundary and benchmarked benefit. Current dependencies are euclid, jiff and thiserror; dev dependencies are divan and proptest. Candidate evaluations are tracked in the parity matrix. No GUI, windowing, GPU or concrete rendering dependency belongs here.
+
+## Product extensions and exclusions
+
+The chart engine will eventually provide built-in technical indicators, a deterministic typed custom-indicator extension API, multiple outputs/panes/scales, and renderer-neutral drawing object semantics. Candela provides the native indicator browser/configuration UI, Draw toolbar, shortcuts, object management and workspace workflows.
+
+Explicit product exclusions: order execution/routing, brokerage trading connectivity, positions/orders management, paper trading/simulation, Replay/Bar Replay, strategy execution and backtesting. Market-data ingestion remains a separate Candela subsystem.
+
+## Validation gate
+
+- Rust 1.100.1 workspace tests, Clippy `-D warnings`, fmt, docs and diff check.
+- Property tests for transforms, ordering, updates, range boundaries and state transitions.
+- Public API integration tests for lifecycle, subscriptions and error behavior.
+- Golden-image tests in the consuming renderer repository when available.
+- Lifecycle/resource tests for chart, series, pane, primitive and subscription teardown.
+- Benchmarks for large histories, dense visible windows, frequent updates, many series/panes, crosshair, drawing hit tests and scene composition.
+- No speculative optimization: establish representative workloads and profile before adding caches, parallelism, arenas or conflation.
