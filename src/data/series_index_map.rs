@@ -205,6 +205,59 @@ impl SeriesIndexMap {
         self.observation_to_logical.iter().copied().enumerate()
     }
 
+    /// Appends one new coordinate at the tail of the shared domain.
+    ///
+    /// The supplied index must equal the current shared-domain length. This
+    /// keeps the mapping append-only; historical insertions require rebuilding
+    /// the map because they shift existing logical indices.
+    pub fn try_append_shared_coordinate(
+        &mut self,
+        logical_index: LogicalIndex,
+    ) -> Result<(), DataError> {
+        let expected = i64::try_from(self.logical_to_observation.len())
+            .map_err(|_| DataError::InvalidSeriesIndexMapAppend)?;
+        if logical_index.get() != expected {
+            return Err(DataError::InvalidSeriesIndexMapAppend);
+        }
+        self.logical_to_observation.push(None);
+        Ok(())
+    }
+
+    /// Appends one series observation at an existing, previously unmapped
+    /// shared coordinate.
+    ///
+    /// Observation positions must be contiguous, and logical coordinates must
+    /// be strictly later than the series' previous observation. A coordinate
+    /// may be appended to the shared domain without an observation for this
+    /// series; another series can therefore map it later.
+    pub fn try_append_observation(
+        &mut self,
+        logical_index: LogicalIndex,
+        observation_index: usize,
+    ) -> Result<(), DataError> {
+        if observation_index != self.observation_to_logical.len()
+            || self
+                .observation_to_logical
+                .last()
+                .is_some_and(|previous| *previous >= logical_index)
+        {
+            return Err(DataError::InvalidSeriesIndexMapAppend);
+        }
+        let shared_index = usize::try_from(logical_index.get())
+            .map_err(|_| DataError::InvalidSeriesIndexMapAppend)?;
+        let Some(slot) = self.logical_to_observation.get_mut(shared_index) else {
+            return Err(DataError::InvalidSeriesIndexMapAppend);
+        };
+        if slot.is_some() {
+            return Err(DataError::InvalidSeriesIndexMapAppend);
+        }
+        *slot = Some(observation_index);
+        self.observation_to_logical.push(logical_index);
+        Ok(())
+    }
+
+    // Internal fast path used by ChartDataLayer after it has validated the
+    // complete multi-series append transaction.
     pub(crate) fn append_shared_coordinate(&mut self) {
         self.logical_to_observation.push(None);
     }
@@ -239,6 +292,7 @@ impl SeriesIndexMap {
                 .is_some_and(Option::is_none)
         }
     }
+
     pub(crate) fn append_observation(
         &mut self,
         logical_index: LogicalIndex,
