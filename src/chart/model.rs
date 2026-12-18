@@ -1,7 +1,8 @@
 use super::{
-    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, ChartDataLayer, ChartError, ChartId, DataChangeBatch,
-    LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement, SeriesDefinition,
-    SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
+    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, ChartDataLayer, ChartError,
+    ChartId, DataChangeBatch, LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement,
+    SeriesDefinition, SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate,
+    SeriesValueKind,
 };
 use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 use crate::{
