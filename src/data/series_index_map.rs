@@ -236,7 +236,10 @@ impl SeriesIndexMap {
         observation_index: usize,
     ) -> Result<(), DataError> {
         if observation_index != self.observation_to_logical.len()
-            || self.observation_to_logical.last().is_some_and(|previous| *previous >= logical_index)
+            || self
+                .observation_to_logical
+                .last()
+                .is_some_and(|previous| *previous >= logical_index)
         {
             return Err(DataError::InvalidSeriesIndexMapAppend);
         }
