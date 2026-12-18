@@ -110,6 +110,7 @@ impl ChartModel {
                 Ok((
                     scale.id(),
                     scale.options(),
+                    scale.state().is_auto_scale_enabled(),
                     self.price_scales
                         .series_for_scale(scale.id())
                         .map_err(ChartError::PriceScale)?
@@ -120,14 +121,18 @@ impl ChartModel {
             .collect::<Result<Vec<_>, ChartError>>()?;
 
         let mut updates = Vec::with_capacity(memberships.len());
-        for (scale_id, options, handles) in memberships {
-            let mut sources = Vec::with_capacity(handles.len());
-            for handle in handles {
-                let source = self
-                    .data
-                    .price_scale_source(handle.series_id(), options.source_margins())
-                    .ok_or(ChartError::SeriesPriceScaleSourceMissing)?;
-                sources.push(source);
+        for (scale_id, options, auto_scale_enabled, handles) in memberships {
+            // Manual scales must not resolve data sources: they preserve their
+            // selected range and deliberately skip all autoscale source work.
+            let mut sources = Vec::with_capacity(if auto_scale_enabled { handles.len() } else { 0 });
+            if auto_scale_enabled {
+                for handle in handles {
+                    let source = self
+                        .data
+                        .price_scale_source(handle.series_id(), options.source_margins())
+                        .ok_or(ChartError::SeriesPriceScaleSourceMissing)?;
+                    sources.push(source);
+                }
             }
             let source_refs: Vec<&dyn crate::scale::PriceScaleAutoRangeSource> = sources
                 .iter()
