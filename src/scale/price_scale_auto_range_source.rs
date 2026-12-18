@@ -44,7 +44,7 @@ pub struct SeriesPriceScaleSource<'a, T> {
 
 impl<'a, T: ChartValue> SeriesPriceScaleSource<'a, T> {
     /// Creates a visible series source with explicit pixel margins.
-    pub const fn new(
+    pub fn new(
         series: &'a SeriesBuffer<T>,
         index_map: &'a SeriesIndexMap,
         margins: PriceScalePixelMargins,
