@@ -1,4 +1,5 @@
 use super::{PanePriceScaleRegistryError, PaneRegistryError};
+use crate::scale::PriceScaleAutoRangeCoordinatorError;
 use crate::{data::DataError, layout::LayoutError};
 use thiserror::Error;
 /// Errors returned by chart ownership and coordinated data operations.
@@ -14,6 +15,8 @@ pub enum ChartError {
     ForeignSeriesHandle,
     #[error("series handle is no longer present in this chart")]
     UnknownSeries,
+    #[error("series ownership has no matching data or index-map source")]
+    SeriesPriceScaleSourceMissing,
     #[error("series kind does not accept the selected value kind")]
     SeriesValueKindMismatch,
     #[error("series order must contain every current handle exactly once")]
@@ -36,4 +39,6 @@ pub enum ChartError {
     PaneIdExhausted,
     #[error(transparent)]
     PriceScale(#[from] PanePriceScaleRegistryError),
+    #[error(transparent)]
+    PriceScaleAutoRange(#[from] PriceScaleAutoRangeCoordinatorError),
 }

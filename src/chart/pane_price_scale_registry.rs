@@ -118,6 +118,22 @@ impl PanePriceScaleRegistry {
         }
     }
 
+    pub fn scales_mut(&mut self) -> impl Iterator<Item = &mut PanePriceScale> {
+        self.scales.values_mut()
+    }
+
+    pub fn series_for_scale(
+        &self,
+        scale: PriceScaleId,
+    ) -> Result<impl Iterator<Item = SeriesHandle> + '_, PanePriceScaleRegistryError> {
+        self.scale(scale)?;
+        Ok(self
+            .series
+            .values()
+            .filter(move |(_, _, assigned)| *assigned == scale)
+            .map(|(handle, _, _)| *handle))
+    }
+
     pub fn scales(&self) -> impl Iterator<Item = &PanePriceScale> {
         self.scales.values()
     }

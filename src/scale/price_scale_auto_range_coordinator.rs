@@ -6,7 +6,7 @@ use super::{
 };
 
 /// Errors raised while resolving visible sources and coordinating autoscaling.
-#[derive(Clone, Copy, Debug, Error, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Error, PartialEq)]
 pub enum PriceScaleAutoRangeCoordinatorError {
     #[error(transparent)]
     TimeScale(#[from] TimeScaleError),

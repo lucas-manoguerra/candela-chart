@@ -1,6 +1,6 @@
 use crate::{
-    data::{SeriesBuffer, SeriesIndexMap},
-    values::PriceValue,
+    data::{Observation, SeriesBuffer, SeriesIndexMap},
+    values::{ChartValue, PriceValue},
 };
 
 use super::{
@@ -36,21 +36,35 @@ pub trait PriceScaleAutoRangeSource {
 /// same-length replacements. The coordinator detects domain-length mismatches,
 /// but the current snapshot contract cannot identify different equal-length domains.
 pub struct SeriesPriceScaleSource<'a, T> {
-    series: &'a SeriesBuffer<T>,
+    observations: &'a [Observation<T>],
     index_map: &'a SeriesIndexMap,
     margins: PriceScalePixelMargins,
     visible: bool,
 }
 
-impl<'a, T> SeriesPriceScaleSource<'a, T> {
+impl<'a, T: ChartValue> SeriesPriceScaleSource<'a, T> {
     /// Creates a visible series source with explicit pixel margins.
-    pub const fn new(
+    pub fn new(
         series: &'a SeriesBuffer<T>,
         index_map: &'a SeriesIndexMap,
         margins: PriceScalePixelMargins,
     ) -> Self {
         Self {
-            series,
+            observations: series.observations(),
+            index_map,
+            margins,
+            visible: true,
+        }
+    }
+
+    /// Creates a source from an immutable observation snapshot.
+    pub const fn from_observations(
+        observations: &'a [Observation<T>],
+        index_map: &'a SeriesIndexMap,
+        margins: PriceScalePixelMargins,
+    ) -> Self {
+        Self {
+            observations,
             index_map,
             margins,
             visible: true,
@@ -81,6 +95,11 @@ impl<T: PriceValue> PriceScaleAutoRangeSource for SeriesPriceScaleSource<'_, T> 
         &self,
         visible: VisibleLogicalRange,
     ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
-        VisibleSeriesPriceRange::calculate(self.series, self.index_map, visible, self.margins)
+        VisibleSeriesPriceRange::calculate_observations(
+            self.observations,
+            self.index_map,
+            visible,
+            self.margins,
+        )
     }
 }

@@ -1,5 +1,5 @@
 use crate::{
-    data::{LogicalIndex, SeriesBuffer, SeriesIndexMap},
+    data::{LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap},
     values::PriceValue,
 };
 
@@ -30,7 +30,17 @@ impl VisibleSeriesPriceRange {
         visible: VisibleLogicalRange,
         margins: PriceScalePixelMargins,
     ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
-        if index_map.observation_count() != series.len() {
+        Self::calculate_observations(series.observations(), index_map, visible, margins)
+    }
+
+    /// Calculates a visible contribution from an immutable observation snapshot.
+    pub fn calculate_observations<T: PriceValue>(
+        observations: &[Observation<T>],
+        index_map: &SeriesIndexMap,
+        visible: VisibleLogicalRange,
+        margins: PriceScalePixelMargins,
+    ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
+        if index_map.observation_count() != observations.len() {
             return Err(PriceScaleError::SeriesIndexMapMismatch);
         }
 
@@ -40,7 +50,7 @@ impl VisibleSeriesPriceRange {
         let Some(first_observation) = index_map.first_observation_at_or_after(from) else {
             return Ok(None);
         };
-        let Some(base_value) = series.observations()[first_observation..]
+        let Some(base_value) = observations[first_observation..]
             .iter()
             .find_map(|observation| observation.value_ref().map(PriceValue::reference_value))
         else {
@@ -54,7 +64,7 @@ impl VisibleSeriesPriceRange {
             .observation_range(from, to)
             .ok_or(PriceScaleError::InvalidObservationRange)?;
         let mut accumulator = PriceRangeAccumulator::default();
-        accumulator.include_observations(series.observations(), visible_observations)?;
+        accumulator.include_observations(observations, visible_observations)?;
 
         let Some(bounds) = accumulator.finish() else {
             return Ok(None);
