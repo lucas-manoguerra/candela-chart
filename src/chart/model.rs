@@ -1,7 +1,8 @@
 use super::{
-    ChartDataChange, ChartDataChangeKind, ChartDataLayer, ChartError, ChartId, DataChangeBatch,
-    LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement, SeriesDefinition,
-    SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
+    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, ChartDataLayer, ChartError,
+    ChartId, DataChangeBatch, LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement,
+    SeriesDefinition, SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate,
+    SeriesValueKind,
 };
 use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 use crate::{
@@ -13,8 +14,19 @@ use crate::{
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
 
+/// Last successful autoscale inputs for one independent price scale.
+#[derive(Clone, Debug, PartialEq)]
+struct PriceScaleAutoRangeCache {
+    data_revision: u64,
+    domain_len: usize,
+    visible_range: Option<(u64, u64)>,
+    visible_series: Vec<SeriesHandle>,
+    min_move_bits: u64,
+    edge_mark_padding_bits: u64,
+}
+
 /// Stateful owner for one renderer-neutral chart instance.
-#[derive(Debug, PartialEq)]
+#[derive(Debug)]
 pub struct ChartModel {
     id: ChartId,
     next_series_id: u64,
@@ -27,7 +39,24 @@ pub struct ChartModel {
     panes: super::PaneRegistry,
     next_pane_id: u64,
     price_scales: super::PanePriceScaleRegistry,
+    auto_range_cache: BTreeMap<PriceScaleId, PriceScaleAutoRangeCache>,
 }
+impl PartialEq for ChartModel {
+    fn eq(&self, other: &Self) -> bool {
+        self.id == other.id
+            && self.next_series_id == other.next_series_id
+            && self.series == other.series
+            && self.order == other.order
+            && self.data == other.data
+            && self.data_revision == other.data_revision
+            && self.data_changes == other.data_changes
+            && self.removed == other.removed
+            && self.panes == other.panes
+            && self.next_pane_id == other.next_pane_id
+            && self.price_scales == other.price_scales
+    }
+}
+
 impl ChartModel {
     pub fn new() -> Result<Self, ChartError> {
         let id = ChartId::allocate()?;
@@ -48,6 +77,7 @@ impl ChartModel {
                 PaneId::new(1),
                 PriceScaleOptions::default(),
             ),
+            auto_range_cache: BTreeMap::new(),
         })
     }
     pub const fn id(&self) -> ChartId {
@@ -78,6 +108,7 @@ impl ChartModel {
         id: PriceScaleId,
     ) -> Result<&mut crate::scale::PriceScaleState, ChartError> {
         self.active()?;
+        self.auto_range_cache.remove(&id);
         self.price_scales
             .scale_mut(id)
             .map(|scale| scale.state_mut())
@@ -102,6 +133,11 @@ impl ChartModel {
             self.validate(*handle)?;
             visible_ids.insert(handle.series_id());
         }
+        let domain_len = time_scale.len();
+        let visible_range = time_scale
+            .visible_logical_range()
+            .map_err(crate::scale::PriceScaleAutoRangeCoordinatorError::from)?
+            .map(|range| (range.from().get().to_bits(), range.to().get().to_bits()));
 
         let memberships = self
             .price_scales
@@ -122,18 +158,52 @@ impl ChartModel {
 
         let mut updates = Vec::with_capacity(memberships.len());
         for (scale_id, options, auto_scale_enabled, handles) in memberships {
-            // Manual scales must not resolve data sources: they preserve their
-            // selected range and deliberately skip all autoscale source work.
-            let mut sources =
-                Vec::with_capacity(if auto_scale_enabled { handles.len() } else { 0 });
-            if auto_scale_enabled {
-                for handle in handles {
-                    let source = self
-                        .data
-                        .price_scale_source(handle.series_id(), options.source_margins())
-                        .ok_or(ChartError::SeriesPriceScaleSourceMissing)?;
-                    sources.push(source);
+            if !auto_scale_enabled {
+                self.auto_range_cache.remove(&scale_id);
+                continue;
+            }
+
+            let cache_inputs_match = self.auto_range_cache.get(&scale_id).is_some_and(|cache| {
+                cache.domain_len == domain_len
+                    && cache.visible_range == visible_range
+                    && cache.visible_series == handles
+                    && cache.min_move_bits == min_move.to_bits()
+                    && cache.edge_mark_padding_bits == edge_mark_padding.to_bits()
+            });
+            if cache_inputs_match {
+                let cached_revision = self.auto_range_cache[&scale_id].data_revision;
+                let changes = self.data_changes_since(cached_revision);
+                let affected = changes.history_truncated()
+                    || changes.changes().iter().any(|change| {
+                        change.domain_change() != ChartDataDomainChange::Unchanged
+                            || change
+                                .series()
+                                .iter()
+                                .any(|changed| handles.contains(changed))
+                    });
+                if !affected {
+                    self.auto_range_cache.insert(
+                        scale_id,
+                        PriceScaleAutoRangeCache {
+                            data_revision: self.data_revision,
+                            domain_len,
+                            visible_range,
+                            visible_series: handles,
+                            min_move_bits: min_move.to_bits(),
+                            edge_mark_padding_bits: edge_mark_padding.to_bits(),
+                        },
+                    );
+                    continue;
                 }
+            }
+
+            let mut sources = Vec::with_capacity(handles.len());
+            for handle in &handles {
+                let source = self
+                    .data
+                    .price_scale_source(handle.series_id(), options.source_margins())
+                    .ok_or(ChartError::SeriesPriceScaleSourceMissing)?;
+                sources.push(source);
             }
             let source_refs: Vec<&dyn crate::scale::PriceScaleAutoRangeSource> = sources
                 .iter()
@@ -152,6 +222,17 @@ impl ChartModel {
             )? {
                 updates.push((scale_id, update));
             }
+            self.auto_range_cache.insert(
+                scale_id,
+                PriceScaleAutoRangeCache {
+                    data_revision: self.data_revision,
+                    domain_len,
+                    visible_range,
+                    visible_series: handles,
+                    min_move_bits: min_move.to_bits(),
+                    edge_mark_padding_bits: edge_mark_padding.to_bits(),
+                },
+            );
         }
         Ok(updates)
     }
@@ -173,7 +254,9 @@ impl ChartModel {
         self.active()?;
         self.price_scales
             .remove_scale(scale)
-            .map_err(ChartError::PriceScale)
+            .map_err(ChartError::PriceScale)?;
+        self.auto_range_cache.remove(&scale);
+        Ok(())
     }
 
     pub fn set_series_price_scale(
@@ -229,9 +312,18 @@ impl ChartModel {
         {
             return Err(ChartError::Pane(super::PaneRegistryError::PaneNotEmpty));
         }
+        let removed_scales: Vec<_> = self
+            .price_scales
+            .scales()
+            .filter(|scale| scale.pane() == pane)
+            .map(|scale| scale.id())
+            .collect();
         self.price_scales
             .remove_pane(pane)
             .map_err(ChartError::PriceScale)?;
+        for scale in removed_scales {
+            self.auto_range_cache.remove(&scale);
+        }
         self.panes.remove_pane(pane).map_err(ChartError::Pane)
     }
 
@@ -763,6 +855,7 @@ impl ChartModel {
             let _ = self.panes.unregister_series(handle);
         }
         self.data.clear();
+        self.auto_range_cache.clear();
         self.series.clear();
         self.order.clear();
         self.removed = true

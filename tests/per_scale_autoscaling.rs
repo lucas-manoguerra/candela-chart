@@ -240,3 +240,175 @@ fn manual_scale_skips_source_resolution_and_preserves_its_range() {
     );
     assert!(!updates.iter().any(|(id, _)| *id == manual_scale));
 }
+
+#[test]
+fn autoscale_cache_invalidates_only_the_scale_with_changed_visible_data() {
+    let mut chart = ChartModel::new().unwrap();
+    let first = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    let second = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    chart
+        .set_scalar_data(first, values([10.0, 11.0, 12.0]))
+        .unwrap();
+    chart
+        .set_scalar_data(second, values([900.0, 1_000.0, 1_100.0]))
+        .unwrap();
+
+    let second_scale = chart
+        .add_price_scale(
+            chart.panes().primary_pane(),
+            PriceAxisSide::Left,
+            PriceScaleOptions::default(),
+        )
+        .unwrap();
+    chart.set_series_price_scale(second, second_scale).unwrap();
+
+    let domain = chart.data().shared_time_domain().clone();
+    let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let time_scale = TimeScale::new(&domain, &viewport).unwrap();
+    let initial = chart
+        .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
+        .unwrap();
+    assert_eq!(initial.len(), 2);
+
+    chart
+        .update_scalar(
+            second,
+            Observation::value(date(3), FiniteValue::new(1_200.0).unwrap()).unwrap(),
+        )
+        .unwrap();
+    let changed_second = chart
+        .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
+        .unwrap();
+    assert_eq!(changed_second.len(), 1);
+    assert_eq!(changed_second[0].0, second_scale);
+
+    assert!(
+        chart
+            .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
+            .unwrap()
+            .is_empty()
+    );
+
+    chart
+        .update_scalar(
+            first,
+            Observation::value(date(3), FiniteValue::new(13.0).unwrap()).unwrap(),
+        )
+        .unwrap();
+    let changed_first = chart
+        .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
+        .unwrap();
+    assert_eq!(changed_first.len(), 1);
+    assert_eq!(
+        changed_first[0].0,
+        chart.price_scales().scale_for_series(first).unwrap()
+    );
+}
+
+#[test]
+fn autoscale_cache_invalidates_on_viewport_and_manual_reset() {
+    let mut chart = ChartModel::new().unwrap();
+    let series = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    chart
+        .set_scalar_data(series, values([10.0, 11.0, 12.0]))
+        .unwrap();
+    let scale = chart.price_scales().scale_for_series(series).unwrap();
+
+    let domain = chart.data().shared_time_domain().clone();
+    let first_viewport =
+        HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let first_time_scale = TimeScale::new(&domain, &first_viewport).unwrap();
+    assert_eq!(
+        chart
+            .recalculate_price_scale_auto_ranges(&first_time_scale, &[series], 0.01, 0.0)
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let second_viewport =
+        HorizontalViewport::new(24.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let second_time_scale = TimeScale::new(&domain, &second_viewport).unwrap();
+    assert_eq!(
+        chart
+            .recalculate_price_scale_auto_ranges(&second_time_scale, &[series], 0.01, 0.0)
+            .unwrap()
+            .len(),
+        1
+    );
+
+    let selected = candela_chart::scale::PriceScaleRange::new(-20.0, 20.0).unwrap();
+    let state = chart.price_scale_state_mut(scale).unwrap();
+    state.set_manual_range(selected);
+    state.reset_auto_scale();
+    assert_eq!(
+        chart
+            .recalculate_price_scale_auto_ranges(&second_time_scale, &[series], 0.01, 0.0)
+            .unwrap()
+            .len(),
+        1
+    );
+}
+
+#[test]
+fn shared_domain_extension_invalidates_every_scale_even_with_same_visible_interval() {
+    let mut chart = ChartModel::new().unwrap();
+    let first = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    let second = chart
+        .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
+        .unwrap();
+    chart
+        .set_scalar_data(first, values([10.0, 11.0, 12.0]))
+        .unwrap();
+    chart
+        .set_scalar_data(second, values([900.0, 1_000.0, 1_100.0]))
+        .unwrap();
+
+    let second_scale = chart
+        .add_price_scale(
+            chart.panes().primary_pane(),
+            PriceAxisSide::Left,
+            PriceScaleOptions::default(),
+        )
+        .unwrap();
+    chart.set_series_price_scale(second, second_scale).unwrap();
+
+    let domain = chart.data().shared_time_domain().clone();
+    let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let time_scale = TimeScale::new(&domain, &viewport).unwrap();
+    assert_eq!(
+        chart
+            .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
+            .unwrap()
+            .len(),
+        2
+    );
+
+    chart
+        .update_scalar(
+            second,
+            Observation::value(date(4), FiniteValue::new(1_200.0).unwrap()).unwrap(),
+        )
+        .unwrap();
+
+    let updated_domain = chart.data().shared_time_domain().clone();
+    let same_visible_viewport =
+        HorizontalViewport::new(18.0, 6.0, -1.0, updated_domain.last_index().unwrap()).unwrap();
+    assert_eq!(
+        viewport.visible_range().unwrap(),
+        same_visible_viewport.visible_range().unwrap()
+    );
+    let same_visible_time_scale = TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
+    let updates = chart
+        .recalculate_price_scale_auto_ranges(&same_visible_time_scale, &[first, second], 0.01, 0.0)
+        .unwrap();
+    assert_eq!(updates.len(), 2);
+}
