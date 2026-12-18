@@ -2,7 +2,7 @@ use candela_chart::{
     chart::{ChartModel, PriceAxisSide, SeriesKind, SeriesValueKind},
     data::Observation,
     scale::{
-        HorizontalViewport, PriceAxisSide, PriceScaleMode, PriceScaleOptions,
+        HorizontalViewport, PriceScaleMode, PriceScaleOptions,
         PriceScalePixelMargins, TimeScale,
     },
     time::{CalendarDate, TimePoint},
@@ -31,8 +31,12 @@ fn autoscaling_uses_only_visible_series_assigned_to_each_scale() {
     let second = chart
         .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
         .unwrap();
-    chart.set_scalar_data(first, values([10.0, 11.0, 12.0])).unwrap();
-    chart.set_scalar_data(second, values([900.0, 1_000.0, 1_100.0])).unwrap();
+    chart
+        .set_scalar_data(first, values([10.0, 11.0, 12.0]))
+        .unwrap();
+    chart
+        .set_scalar_data(second, values([900.0, 1_000.0, 1_100.0]))
+        .unwrap();
 
     let pane = chart.panes().primary_pane();
     let second_scale = chart
@@ -46,7 +50,8 @@ fn autoscaling_uses_only_visible_series_assigned_to_each_scale() {
     chart.set_series_price_scale(second, second_scale).unwrap();
 
     let domain = chart.data().shared_time_domain();
-    let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let viewport =
+        HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
     let time_scale = TimeScale::new(domain, &viewport).unwrap();
 
     let updates = chart
@@ -82,8 +87,12 @@ fn hidden_series_does_not_contribute_and_empty_scale_keeps_its_own_range() {
     let second = chart
         .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
         .unwrap();
-    chart.set_scalar_data(first, values([10.0, 11.0, 12.0])).unwrap();
-    chart.set_scalar_data(second, values([900.0, 1_000.0, 1_100.0])).unwrap();
+    chart
+        .set_scalar_data(first, values([10.0, 11.0, 12.0]))
+        .unwrap();
+    chart
+        .set_scalar_data(second, values([900.0, 1_000.0, 1_100.0]))
+        .unwrap();
     let second_scale = chart
         .add_price_scale(
             chart.panes().primary_pane(),
@@ -94,7 +103,8 @@ fn hidden_series_does_not_contribute_and_empty_scale_keeps_its_own_range() {
     chart.set_series_price_scale(second, second_scale).unwrap();
 
     let domain = chart.data().shared_time_domain();
-    let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
+    let viewport =
+        HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
     let time_scale = TimeScale::new(domain, &viewport).unwrap();
     chart
         .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
