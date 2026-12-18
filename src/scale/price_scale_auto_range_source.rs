@@ -1,6 +1,6 @@
 use crate::{
     data::{Observation, SeriesBuffer, SeriesIndexMap},
-    values::PriceValue,
+    values::{ChartValue, PriceValue},
 };
 
 use super::{
@@ -42,7 +42,7 @@ pub struct SeriesPriceScaleSource<'a, T> {
     visible: bool,
 }
 
-impl<'a, T> SeriesPriceScaleSource<'a, T> {
+impl<'a, T: ChartValue> SeriesPriceScaleSource<'a, T> {
     /// Creates a visible series source with explicit pixel margins.
     pub const fn new(
         series: &'a SeriesBuffer<T>,
