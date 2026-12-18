@@ -10,6 +10,7 @@ use crate::{
     values::{FiniteValue, Ohlc, VolumeValue},
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
+use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
 
 /// Stateful owner for one renderer-neutral chart instance.
@@ -81,6 +82,73 @@ impl ChartModel {
             .scale_mut(id)
             .map(|scale| scale.state_mut())
             .map_err(ChartError::PriceScale)
+    }
+
+    /// Recalculates each scale from only its assigned, currently visible series.
+    ///
+    /// The visible-series slice is the renderer's visibility snapshot. Each scale
+    /// keeps its own coordinator and retained range; unrelated series never
+    /// contribute to this calculation.
+    pub fn recalculate_price_scale_auto_ranges(
+        &mut self,
+        time_scale: &TimeScale<'_>,
+        visible_series: &[SeriesHandle],
+        min_move: f64,
+        edge_mark_padding: f64,
+    ) -> Result<Vec<(PriceScaleId, PriceScaleAutoRangeUpdate)>, ChartError> {
+        self.active()?;
+        let mut visible_ids = HashSet::with_capacity(visible_series.len());
+        for handle in visible_series {
+            self.validate(*handle)?;
+            visible_ids.insert(handle.series_id());
+        }
+
+        let memberships = self
+            .price_scales
+            .scales()
+            .map(|scale| {
+                Ok((
+                    scale.id(),
+                    scale.options(),
+                    self.price_scales
+                        .series_for_scale(scale.id())
+                        .map_err(ChartError::PriceScale)?
+                        .filter(|handle| visible_ids.contains(&handle.series_id()))
+                        .collect::<Vec<_>>(),
+                ))
+            })
+            .collect::<Result<Vec<_>, ChartError>>()?;
+
+        let mut updates = Vec::with_capacity(memberships.len());
+        for (scale_id, options, handles) in memberships {
+            let mut sources = Vec::with_capacity(handles.len());
+            for handle in handles {
+                if let Some(source) = self
+                    .data
+                    .price_scale_source(handle.series_id(), options.source_margins())
+                {
+                    sources.push(source);
+                }
+            }
+            let source_refs: Vec<&dyn crate::scale::PriceScaleAutoRangeSource> = sources
+                .iter()
+                .map(|source| source as &dyn crate::scale::PriceScaleAutoRangeSource)
+                .collect();
+            let scale = self
+                .price_scales
+                .scale_mut(scale_id)
+                .map_err(ChartError::PriceScale)?;
+            if let Some(update) = scale.state_mut().recalculate_auto_range(
+                time_scale,
+                &source_refs,
+                options.mode(),
+                min_move,
+                edge_mark_padding,
+            )? {
+                updates.push((scale_id, update));
+            }
+        }
+        Ok(updates)
     }
 
     /// Adds an additional independent price axis to a pane.
