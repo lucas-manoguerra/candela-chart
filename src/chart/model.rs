@@ -124,10 +124,7 @@ impl ChartModel {
         let id = PaneId::new(self.next_pane_id);
         let spec = PaneSpec::new(id, weight, min_height).map_err(ChartError::Layout)?;
         self.panes.add_pane(spec).map_err(ChartError::Pane)?;
-        if let Err(error) = self
-            .price_scales
-            .add_pane(id, PriceScaleOptions::default())
-        {
+        if let Err(error) = self.price_scales.add_pane(id, PriceScaleOptions::default()) {
             let _ = self.panes.remove_pane(id);
             return Err(ChartError::PriceScale(error));
         }
