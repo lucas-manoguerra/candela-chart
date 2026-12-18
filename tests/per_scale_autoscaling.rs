@@ -402,6 +402,10 @@ fn shared_domain_extension_invalidates_every_scale_even_with_same_visible_interv
     let updated_domain = chart.data().shared_time_domain().clone();
     let same_visible_viewport =
         HorizontalViewport::new(18.0, 6.0, -1.0, updated_domain.last_index().unwrap()).unwrap();
+    assert_eq!(
+        viewport.visible_range().unwrap(),
+        same_visible_viewport.visible_range().unwrap()
+    );
     let same_visible_time_scale =
         TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
     let updates = chart
