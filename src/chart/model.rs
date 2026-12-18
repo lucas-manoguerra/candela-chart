@@ -117,9 +117,9 @@ impl ChartModel {
 
     /// Recalculates each scale from only its assigned, currently visible series.
     ///
-    /// The visible-series slice is the renderer's visibility snapshot. Each scale
-    /// keeps its own coordinator and retained range; unrelated series never
-    /// contribute to this calculation.
+    /// The renderer supplies a frame-local candidate snapshot, which is
+    /// intersected with chart-owned series visibility before each scale is
+    /// calculated. Each scale keeps its own coordinator and retained range.
     pub fn recalculate_price_scale_auto_ranges(
         &mut self,
         time_scale: &TimeScale<'_>,
