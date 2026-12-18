@@ -406,8 +406,7 @@ fn shared_domain_extension_invalidates_every_scale_even_with_same_visible_interv
         viewport.visible_range().unwrap(),
         same_visible_viewport.visible_range().unwrap()
     );
-    let same_visible_time_scale =
-        TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
+    let same_visible_time_scale = TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
     let updates = chart
         .recalculate_price_scale_auto_ranges(&same_visible_time_scale, &[first, second], 0.01, 0.0)
         .unwrap();
