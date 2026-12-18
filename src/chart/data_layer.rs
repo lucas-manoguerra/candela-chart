@@ -7,8 +7,46 @@ use crate::{
     },
     time::TimePoint,
     values::{FiniteValue, Ohlc, VolumeValue},
+    scale::{PriceScaleAutoRangeSource, PriceScalePixelMargins, SeriesPriceScaleSource},
 };
 use std::collections::BTreeMap;
+
+
+/// Typed, borrowed autoscale adapter for one chart-owned series.
+pub(crate) enum ChartSeriesPriceScaleSource<'a> {
+    Scalar(SeriesPriceScaleSource<'a, FiniteValue>),
+    Volume(SeriesPriceScaleSource<'a, VolumeValue>),
+    Ohlc(SeriesPriceScaleSource<'a, Ohlc>),
+}
+
+impl PriceScaleAutoRangeSource for ChartSeriesPriceScaleSource<'_> {
+    fn is_visible(&self) -> bool {
+        match self {
+            Self::Scalar(source) => source.is_visible(),
+            Self::Volume(source) => source.is_visible(),
+            Self::Ohlc(source) => source.is_visible(),
+        }
+    }
+
+    fn validate_time_domain(&self, logical_count: usize) -> Result<(), crate::scale::PriceScaleError> {
+        match self {
+            Self::Scalar(source) => source.validate_time_domain(logical_count),
+            Self::Volume(source) => source.validate_time_domain(logical_count),
+            Self::Ohlc(source) => source.validate_time_domain(logical_count),
+        }
+    }
+
+    fn visible_price_range(
+        &self,
+        visible: crate::scale::VisibleLogicalRange,
+    ) -> Result<Option<crate::scale::PriceScaleSourceRange>, crate::scale::PriceScaleError> {
+        match self {
+            Self::Scalar(source) => source.visible_price_range(visible),
+            Self::Volume(source) => source.visible_price_range(visible),
+            Self::Ohlc(source) => source.visible_price_range(visible),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq)]
 enum SeriesData {
@@ -760,6 +798,29 @@ impl ChartDataLayer {
         }
 
         Ok(outcomes)
+    }
+
+    pub(crate) fn price_scale_source(
+        &self,
+        id: SeriesId,
+        margins: PriceScalePixelMargins,
+    ) -> Option<ChartSeriesPriceScaleSource<'_>> {
+        let index_map = self.index_map(id)?;
+        if let Some(data) = self.scalar_data(id) {
+            return Some(ChartSeriesPriceScaleSource::Scalar(
+                SeriesPriceScaleSource::from_observations(data, index_map, margins),
+            ));
+        }
+        if let Some(data) = self.volume_data(id) {
+            return Some(ChartSeriesPriceScaleSource::Volume(
+                SeriesPriceScaleSource::from_observations(data, index_map, margins),
+            ));
+        }
+        self.ohlc_data(id).map(|data| {
+            ChartSeriesPriceScaleSource::Ohlc(
+                SeriesPriceScaleSource::from_observations(data, index_map, margins),
+            )
+        })
     }
 
     pub fn shared_time_domain(&self) -> &SharedTimeDomain {
