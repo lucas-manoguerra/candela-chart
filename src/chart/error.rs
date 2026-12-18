@@ -31,6 +31,8 @@ pub enum ChartError {
     ChartRemoved,
     #[error("chart data change revision space is exhausted")]
     DataRevisionExhausted,
+    #[error("chart visibility change revision space is exhausted")]
+    VisibilityRevisionExhausted,
     #[error(transparent)]
     Pane(#[from] PaneRegistryError),
     #[error(transparent)]
