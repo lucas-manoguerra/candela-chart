@@ -50,7 +50,7 @@ impl IncrementalRelativeStrengthIndex {
         let mut next = self.accumulator;
         let output = next.advance(
             observation.time(),
-            observation.value_ref().map(FiniteValue::get),
+            observation.value_ref().map(|value| value.get()),
         )?;
         self.checkpoint_before_last = Some(self.accumulator);
         self.accumulator = next;
