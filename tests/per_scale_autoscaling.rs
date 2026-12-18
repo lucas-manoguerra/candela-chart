@@ -1,7 +1,6 @@
 use candela_chart::{
-    chart::{ChartModel, SeriesKind, SeriesValueKind},
-    data::{LogicalIndex, Observation},
-    layout::PaneId,
+    chart::{ChartModel, PriceAxisSide, SeriesKind, SeriesValueKind},
+    data::Observation,
     scale::{
         HorizontalViewport, PriceAxisSide, PriceScaleMode, PriceScaleOptions,
         PriceScalePixelMargins, TimeScale,
@@ -85,6 +84,14 @@ fn hidden_series_does_not_contribute_and_empty_scale_keeps_its_own_range() {
         .unwrap();
     chart.set_scalar_data(first, values([10.0, 11.0, 12.0])).unwrap();
     chart.set_scalar_data(second, values([900.0, 1_000.0, 1_100.0])).unwrap();
+    let second_scale = chart
+        .add_price_scale(
+            chart.panes().primary_pane(),
+            PriceAxisSide::Left,
+            PriceScaleOptions::new(PriceScaleMode::Normal),
+        )
+        .unwrap();
+    chart.set_series_price_scale(second, second_scale).unwrap();
 
     let domain = chart.data().shared_time_domain();
     let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
