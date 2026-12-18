@@ -56,8 +56,9 @@ fn visibility_invalidation_coalesces_repeated_series_changes_in_first_seen_order
     chart.set_series_visible(second, false).unwrap();
     chart.set_series_visible(first, true).unwrap();
 
-    let invalidation =
-        ChartVisibilityInvalidation::from_visibility_changes(&chart.visibility_changes_since(cursor));
+    let invalidation = ChartVisibilityInvalidation::from_visibility_changes(
+        &chart.visibility_changes_since(cursor),
+    );
     assert_eq!(invalidation.affected_series(), &[first, second]);
     assert_eq!(invalidation.from_revision(), cursor);
     assert_eq!(invalidation.to_revision(), cursor + 3);
