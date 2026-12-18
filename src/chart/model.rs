@@ -170,19 +170,31 @@ impl ChartModel {
     ) -> Result<PaneId, ChartError> {
         self.validate(handle)?;
         self.panes.pane(target).map_err(ChartError::Pane)?;
-        let previous_scale = self
-            .price_scales
-            .move_series_to_pane(handle, target)
+        // Preflight both ownership registries before mutating either one. Once
+        // these checks pass, the scale move cannot fail unless the registries
+        // were already inconsistent; if it does, restore only pane placement
+        // and leave the original (possibly custom) scale assignment untouched.
+        let previous_pane = self
+            .panes
+            .pane_for_series(handle)
+            .map_err(ChartError::Pane)?;
+        self.price_scales
+            .pane_for_series(handle)
             .map_err(ChartError::PriceScale)?;
-        match self.panes.move_series(handle, target) {
-            Ok(previous_pane) => Ok(previous_pane),
-            Err(error) => {
-                let _ = self
-                    .price_scales
-                    .move_series_to_pane(handle, previous_scale.0);
-                Err(ChartError::Pane(error))
-            }
+
+        let moved_from = self
+            .panes
+            .move_series(handle, target)
+            .map_err(ChartError::Pane)?;
+        debug_assert_eq!(moved_from, previous_pane);
+
+        if let Err(error) = self.price_scales.move_series_to_pane(handle, target) {
+            let rollback = self.panes.move_series(handle, previous_pane);
+            debug_assert!(rollback.is_ok(), "pane ownership rollback must succeed");
+            return Err(ChartError::PriceScale(error));
         }
+
+        Ok(previous_pane)
     }
 
     pub fn pane_for_series(&self, handle: SeriesHandle) -> Result<PaneId, ChartError> {
