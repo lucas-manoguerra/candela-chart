@@ -19,6 +19,8 @@ pub enum DataError {
     ObservationTimeNotInSharedDomain,
     #[error("cannot remove more observations than the series contains")]
     PopCountExceedsSeriesLength,
+    #[error("series index map append must extend the shared domain and series in strict tail order")]
+    InvalidSeriesIndexMapAppend,
 }
 
 #[cfg(test)]
