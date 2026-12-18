@@ -3,13 +3,13 @@ use super::{
     LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement, SeriesDefinition,
     SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate, SeriesValueKind,
 };
+use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 use crate::{
     data::{LogicalIndex, Observation, UpdateOutcome},
     layout::{ChartLayout, LayoutOptions, PaneId, PaneSpec},
     scale::PriceScaleOptions,
     values::{FiniteValue, Ohlc, VolumeValue},
 };
-use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
 
