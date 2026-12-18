@@ -123,12 +123,11 @@ impl ChartModel {
         for (scale_id, options, handles) in memberships {
             let mut sources = Vec::with_capacity(handles.len());
             for handle in handles {
-                if let Some(source) = self
+                let source = self
                     .data
                     .price_scale_source(handle.series_id(), options.source_margins())
-                {
-                    sources.push(source);
-                }
+                    .ok_or(ChartError::SeriesPriceScaleSourceMissing)?;
+                sources.push(source);
             }
             let source_refs: Vec<&dyn crate::scale::PriceScaleAutoRangeSource> = sources
                 .iter()
