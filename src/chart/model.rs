@@ -9,8 +9,8 @@ use crate::{
     scale::PriceScaleOptions,
     values::{FiniteValue, Ohlc, VolumeValue},
 };
-use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
+use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
 
 /// Stateful owner for one renderer-neutral chart instance.
