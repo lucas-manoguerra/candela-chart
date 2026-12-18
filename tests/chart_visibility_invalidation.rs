@@ -71,7 +71,7 @@ fn truncated_visibility_history_requires_conservative_renderer_rebuild() {
         .unwrap();
     let cursor = chart.visibility_revision();
 
-    for index in 0..257 {
+    for index in 0..258 {
         chart.set_series_visible(series, index % 2 == 0).unwrap();
     }
 
