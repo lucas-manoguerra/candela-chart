@@ -159,3 +159,44 @@ impl DataChangeBatch {
         &self.changes
     }
 }
+
+
+/// One semantic visibility transition for a chart-owned series.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ChartVisibilityChange {
+    revision: u64,
+    series: SeriesHandle,
+    visible: bool,
+}
+
+impl ChartVisibilityChange {
+    pub(crate) const fn new(revision: u64, series: SeriesHandle, visible: bool) -> Self {
+        Self { revision, series, visible }
+    }
+
+    pub const fn revision(self) -> u64 { self.revision }
+    pub const fn series(self) -> SeriesHandle { self.series }
+    pub const fn is_visible(self) -> bool { self.visible }
+}
+
+/// Bounded visibility journal result since a renderer's last acknowledged revision.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct VisibilityChangeBatch {
+    current_revision: u64,
+    history_truncated: bool,
+    changes: Vec<ChartVisibilityChange>,
+}
+
+impl VisibilityChangeBatch {
+    pub(crate) fn new(
+        current_revision: u64,
+        history_truncated: bool,
+        changes: Vec<ChartVisibilityChange>,
+    ) -> Self {
+        Self { current_revision, history_truncated, changes }
+    }
+
+    pub const fn current_revision(&self) -> u64 { self.current_revision }
+    pub const fn history_truncated(&self) -> bool { self.history_truncated }
+    pub fn changes(&self) -> &[ChartVisibilityChange] { &self.changes }
+}
