@@ -241,7 +241,6 @@ fn manual_scale_skips_source_resolution_and_preserves_its_range() {
     assert!(!updates.iter().any(|(id, _)| *id == manual_scale));
 }
 
-
 #[test]
 fn autoscale_cache_invalidates_only_the_scale_with_changed_visible_data() {
     let mut chart = ChartModel::new().unwrap();
@@ -276,7 +275,10 @@ fn autoscale_cache_invalidates_only_the_scale_with_changed_visible_data() {
     assert_eq!(initial.len(), 2);
 
     chart
-        .update_scalar(second, Observation::value(date(3), FiniteValue::new(1_200.0).unwrap()).unwrap())
+        .update_scalar(
+            second,
+            Observation::value(date(3), FiniteValue::new(1_200.0).unwrap()).unwrap(),
+        )
         .unwrap();
     let changed_second = chart
         .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
@@ -292,7 +294,10 @@ fn autoscale_cache_invalidates_only_the_scale_with_changed_visible_data() {
     );
 
     chart
-        .update_scalar(first, Observation::value(date(3), FiniteValue::new(13.0).unwrap()).unwrap())
+        .update_scalar(
+            first,
+            Observation::value(date(3), FiniteValue::new(13.0).unwrap()).unwrap(),
+        )
         .unwrap();
     let changed_first = chart
         .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
@@ -351,7 +356,6 @@ fn autoscale_cache_invalidates_on_viewport_and_manual_reset() {
     );
 }
 
-
 #[test]
 fn shared_domain_extension_invalidates_every_scale_even_with_same_visible_interval() {
     let mut chart = ChartModel::new().unwrap();
@@ -389,20 +393,19 @@ fn shared_domain_extension_invalidates_every_scale_even_with_same_visible_interv
     );
 
     chart
-        .update_scalar(second, Observation::value(date(4), FiniteValue::new(1_200.0).unwrap()).unwrap())
+        .update_scalar(
+            second,
+            Observation::value(date(4), FiniteValue::new(1_200.0).unwrap()).unwrap(),
+        )
         .unwrap();
 
     let updated_domain = chart.data().shared_time_domain().clone();
     let same_visible_viewport =
         HorizontalViewport::new(18.0, 6.0, -1.0, updated_domain.last_index().unwrap()).unwrap();
-    let same_visible_time_scale = TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
+    let same_visible_time_scale =
+        TimeScale::new(&updated_domain, &same_visible_viewport).unwrap();
     let updates = chart
-        .recalculate_price_scale_auto_ranges(
-            &same_visible_time_scale,
-            &[first, second],
-            0.01,
-            0.0,
-        )
+        .recalculate_price_scale_auto_ranges(&same_visible_time_scale, &[first, second], 0.01, 0.0)
         .unwrap();
     assert_eq!(updates.len(), 2);
 }
