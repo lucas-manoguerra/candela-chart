@@ -6,7 +6,7 @@ use crate::{
     values::FiniteValue,
 };
 
-use super::rsi::{calculate_value, RelativeStrengthIndexError};
+use super::rsi::{RelativeStrengthIndexError, calculate_value};
 
 /// Incremental Wilder RSI calculator.
 ///
@@ -191,10 +191,7 @@ impl RsiAccumulator {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{
-        indicators::RelativeStrengthIndex,
-        time::UtcTimestamp,
-    };
+    use crate::{indicators::RelativeStrengthIndex, time::UtcTimestamp};
 
     fn observation(index: i64, value: Option<f64>) -> Observation<FiniteValue> {
         let time = TimePoint::UtcTimestamp(UtcTimestamp::from_unix_milliseconds(index).unwrap());
@@ -211,16 +208,32 @@ mod tests {
     #[test]
     fn incremental_output_matches_batch_calculation() {
         let inputs = [
-            Some(10.0), Some(11.0), Some(12.0), Some(11.0), Some(12.0),
-            Some(13.0), Some(12.0), None, Some(8.0), Some(9.0), Some(7.0),
-            Some(8.0), Some(10.0),
+            Some(10.0),
+            Some(11.0),
+            Some(12.0),
+            Some(11.0),
+            Some(12.0),
+            Some(13.0),
+            Some(12.0),
+            None,
+            Some(8.0),
+            Some(9.0),
+            Some(7.0),
+            Some(8.0),
+            Some(10.0),
         ];
-        let observations = inputs.iter().enumerate()
+        let observations = inputs
+            .iter()
+            .enumerate()
             .map(|(index, close)| observation(index as i64, *close))
             .collect::<Vec<_>>();
-        let expected = RelativeStrengthIndex::new(2).unwrap().calculate(&observations).unwrap();
+        let expected = RelativeStrengthIndex::new(2)
+            .unwrap()
+            .calculate(&observations)
+            .unwrap();
         let mut incremental = IncrementalRelativeStrengthIndex::new(2).unwrap();
-        let actual = observations.into_iter()
+        let actual = observations
+            .into_iter()
             .map(|input| incremental.push(input).unwrap())
             .collect::<Vec<_>>();
 
@@ -237,7 +250,8 @@ mod tests {
         rsi.push(observation(1, Some(11.0))).unwrap();
         rsi.push(observation(2, Some(12.0))).unwrap();
         let updated = rsi.replace_last(observation(2, Some(9.0))).unwrap();
-        let expected = RelativeStrengthIndex::new(2).unwrap()
+        let expected = RelativeStrengthIndex::new(2)
+            .unwrap()
             .calculate(&[
                 observation(0, Some(10.0)),
                 observation(1, Some(11.0)),
@@ -256,7 +270,10 @@ mod tests {
             rsi.replace_last(observation(2, Some(12.0))),
             Err(RelativeStrengthIndexError::InvalidReplacement)
         );
-        assert_eq!(value(&rsi.push(observation(2, Some(12.0))).unwrap()), Some(100.0));
+        assert_eq!(
+            value(&rsi.push(observation(2, Some(12.0))).unwrap()),
+            Some(100.0)
+        );
     }
 
     #[test]
@@ -266,7 +283,9 @@ mod tests {
         rsi.push(observation(1, Some(11.0))).unwrap();
         assert_eq!(
             rsi.push(observation(1, Some(12.0))),
-            Err(RelativeStrengthIndexError::Data(DataError::NonIncreasingTime))
+            Err(RelativeStrengthIndexError::Data(
+                DataError::NonIncreasingTime
+            ))
         );
         assert_eq!(value(&rsi.push(observation(2, Some(12.0))).unwrap()), Some(100.0));
     }
