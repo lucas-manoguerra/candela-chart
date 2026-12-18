@@ -171,12 +171,22 @@ pub struct ChartVisibilityChange {
 
 impl ChartVisibilityChange {
     pub(crate) const fn new(revision: u64, series: SeriesHandle, visible: bool) -> Self {
-        Self { revision, series, visible }
+        Self {
+            revision,
+            series,
+            visible,
+        }
     }
 
-    pub const fn revision(self) -> u64 { self.revision }
-    pub const fn series(self) -> SeriesHandle { self.series }
-    pub const fn is_visible(self) -> bool { self.visible }
+    pub const fn revision(self) -> u64 {
+        self.revision
+    }
+    pub const fn series(self) -> SeriesHandle {
+        self.series
+    }
+    pub const fn is_visible(self) -> bool {
+        self.visible
+    }
 }
 
 /// Bounded visibility journal result since a renderer's last acknowledged revision.
@@ -193,10 +203,20 @@ impl VisibilityChangeBatch {
         history_truncated: bool,
         changes: Vec<ChartVisibilityChange>,
     ) -> Self {
-        Self { current_revision, history_truncated, changes }
+        Self {
+            current_revision,
+            history_truncated,
+            changes,
+        }
     }
 
-    pub const fn current_revision(&self) -> u64 { self.current_revision }
-    pub const fn history_truncated(&self) -> bool { self.history_truncated }
-    pub fn changes(&self) -> &[ChartVisibilityChange] { &self.changes }
+    pub const fn current_revision(&self) -> u64 {
+        self.current_revision
+    }
+    pub const fn history_truncated(&self) -> bool {
+        self.history_truncated
+    }
+    pub fn changes(&self) -> &[ChartVisibilityChange] {
+        &self.changes
+    }
 }
