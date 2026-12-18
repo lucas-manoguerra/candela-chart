@@ -37,6 +37,7 @@ pub struct SeriesDefinition {
     kind: SeriesKind,
     value_kind: SeriesValueKind,
     order: usize,
+    visible: bool,
 }
 impl SeriesDefinition {
     pub(crate) const fn new(
@@ -50,6 +51,7 @@ impl SeriesDefinition {
             kind,
             value_kind,
             order,
+            visible: true,
         }
     }
     pub const fn handle(self) -> SeriesHandle {
@@ -63,6 +65,12 @@ impl SeriesDefinition {
     }
     pub const fn order(self) -> usize {
         self.order
+    }
+    pub const fn is_visible(self) -> bool {
+        self.visible
+    }
+    pub(crate) const fn with_visibility(self, visible: bool) -> Self {
+        Self { visible, ..self }
     }
     pub(crate) const fn with_order(self, order: usize) -> Self {
         Self { order, ..self }
