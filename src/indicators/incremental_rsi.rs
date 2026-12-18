@@ -277,6 +277,56 @@ mod tests {
     }
 
     #[test]
+    fn repeated_last_replacements_match_a_fresh_batch_calculation() {
+        let mut rsi = IncrementalRelativeStrengthIndex::new(3).unwrap();
+        for (index, close) in [(0, 10.0), (1, 12.0), (2, 11.0), (3, 14.0)] {
+            rsi.push(observation(index, Some(close))).unwrap();
+        }
+
+        let first = rsi.replace_last(observation(3, Some(8.0))).unwrap();
+        let second = rsi.replace_last(observation(3, Some(15.0))).unwrap();
+        let expected = RelativeStrengthIndex::new(3)
+            .unwrap()
+            .calculate(&[
+                observation(0, Some(10.0)),
+                observation(1, Some(12.0)),
+                observation(2, Some(11.0)),
+                observation(3, Some(15.0)),
+            ])
+            .unwrap();
+
+        assert_ne!(value(&first), value(&second));
+        assert_eq!(value(&second), value(expected.last().unwrap()));
+    }
+
+    #[test]
+    fn whitespace_resets_state_and_can_be_replaced() {
+        let mut rsi = IncrementalRelativeStrengthIndex::new(2).unwrap();
+        rsi.push(observation(0, Some(10.0))).unwrap();
+        rsi.push(observation(1, Some(12.0))).unwrap();
+        rsi.push(observation(2, None)).unwrap();
+
+        let replacement = rsi.replace_last(observation(2, Some(14.0))).unwrap();
+        assert_eq!(value(&replacement), None);
+        assert_eq!(
+            value(&rsi.push(observation(3, Some(16.0))).unwrap()),
+            None
+        );
+        assert_eq!(
+            value(&rsi.push(observation(4, Some(18.0))).unwrap()),
+            Some(100.0)
+        );
+    }
+
+    #[test]
+    fn rejects_zero_period() {
+        assert_eq!(
+            IncrementalRelativeStrengthIndex::new(0).map(|_| ()),
+            Err(RelativeStrengthIndexError::InvalidPeriod)
+        );
+    }
+
+    #[test]
     fn failed_append_is_transactional() {
         let mut rsi = IncrementalRelativeStrengthIndex::new(2).unwrap();
         rsi.push(observation(0, Some(10.0))).unwrap();
