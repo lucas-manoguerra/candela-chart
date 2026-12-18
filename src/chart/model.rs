@@ -248,7 +248,9 @@ impl ChartModel {
         self.active()?;
         self.price_scales
             .remove_scale(scale)
-            .map_err(ChartError::PriceScale)
+            .map_err(ChartError::PriceScale)?;
+        self.auto_range_cache.remove(&scale);
+        Ok(())
     }
 
     pub fn set_series_price_scale(
@@ -304,9 +306,18 @@ impl ChartModel {
         {
             return Err(ChartError::Pane(super::PaneRegistryError::PaneNotEmpty));
         }
+        let removed_scales: Vec<_> = self
+            .price_scales
+            .scales()
+            .filter(|scale| scale.pane() == pane)
+            .map(|scale| scale.id())
+            .collect();
         self.price_scales
             .remove_pane(pane)
             .map_err(ChartError::PriceScale)?;
+        for scale in removed_scales {
+            self.auto_range_cache.remove(&scale);
+        }
         self.panes.remove_pane(pane).map_err(ChartError::Pane)
     }
 
