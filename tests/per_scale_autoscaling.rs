@@ -129,7 +129,6 @@ fn hidden_series_does_not_contribute_and_empty_scale_keeps_its_own_range() {
     assert_eq!(before, after);
 }
 
-
 #[test]
 fn volume_and_ohlc_series_use_their_typed_price_bounds() {
     let mut chart = ChartModel::new().unwrap();
@@ -182,8 +181,20 @@ fn volume_and_ohlc_series_use_their_typed_price_bounds() {
         .recalculate_price_scale_auto_ranges(&time_scale, &[volume, candles], 0.01, 0.0)
         .unwrap();
 
-    let volume_range = chart.price_scales().scale(volume_scale).unwrap().state().range().unwrap();
-    let candle_range = chart.price_scales().scale(candle_scale).unwrap().state().range().unwrap();
+    let volume_range = chart
+        .price_scales()
+        .scale(volume_scale)
+        .unwrap()
+        .state()
+        .range()
+        .unwrap();
+    let candle_range = chart
+        .price_scales()
+        .scale(candle_scale)
+        .unwrap()
+        .state()
+        .range()
+        .unwrap();
     assert!(volume_range.min() >= 1_000.0);
     assert!(volume_range.max() <= 1_400.0);
     assert_eq!(candle_range.min(), 10.0);
@@ -199,7 +210,9 @@ fn manual_scale_skips_source_resolution_and_preserves_its_range() {
     let populated = chart
         .add_series(SeriesKind::Line, SeriesValueKind::Scalar)
         .unwrap();
-    chart.set_scalar_data(populated, values([1.0, 2.0, 3.0])).unwrap();
+    chart
+        .set_scalar_data(populated, values([1.0, 2.0, 3.0]))
+        .unwrap();
 
     let manual_scale = chart.price_scales().scale_for_series(manual).unwrap();
     let selected = candela_chart::scale::PriceScaleRange::new(-50.0, 50.0).unwrap();
@@ -216,6 +229,14 @@ fn manual_scale_skips_source_resolution_and_preserves_its_range() {
         .recalculate_price_scale_auto_ranges(&time_scale, &[manual, populated], 0.01, 0.0)
         .unwrap();
 
-    assert_eq!(chart.price_scales().scale(manual_scale).unwrap().state().range(), Some(selected));
+    assert_eq!(
+        chart
+            .price_scales()
+            .scale(manual_scale)
+            .unwrap()
+            .state()
+            .range(),
+        Some(selected)
+    );
     assert!(!updates.iter().any(|(id, _)| *id == manual_scale));
 }
