@@ -127,7 +127,11 @@ impl PanePriceScaleRegistry {
         scale: PriceScaleId,
     ) -> Result<impl Iterator<Item = SeriesHandle> + '_, PanePriceScaleRegistryError> {
         self.scale(scale)?;
-        Ok(self.series.values().filter(move |(_, _, assigned)| *assigned == scale).map(|(handle, _, _)| *handle))
+        Ok(self
+            .series
+            .values()
+            .filter(move |(_, _, assigned)| *assigned == scale)
+            .map(|(handle, _, _)| *handle))
     }
 
     pub fn scales(&self) -> impl Iterator<Item = &PanePriceScale> {
