@@ -63,7 +63,12 @@ impl<'a, T> SeriesPriceScaleSource<'a, T> {
         index_map: &'a SeriesIndexMap,
         margins: PriceScalePixelMargins,
     ) -> Self {
-        Self { observations, index_map, margins, visible: true }
+        Self {
+            observations,
+            index_map,
+            margins,
+            visible: true,
+        }
     }
 
     /// Sets whether the series participates in shared autoscaling.
@@ -90,6 +95,11 @@ impl<T: PriceValue> PriceScaleAutoRangeSource for SeriesPriceScaleSource<'_, T> 
         &self,
         visible: VisibleLogicalRange,
     ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
-        VisibleSeriesPriceRange::calculate_observations(self.observations, self.index_map, visible, self.margins)
+        VisibleSeriesPriceRange::calculate_observations(
+            self.observations,
+            self.index_map,
+            visible,
+            self.margins,
+        )
     }
 }
