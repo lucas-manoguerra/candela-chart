@@ -65,7 +65,7 @@ Upstream: `src/api/iseries-api.ts`, `src/model/data-layer.ts`, `src/model/series
 | Series type/order and `setSeriesOrder` | Scene insertion order | Partial | Public series ordering and z-order |
 | `moveToPane/getPane` | Pane geometry only | Partial | Runtime membership transfer and scale reassignment |
 | Series `applyOptions/options` | Focused renderer styles | Partial | Full common/type-specific option maps, defaults, merge, readback |
-| Visibility and hit-test tolerance | ChartModel-owned visibility flag, ordered visible-series iterator and autoscale membership filtering; `series-visibility.md` | Partial | Renderer draw/hit-test, crosshair, marker and time-domain effects; hit-test tolerance options |
+| Visibility and hit-test tolerance | ChartModel-owned visibility, bounded independent visibility journal and renderer invalidation plan; `series-visibility-invalidation.md` | Partial | Frontend draw/hit-test, crosshair candidate filtering, marker lifecycle and hit-test tolerance options |
 | Per-series price-scale assignment | Price transform primitives | Partial | Left/right/overlay registry and series ownership |
 | Price formatter / price-coordinate conversion | Formatters and transforms | Partial | Attached series scale API semantics |
 | Last-value data/labels | Price-axis marker scenes | Partial | Last-bar/last-visible modes and labels |
