@@ -48,9 +48,9 @@ fn autoscaling_uses_only_visible_series_assigned_to_each_scale() {
         .unwrap();
     chart.set_series_price_scale(second, second_scale).unwrap();
 
-    let domain = chart.data().shared_time_domain();
+    let domain = chart.data().shared_time_domain().clone();
     let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
-    let time_scale = TimeScale::new(domain, &viewport).unwrap();
+    let time_scale = TimeScale::new(&domain, &viewport).unwrap();
 
     let updates = chart
         .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
@@ -100,9 +100,9 @@ fn hidden_series_does_not_contribute_and_empty_scale_keeps_its_own_range() {
         .unwrap();
     chart.set_series_price_scale(second, second_scale).unwrap();
 
-    let domain = chart.data().shared_time_domain();
+    let domain = chart.data().shared_time_domain().clone();
     let viewport = HorizontalViewport::new(18.0, 6.0, 0.0, domain.last_index().unwrap()).unwrap();
-    let time_scale = TimeScale::new(domain, &viewport).unwrap();
+    let time_scale = TimeScale::new(&domain, &viewport).unwrap();
     chart
         .recalculate_price_scale_auto_ranges(&time_scale, &[first, second], 0.01, 0.0)
         .unwrap();
