@@ -1,4 +1,4 @@
-use super::PaneRegistryError;
+use super::{PanePriceScaleRegistryError, PaneRegistryError};
 use crate::{data::DataError, layout::LayoutError};
 use thiserror::Error;
 /// Errors returned by chart ownership and coordinated data operations.
@@ -34,4 +34,6 @@ pub enum ChartError {
     Layout(#[from] LayoutError),
     #[error("pane identity space is exhausted")]
     PaneIdExhausted,
+    #[error(transparent)]
+    PriceScale(#[from] PanePriceScaleRegistryError),
 }
