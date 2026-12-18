@@ -13,7 +13,7 @@ The chart model already retains a bounded history of data changes, including aff
 
 Cache the last successfully processed autoscale input signature independently for each price scale. The signature includes:
 
-- The exact visible logical viewport interval.
+- The shared time-domain length and exact visible logical viewport interval.
 - The visible series assigned to that scale.
 - Numeric minimum movement and edge-mark padding.
 - The last observed chart data revision.
