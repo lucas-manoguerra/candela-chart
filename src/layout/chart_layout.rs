@@ -62,6 +62,8 @@ pub struct LayoutOptions {
     price_axis_width: f64,
     time_axis_height: f64,
     pane_gap: f64,
+    price_axis_visible: bool,
+    time_axis_visible: bool,
 }
 
 impl LayoutOptions {
@@ -85,6 +87,8 @@ impl LayoutOptions {
             price_axis_width,
             time_axis_height,
             pane_gap,
+            price_axis_visible: true,
+            time_axis_visible: true,
         })
     }
 
@@ -98,6 +102,26 @@ impl LayoutOptions {
 
     pub const fn pane_gap(self) -> f64 {
         self.pane_gap
+    }
+
+    /// Controls whether panes reserve a right-side price-axis column.
+    pub const fn with_price_axis_visible(mut self, visible: bool) -> Self {
+        self.price_axis_visible = visible;
+        self
+    }
+
+    /// Controls whether the chart reserves a bottom time-axis row.
+    pub const fn with_time_axis_visible(mut self, visible: bool) -> Self {
+        self.time_axis_visible = visible;
+        self
+    }
+
+    pub const fn price_axis_visible(self) -> bool {
+        self.price_axis_visible
+    }
+
+    pub const fn time_axis_visible(self) -> bool {
+        self.time_axis_visible
     }
 }
 
@@ -155,10 +179,20 @@ impl ChartLayout {
         if !width.is_finite() || !height.is_finite() || width <= 0.0 || height <= 0.0 {
             return Err(LayoutError::InvalidChartSize);
         }
-        if options.price_axis_width >= width {
+        let price_axis_width = if options.price_axis_visible {
+            options.price_axis_width
+        } else {
+            0.0
+        };
+        let time_axis_height = if options.time_axis_visible {
+            options.time_axis_height
+        } else {
+            0.0
+        };
+        if price_axis_width >= width {
             return Err(LayoutError::InvalidPriceAxisWidth);
         }
-        if options.time_axis_height > height {
+        if time_axis_height > height {
             return Err(LayoutError::InvalidTimeAxisHeight);
         }
         if panes.is_empty() {
@@ -174,8 +208,8 @@ impl ChartLayout {
         }
 
         let pane_gaps = options.pane_gap * panes.len().saturating_sub(1) as f64;
-        let available_height = height - options.time_axis_height - pane_gaps;
-        let plot_width = width - options.price_axis_width;
+        let available_height = height - time_axis_height - pane_gaps;
+        let plot_width = width - price_axis_width;
         if !pane_gaps.is_finite()
             || !available_height.is_finite()
             || !plot_width.is_finite()
@@ -221,7 +255,7 @@ impl ChartLayout {
             );
             let price_axis = ChartRect::new(
                 ChartPoint::new(plot_width, y),
-                ChartSize::new(options.price_axis_width, pane_height),
+                ChartSize::new(price_axis_width, pane_height),
             );
 
             layouts.push(PaneLayout {
@@ -236,14 +270,14 @@ impl ChartLayout {
             }
         }
 
-        let time_axis_y = height - options.time_axis_height;
+        let time_axis_y = height - time_axis_height;
         let time_axis = LayoutRect::from_euclid(ChartRect::new(
             ChartPoint::new(0.0, time_axis_y),
-            ChartSize::new(plot_width, options.time_axis_height),
+            ChartSize::new(plot_width, time_axis_height),
         ))?;
         let price_axis_corner = LayoutRect::from_euclid(ChartRect::new(
             ChartPoint::new(plot_width, time_axis_y),
-            ChartSize::new(options.price_axis_width, options.time_axis_height),
+            ChartSize::new(price_axis_width, time_axis_height),
         ))?;
 
         Ok(Self {
@@ -374,3 +408,38 @@ mod tests {
         );
     }
 }
+    #[test]
+    fn hidden_axes_do_not_reserve_layout_space_or_leave_gaps() {
+        let options = options()
+            .with_price_axis_visible(false)
+            .with_time_axis_visible(false);
+        let layout = ChartLayout::compute(
+            800.0,
+            600.0,
+            &[pane(1, 3.0, 100.0), pane(2, 1.0, 100.0)],
+            options,
+        )
+        .unwrap();
+
+        assert_eq!(layout.panes()[0].plot().width(), 800.0);
+        assert_eq!(layout.panes()[0].price_axis().width(), 0.0);
+        assert_eq!(layout.panes()[1].price_axis().width(), 0.0);
+        assert_eq!(layout.time_axis().height(), 0.0);
+        assert_eq!(layout.price_axis_corner().width(), 0.0);
+        assert_eq!(layout.price_axis_corner().height(), 0.0);
+        assert_eq!(layout.panes()[1].bounds().y() + layout.panes()[1].bounds().height(), 600.0 - 4.0);
+    }
+
+    #[test]
+    fn axis_visibility_can_be_changed_independently() {
+        let price_hidden = options().with_price_axis_visible(false);
+        let layout = ChartLayout::compute(800.0, 600.0, &[pane(1, 1.0, 100.0)], price_hidden).unwrap();
+        assert_eq!(layout.panes()[0].plot().width(), 800.0);
+        assert_eq!(layout.time_axis().height(), 24.0);
+
+        let time_hidden = options().with_time_axis_visible(false);
+        let layout = ChartLayout::compute(800.0, 600.0, &[pane(1, 1.0, 100.0)], time_hidden).unwrap();
+        assert_eq!(layout.panes()[0].plot().width(), 736.0);
+        assert_eq!(layout.time_axis().height(), 0.0);
+    }
+
