@@ -407,7 +407,6 @@ mod tests {
             layout.time_axis().y()
         );
     }
-}
     #[test]
     fn hidden_axes_do_not_reserve_layout_space_or_leave_gaps() {
         let options = options()
@@ -443,3 +442,5 @@ mod tests {
         assert_eq!(layout.time_axis().height(), 0.0);
     }
 
+
+}
