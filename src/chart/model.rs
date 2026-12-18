@@ -443,9 +443,16 @@ impl ChartModel {
 
     /// Changes whether a live series participates in visible chart behavior.
     /// Returns true only when the stored visibility state changes.
-    pub fn set_series_visible(&mut self, handle: SeriesHandle, visible: bool) -> Result<bool, ChartError> {
+    pub fn set_series_visible(
+        &mut self,
+        handle: SeriesHandle,
+        visible: bool,
+    ) -> Result<bool, ChartError> {
         self.validate(handle)?;
-        let definition = self.series.get_mut(&handle.series_id()).ok_or(ChartError::UnknownSeries)?;
+        let definition = self
+            .series
+            .get_mut(&handle.series_id())
+            .ok_or(ChartError::UnknownSeries)?;
         let changed = definition.is_visible() != visible;
         *definition = definition.with_visibility(visible);
         Ok(changed)
