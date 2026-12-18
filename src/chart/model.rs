@@ -124,7 +124,8 @@ impl ChartModel {
         for (scale_id, options, auto_scale_enabled, handles) in memberships {
             // Manual scales must not resolve data sources: they preserve their
             // selected range and deliberately skip all autoscale source work.
-            let mut sources = Vec::with_capacity(if auto_scale_enabled { handles.len() } else { 0 });
+            let mut sources =
+                Vec::with_capacity(if auto_scale_enabled { handles.len() } else { 0 });
             if auto_scale_enabled {
                 for handle in handles {
                     let source = self
