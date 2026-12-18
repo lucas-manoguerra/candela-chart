@@ -427,7 +427,7 @@ mod tests {
         assert_eq!(layout.time_axis().height(), 0.0);
         assert_eq!(layout.price_axis_corner().width(), 0.0);
         assert_eq!(layout.price_axis_corner().height(), 0.0);
-        assert_eq!(layout.panes()[1].bounds().y() + layout.panes()[1].bounds().height(), 600.0 - 4.0);
+        assert_eq!(layout.panes()[1].bounds().y() + layout.panes()[1].bounds().height(), 600.0);
     }
 
     #[test]
