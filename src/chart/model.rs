@@ -18,6 +18,7 @@ const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
 #[derive(Clone, Debug, PartialEq)]
 struct PriceScaleAutoRangeCache {
     data_revision: u64,
+    domain_len: usize,
     visible_range: Option<(u64, u64)>,
     visible_series: Vec<SeriesHandle>,
     min_move_bits: u64,
@@ -132,6 +133,7 @@ impl ChartModel {
             self.validate(*handle)?;
             visible_ids.insert(handle.series_id());
         }
+        let domain_len = time_scale.len();
         let visible_range = time_scale
             .visible_logical_range()
             .map_err(crate::scale::PriceScaleAutoRangeCoordinatorError::from)?
@@ -162,7 +164,8 @@ impl ChartModel {
             }
 
             let cache_inputs_match = self.auto_range_cache.get(&scale_id).is_some_and(|cache| {
-                cache.visible_range == visible_range
+                cache.domain_len == domain_len
+                    && cache.visible_range == visible_range
                     && cache.visible_series == handles
                     && cache.min_move_bits == min_move.to_bits()
                     && cache.edge_mark_padding_bits == edge_mark_padding.to_bits()
@@ -183,6 +186,7 @@ impl ChartModel {
                         scale_id,
                         PriceScaleAutoRangeCache {
                             data_revision: self.data_revision,
+                            domain_len,
                             visible_range,
                             visible_series: handles,
                             min_move_bits: min_move.to_bits(),
@@ -222,6 +226,7 @@ impl ChartModel {
                 scale_id,
                 PriceScaleAutoRangeCache {
                     data_revision: self.data_revision,
+                    domain_len,
                     visible_range,
                     visible_series: handles,
                     min_move_bits: min_move.to_bits(),
