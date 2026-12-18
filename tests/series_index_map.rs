@@ -207,6 +207,55 @@ fn rebuilding_after_historical_insertion_updates_shifted_indices() {
     );
 }
 
+#[test]
+fn appends_shared_coordinates_and_sparse_observations_incrementally() {
+    let initial = series_at(&[10, 30]);
+    let domain = shared_domain(&[10, 30]);
+    let mut map = SeriesIndexMap::new(&initial, &domain).unwrap();
+
+    map.try_append_shared_coordinate(LogicalIndex::new(2)).unwrap();
+    map.try_append_observation(LogicalIndex::new(2), 2).unwrap();
+    assert_eq!(map.shared_domain_len(), 3);
+    assert_eq!(map.observation_count(), 3);
+    assert_eq!(map.observation_index_at(LogicalIndex::new(2)), Some(2));
+
+    // A shared coordinate can exist without an observation in this series.
+    map.try_append_shared_coordinate(LogicalIndex::new(3)).unwrap();
+    assert_eq!(map.shared_domain_len(), 4);
+    assert_eq!(map.observation_count(), 3);
+}
+
+#[test]
+fn appends_observation_to_existing_sparse_shared_coordinate() {
+    let initial = series_at(&[10]);
+    let domain = shared_domain(&[10, 20, 30]);
+    let mut map = SeriesIndexMap::new(&initial, &domain).unwrap();
+
+    map.try_append_observation(LogicalIndex::new(2), 1).unwrap();
+    assert_eq!(map.observation_count(), 2);
+    assert_eq!(map.observation_index_at(LogicalIndex::new(1)), None);
+    assert_eq!(map.observation_index_at(LogicalIndex::new(2)), Some(1));
+}
+
+#[test]
+fn rejects_non_tail_or_duplicate_index_map_appends_without_mutation() {
+    let initial = series_at(&[10, 30]);
+    let domain = shared_domain(&[10, 30]);
+    let mut map = SeriesIndexMap::new(&initial, &domain).unwrap();
+    let original = map.clone();
+
+    assert_eq!(map.try_append_shared_coordinate(LogicalIndex::new(3)), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(map.try_append_observation(LogicalIndex::new(1), 2), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(map.try_append_observation(LogicalIndex::new(2), 1), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(map, original);
+
+    map.try_append_shared_coordinate(LogicalIndex::new(2)).unwrap();
+    let extended = map.clone();
+    assert_eq!(map.try_append_shared_coordinate(LogicalIndex::new(2)), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(map.try_append_observation(LogicalIndex::new(2), 0), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(map, extended);
+}
+
 proptest::proptest! {
     #[test]
     fn generated_sparse_series_indexes_are_bidirectionally_consistent(
