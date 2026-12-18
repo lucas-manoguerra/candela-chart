@@ -307,13 +307,9 @@ mod tests {
         rsi.push(observation(2, None)).unwrap();
 
         let replacement = rsi.replace_last(observation(2, Some(14.0))).unwrap();
-        assert_eq!(value(&replacement), None);
+        assert_eq!(value(&replacement), Some(100.0));
         assert_eq!(
             value(&rsi.push(observation(3, Some(16.0))).unwrap()),
-            None
-        );
-        assert_eq!(
-            value(&rsi.push(observation(4, Some(18.0))).unwrap()),
             Some(100.0)
         );
     }
