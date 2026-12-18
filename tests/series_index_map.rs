@@ -213,14 +213,16 @@ fn appends_shared_coordinates_and_sparse_observations_incrementally() {
     let domain = shared_domain(&[10, 30]);
     let mut map = SeriesIndexMap::new(&initial, &domain).unwrap();
 
-    map.try_append_shared_coordinate(LogicalIndex::new(2)).unwrap();
+    map.try_append_shared_coordinate(LogicalIndex::new(2))
+        .unwrap();
     map.try_append_observation(LogicalIndex::new(2), 2).unwrap();
     assert_eq!(map.shared_domain_len(), 3);
     assert_eq!(map.observation_count(), 3);
     assert_eq!(map.observation_index_at(LogicalIndex::new(2)), Some(2));
 
     // A shared coordinate can exist without an observation in this series.
-    map.try_append_shared_coordinate(LogicalIndex::new(3)).unwrap();
+    map.try_append_shared_coordinate(LogicalIndex::new(3))
+        .unwrap();
     assert_eq!(map.shared_domain_len(), 4);
     assert_eq!(map.observation_count(), 3);
 }
@@ -244,15 +246,31 @@ fn rejects_non_tail_or_duplicate_index_map_appends_without_mutation() {
     let mut map = SeriesIndexMap::new(&initial, &domain).unwrap();
     let original = map.clone();
 
-    assert_eq!(map.try_append_shared_coordinate(LogicalIndex::new(3)), Err(DataError::InvalidSeriesIndexMapAppend));
-    assert_eq!(map.try_append_observation(LogicalIndex::new(1), 2), Err(DataError::InvalidSeriesIndexMapAppend));
-    assert_eq!(map.try_append_observation(LogicalIndex::new(2), 1), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(
+        map.try_append_shared_coordinate(LogicalIndex::new(3)),
+        Err(DataError::InvalidSeriesIndexMapAppend)
+    );
+    assert_eq!(
+        map.try_append_observation(LogicalIndex::new(1), 2),
+        Err(DataError::InvalidSeriesIndexMapAppend)
+    );
+    assert_eq!(
+        map.try_append_observation(LogicalIndex::new(2), 1),
+        Err(DataError::InvalidSeriesIndexMapAppend)
+    );
     assert_eq!(map, original);
 
-    map.try_append_shared_coordinate(LogicalIndex::new(2)).unwrap();
+    map.try_append_shared_coordinate(LogicalIndex::new(2))
+        .unwrap();
     let extended = map.clone();
-    assert_eq!(map.try_append_shared_coordinate(LogicalIndex::new(2)), Err(DataError::InvalidSeriesIndexMapAppend));
-    assert_eq!(map.try_append_observation(LogicalIndex::new(2), 0), Err(DataError::InvalidSeriesIndexMapAppend));
+    assert_eq!(
+        map.try_append_shared_coordinate(LogicalIndex::new(2)),
+        Err(DataError::InvalidSeriesIndexMapAppend)
+    );
+    assert_eq!(
+        map.try_append_observation(LogicalIndex::new(2), 0),
+        Err(DataError::InvalidSeriesIndexMapAppend)
+    );
     assert_eq!(map, extended);
 }
 
