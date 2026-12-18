@@ -287,6 +287,9 @@ mod tests {
                 DataError::NonIncreasingTime
             ))
         );
-        assert_eq!(value(&rsi.push(observation(2, Some(12.0))).unwrap()), Some(100.0));
+        assert_eq!(
+            value(&rsi.push(observation(2, Some(12.0))).unwrap()),
+            Some(100.0)
+        );
     }
 }
