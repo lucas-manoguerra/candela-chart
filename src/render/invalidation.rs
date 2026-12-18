@@ -137,3 +137,92 @@ fn merge_logical_ranges(
         (None, None) => None,
     }
 }
+
+/// Renderer work required after chart-owned series visibility transitions.
+///
+/// This cursor is deliberately separate from data revisions: hiding a series
+/// changes semantic rendering state without mutating observations or the shared
+/// time domain.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct ChartVisibilityInvalidation {
+    from_revision: u64,
+    to_revision: u64,
+    full_rebuild: bool,
+    all_series_geometry: bool,
+    affected_series: Vec<SeriesHandle>,
+    price_scale: bool,
+    time_scale: bool,
+    grid: bool,
+    crosshair: bool,
+}
+
+impl ChartVisibilityInvalidation {
+    /// Coalesces visibility transitions into a deterministic renderer work plan.
+    pub fn from_visibility_changes(batch: &crate::chart::VisibilityChangeBatch) -> Self {
+        let from_revision = batch
+            .changes()
+            .first()
+            .map_or(batch.current_revision(), |change| {
+                change.revision().saturating_sub(1)
+            });
+        let mut plan = Self {
+            from_revision,
+            to_revision: batch.current_revision(),
+            full_rebuild: batch.history_truncated(),
+            all_series_geometry: batch.history_truncated(),
+            affected_series: Vec::new(),
+            price_scale: batch.history_truncated(),
+            time_scale: false,
+            grid: batch.history_truncated(),
+            crosshair: batch.history_truncated(),
+        };
+        if batch.history_truncated() {
+            return plan;
+        }
+        for change in batch.changes() {
+            if !plan.affected_series.contains(&change.series()) {
+                plan.affected_series.push(change.series());
+            }
+            plan.price_scale = true;
+            plan.grid = true;
+            plan.crosshair = true;
+        }
+        plan
+    }
+
+    pub const fn from_revision(&self) -> u64 {
+        self.from_revision
+    }
+    pub const fn to_revision(&self) -> u64 {
+        self.to_revision
+    }
+    pub const fn full_rebuild(&self) -> bool {
+        self.full_rebuild
+    }
+    pub const fn all_series_geometry(&self) -> bool {
+        self.all_series_geometry
+    }
+    pub fn affected_series(&self) -> &[SeriesHandle] {
+        &self.affected_series
+    }
+    pub const fn price_scale(&self) -> bool {
+        self.price_scale
+    }
+    pub const fn time_scale(&self) -> bool {
+        self.time_scale
+    }
+    pub const fn grid(&self) -> bool {
+        self.grid
+    }
+    pub const fn crosshair(&self) -> bool {
+        self.crosshair
+    }
+    pub fn is_empty(&self) -> bool {
+        !self.full_rebuild
+            && !self.all_series_geometry
+            && self.affected_series.is_empty()
+            && !self.price_scale
+            && !self.grid
+            && !self.crosshair
+    }
+}

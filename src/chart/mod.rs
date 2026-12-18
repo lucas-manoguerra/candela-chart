@@ -11,7 +11,8 @@ mod price_scale_registry_error;
 mod series;
 
 pub use data_change::{
-    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, DataChangeBatch, LogicalRange,
+    ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, ChartVisibilityChange,
+    DataChangeBatch, LogicalRange, VisibilityChangeBatch,
 };
 pub use data_layer::ChartDataLayer;
 pub use error::ChartError;
