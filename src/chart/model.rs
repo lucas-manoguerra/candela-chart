@@ -1,8 +1,8 @@
 use super::{
     ChartDataChange, ChartDataChangeKind, ChartDataDomainChange, ChartDataLayer, ChartError,
-    ChartId, DataChangeBatch, LogicalRange, PriceAxisSide, PriceScaleId, SeriesDataReplacement,
-    SeriesDefinition, SeriesHandle, SeriesHistoricalUpdate, SeriesId, SeriesKind, SeriesUpdate,
-    SeriesValueKind,
+    ChartId, ChartVisibilityChange, DataChangeBatch, LogicalRange, PriceAxisSide, PriceScaleId,
+    SeriesDataReplacement, SeriesDefinition, SeriesHandle, SeriesHistoricalUpdate, SeriesId,
+    SeriesKind, SeriesUpdate, SeriesValueKind, VisibilityChangeBatch,
 };
 use crate::scale::{PriceScaleAutoRangeUpdate, TimeScale};
 use crate::{
@@ -13,6 +13,7 @@ use crate::{
 };
 use std::collections::{BTreeMap, BTreeSet, HashSet, VecDeque};
 const DATA_CHANGE_HISTORY_LIMIT: usize = 256;
+const VISIBILITY_CHANGE_HISTORY_LIMIT: usize = 256;
 
 /// Last successful autoscale inputs for one independent price scale.
 #[derive(Clone, Debug, PartialEq)]
@@ -35,6 +36,8 @@ pub struct ChartModel {
     data: ChartDataLayer,
     data_revision: u64,
     data_changes: VecDeque<ChartDataChange>,
+    visibility_revision: u64,
+    visibility_changes: VecDeque<ChartVisibilityChange>,
     removed: bool,
     panes: super::PaneRegistry,
     next_pane_id: u64,
@@ -50,6 +53,8 @@ impl PartialEq for ChartModel {
             && self.data == other.data
             && self.data_revision == other.data_revision
             && self.data_changes == other.data_changes
+            && self.visibility_revision == other.visibility_revision
+            && self.visibility_changes == other.visibility_changes
             && self.removed == other.removed
             && self.panes == other.panes
             && self.next_pane_id == other.next_pane_id
@@ -69,6 +74,8 @@ impl ChartModel {
             data: ChartDataLayer::new(),
             data_revision: 0,
             data_changes: VecDeque::new(),
+            visibility_revision: 0,
+            visibility_changes: VecDeque::new(),
             removed: false,
             panes: super::PaneRegistry::new(id, primary_pane),
             next_pane_id: 2,
@@ -401,6 +408,25 @@ impl ChartModel {
             .collect();
         DataChangeBatch::new(self.data_revision, history_truncated, changes)
     }
+
+    /// Current semantic visibility revision, independent from data revisions.
+    pub const fn visibility_revision(&self) -> u64 {
+        self.visibility_revision
+    }
+
+    /// Returns visibility transitions newer than the supplied renderer cursor.
+    pub fn visibility_changes_since(&self, revision: u64) -> VisibilityChangeBatch {
+        let oldest_revision = self.visibility_changes.front().map(|change| change.revision());
+        let history_truncated =
+            oldest_revision.is_some_and(|oldest| revision < oldest.saturating_sub(1));
+        let changes = self
+            .visibility_changes
+            .iter()
+            .filter(|change| change.revision() > revision)
+            .copied()
+            .collect();
+        VisibilityChangeBatch::new(self.visibility_revision, history_truncated, changes)
+    }
     pub fn add_series(
         &mut self,
         k: SeriesKind,
@@ -449,13 +475,29 @@ impl ChartModel {
         visible: bool,
     ) -> Result<bool, ChartError> {
         self.validate(handle)?;
+        let current = self.series(handle)?.is_visible();
+        if current == visible {
+            return Ok(false);
+        }
+        let next_revision = self
+            .visibility_revision
+            .checked_add(1)
+            .ok_or(ChartError::VisibilityRevisionExhausted)?;
         let definition = self
             .series
             .get_mut(&handle.series_id())
             .ok_or(ChartError::UnknownSeries)?;
-        let changed = definition.is_visible() != visible;
         *definition = definition.with_visibility(visible);
-        Ok(changed)
+        self.visibility_revision = next_revision;
+        self.visibility_changes.push_back(ChartVisibilityChange::new(
+            next_revision,
+            handle,
+            visible,
+        ));
+        if self.visibility_changes.len() > VISIBILITY_CHANGE_HISTORY_LIMIT {
+            self.visibility_changes.pop_front();
+        }
+        Ok(true)
     }
 
     pub fn is_series_visible(&self, handle: SeriesHandle) -> Result<bool, ChartError> {
