@@ -15,6 +15,8 @@ pub enum ChartError {
     ForeignSeriesHandle,
     #[error("series handle is no longer present in this chart")]
     UnknownSeries,
+    #[error("series ownership has no matching data or index-map source")]
+    SeriesPriceScaleSourceMissing,
     #[error("series kind does not accept the selected value kind")]
     SeriesValueKindMismatch,
     #[error("series order must contain every current handle exactly once")]
