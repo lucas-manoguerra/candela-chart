@@ -160,7 +160,6 @@ impl DataChangeBatch {
     }
 }
 
-
 /// One semantic visibility transition for a chart-owned series.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct ChartVisibilityChange {
