@@ -124,9 +124,13 @@ impl ChartModel {
         let id = PaneId::new(self.next_pane_id);
         let spec = PaneSpec::new(id, weight, min_height).map_err(ChartError::Layout)?;
         self.panes.add_pane(spec).map_err(ChartError::Pane)?;
-        self.price_scales
+        if let Err(error) = self
+            .price_scales
             .add_pane(id, PriceScaleOptions::default())
-            .map_err(ChartError::PriceScale)?;
+        {
+            let _ = self.panes.remove_pane(id);
+            return Err(ChartError::PriceScale(error));
+        }
         self.next_pane_id = next;
         Ok(id)
     }
@@ -145,6 +149,16 @@ impl ChartModel {
                 super::PaneRegistryError::PrimaryPaneRemoval,
             ));
         }
+        self.panes.pane(pane).map_err(ChartError::Pane)?;
+        if self
+            .panes
+            .series_in_pane(pane)
+            .map_err(ChartError::Pane)?
+            .next()
+            .is_some()
+        {
+            return Err(ChartError::Pane(super::PaneRegistryError::PaneNotEmpty));
+        }
         self.price_scales
             .remove_pane(pane)
             .map_err(ChartError::PriceScale)?;
@@ -158,6 +172,7 @@ impl ChartModel {
         target: PaneId,
     ) -> Result<PaneId, ChartError> {
         self.validate(handle)?;
+        self.panes.pane(target).map_err(ChartError::Pane)?;
         let previous_scale = self
             .price_scales
             .move_series_to_pane(handle, target)
