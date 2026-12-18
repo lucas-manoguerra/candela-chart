@@ -446,6 +446,4 @@ mod tests {
         assert_eq!(layout.panes()[0].plot().width(), 736.0);
         assert_eq!(layout.time_axis().height(), 0.0);
     }
-
-
 }
