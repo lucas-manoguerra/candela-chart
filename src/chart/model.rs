@@ -131,7 +131,9 @@ impl ChartModel {
         let mut visible_ids = HashSet::with_capacity(visible_series.len());
         for handle in visible_series {
             self.validate(*handle)?;
-            visible_ids.insert(handle.series_id());
+            if self.series(*handle)?.is_visible() {
+                visible_ids.insert(handle.series_id());
+            }
         }
         let domain_len = time_scale.len();
         let visible_range = time_scale
@@ -438,8 +440,30 @@ impl ChartModel {
             .get(&h.series_id())
             .ok_or(ChartError::UnknownSeries)
     }
+
+    /// Changes whether a live series participates in visible chart behavior.
+    /// Returns true only when the stored visibility state changes.
+    pub fn set_series_visible(&mut self, handle: SeriesHandle, visible: bool) -> Result<bool, ChartError> {
+        self.validate(handle)?;
+        let definition = self.series.get_mut(&handle.series_id()).ok_or(ChartError::UnknownSeries)?;
+        let changed = definition.is_visible() != visible;
+        *definition = definition.with_visibility(visible);
+        Ok(changed)
+    }
+
+    pub fn is_series_visible(&self, handle: SeriesHandle) -> Result<bool, ChartError> {
+        Ok(self.series(handle)?.is_visible())
+    }
+
     pub fn series_in_order(&self) -> impl Iterator<Item = &SeriesDefinition> {
         self.order.iter().filter_map(|id| self.series.get(id))
+    }
+
+    /// Iterates visible series in their current z-order.
+    pub fn visible_series_in_order(&self) -> impl Iterator<Item = SeriesHandle> + '_ {
+        self.series_in_order()
+            .filter(|definition| definition.is_visible())
+            .map(|definition| definition.handle())
     }
     pub fn remove_series(&mut self, h: SeriesHandle) -> Result<(), ChartError> {
         self.validate(h)?;
