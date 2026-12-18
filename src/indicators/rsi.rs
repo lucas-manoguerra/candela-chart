@@ -115,7 +115,7 @@ impl RelativeStrengthIndex {
     }
 }
 
-fn calculate_value(
+pub(super) fn calculate_value(
     average_gain: f64,
     average_loss: f64,
 ) -> Result<f64, RelativeStrengthIndexError> {
@@ -148,6 +148,9 @@ pub enum RelativeStrengthIndexError {
     /// An intermediate arithmetic result exceeded the finite chart domain.
     #[error("RSI calculation produced a non-finite intermediate value")]
     NonFiniteCalculation,
+    /// A last-observation replacement did not target the current last timestamp.
+    #[error("RSI replacement must target the current last observation")]
+    InvalidReplacement,
     /// Input/output observation validation failed.
     #[error(transparent)]
     Data(#[from] DataError),

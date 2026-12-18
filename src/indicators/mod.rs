@@ -1,12 +1,14 @@
 //! Renderer-neutral technical indicator calculations.
 mod ema;
 mod error;
+mod incremental_rsi;
 mod macd;
 mod rsi;
 mod sma;
 
 pub use ema::ExponentialMovingAverage;
 pub use error::IndicatorError;
+pub use incremental_rsi::IncrementalRelativeStrengthIndex;
 pub use macd::{MovingAverageConvergenceDivergence, MovingAverageConvergenceDivergenceOutput};
 pub use rsi::{RelativeStrengthIndex, RelativeStrengthIndexError};
 pub use sma::SimpleMovingAverage;
