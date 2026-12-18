@@ -30,7 +30,16 @@ impl VisibleSeriesPriceRange {
         visible: VisibleLogicalRange,
         margins: PriceScalePixelMargins,
     ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
-        let observations = series.observations();
+        Self::calculate_observations(series.observations(), index_map, visible, margins)
+    }
+
+    /// Calculates a visible contribution from an immutable observation snapshot.
+    pub fn calculate_observations<T: PriceValue>(
+        observations: &[Observation<T>],
+        index_map: &SeriesIndexMap,
+        visible: VisibleLogicalRange,
+        margins: PriceScalePixelMargins,
+    ) -> Result<Option<PriceScaleSourceRange>, PriceScaleError> {
         if index_map.observation_count() != observations.len() {
             return Err(PriceScaleError::SeriesIndexMapMismatch);
         }
