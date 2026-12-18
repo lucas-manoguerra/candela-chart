@@ -1,4 +1,5 @@
 use super::{PanePriceScaleRegistryError, PaneRegistryError};
+use crate::scale::PriceScaleAutoRangeCoordinatorError;
 use crate::{data::DataError, layout::LayoutError};
 use thiserror::Error;
 /// Errors returned by chart ownership and coordinated data operations.
@@ -36,4 +37,6 @@ pub enum ChartError {
     PaneIdExhausted,
     #[error(transparent)]
     PriceScale(#[from] PanePriceScaleRegistryError),
+    #[error(transparent)]
+    PriceScaleAutoRange(#[from] PriceScaleAutoRangeCoordinatorError),
 }
