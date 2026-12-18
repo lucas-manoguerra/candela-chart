@@ -435,24 +435,14 @@ mod tests {
     #[test]
     fn axis_visibility_can_be_changed_independently() {
         let price_hidden = options().with_price_axis_visible(false);
-        let layout = ChartLayout::compute(
-            800.0,
-            600.0,
-            &[pane(1, 1.0, 100.0)],
-            price_hidden,
-        )
-        .unwrap();
+        let layout =
+            ChartLayout::compute(800.0, 600.0, &[pane(1, 1.0, 100.0)], price_hidden).unwrap();
         assert_eq!(layout.panes()[0].plot().width(), 800.0);
         assert_eq!(layout.time_axis().height(), 24.0);
 
         let time_hidden = options().with_time_axis_visible(false);
-        let layout = ChartLayout::compute(
-            800.0,
-            600.0,
-            &[pane(1, 1.0, 100.0)],
-            time_hidden,
-        )
-        .unwrap();
+        let layout =
+            ChartLayout::compute(800.0, 600.0, &[pane(1, 1.0, 100.0)], time_hidden).unwrap();
         assert_eq!(layout.panes()[0].plot().width(), 736.0);
         assert_eq!(layout.time_axis().height(), 0.0);
     }
