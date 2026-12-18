@@ -5,12 +5,11 @@ use crate::{
         DataError, HistoricalUpdatePlan, LogicalIndex, Observation, SeriesBuffer, SeriesIndexMap,
         SharedTimeDomain, UpdateOutcome, UpdatePlan,
     },
+    scale::{PriceScaleAutoRangeSource, PriceScalePixelMargins, SeriesPriceScaleSource},
     time::TimePoint,
     values::{FiniteValue, Ohlc, VolumeValue},
-    scale::{PriceScaleAutoRangeSource, PriceScalePixelMargins, SeriesPriceScaleSource},
 };
 use std::collections::BTreeMap;
-
 
 /// Typed, borrowed autoscale adapter for one chart-owned series.
 pub(crate) enum ChartSeriesPriceScaleSource<'a> {
@@ -28,7 +27,10 @@ impl PriceScaleAutoRangeSource for ChartSeriesPriceScaleSource<'_> {
         }
     }
 
-    fn validate_time_domain(&self, logical_count: usize) -> Result<(), crate::scale::PriceScaleError> {
+    fn validate_time_domain(
+        &self,
+        logical_count: usize,
+    ) -> Result<(), crate::scale::PriceScaleError> {
         match self {
             Self::Scalar(source) => source.validate_time_domain(logical_count),
             Self::Volume(source) => source.validate_time_domain(logical_count),
@@ -817,9 +819,9 @@ impl ChartDataLayer {
             ));
         }
         self.ohlc_data(id).map(|data| {
-            ChartSeriesPriceScaleSource::Ohlc(
-                SeriesPriceScaleSource::from_observations(data, index_map, margins),
-            )
+            ChartSeriesPriceScaleSource::Ohlc(SeriesPriceScaleSource::from_observations(
+                data, index_map, margins,
+            ))
         })
     }
 
