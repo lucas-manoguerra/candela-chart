@@ -416,7 +416,10 @@ impl ChartModel {
 
     /// Returns visibility transitions newer than the supplied renderer cursor.
     pub fn visibility_changes_since(&self, revision: u64) -> VisibilityChangeBatch {
-        let oldest_revision = self.visibility_changes.front().map(|change| change.revision());
+        let oldest_revision = self
+            .visibility_changes
+            .front()
+            .map(|change| change.revision());
         let history_truncated =
             oldest_revision.is_some_and(|oldest| revision < oldest.saturating_sub(1));
         let changes = self
@@ -489,11 +492,8 @@ impl ChartModel {
             .ok_or(ChartError::UnknownSeries)?;
         *definition = definition.with_visibility(visible);
         self.visibility_revision = next_revision;
-        self.visibility_changes.push_back(ChartVisibilityChange::new(
-            next_revision,
-            handle,
-            visible,
-        ));
+        self.visibility_changes
+            .push_back(ChartVisibilityChange::new(next_revision, handle, visible));
         if self.visibility_changes.len() > VISIBILITY_CHANGE_HISTORY_LIMIT {
             self.visibility_changes.pop_front();
         }
